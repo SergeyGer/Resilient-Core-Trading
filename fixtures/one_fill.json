@@ -1,0 +1,98 @@
+{
+  "schema_version": 1,
+  "fixture_id": "one-fill",
+  "description": "Regression case: one resting seller, the buyer is filled by a single execution and the seller keeps a resting remainder.",
+  "book_id": "EURUSD",
+  "session_id": "fx2",
+  "reference_data": {
+    "buyer_id": "B",
+    "buyer_limit_usd_cents": 8000000,
+    "initial_buyer_turnover_usd_cents": 0
+  },
+  "commands": [
+    {
+      "command_seq": 1,
+      "operation": "PlaceLimit",
+      "client_id": "S",
+      "command_id": "sell-s-0001",
+      "book_id": "EURUSD",
+      "session_id": "fx2",
+      "side": "SELL",
+      "price_ticks": 11000,
+      "quantity_lots": 1000
+    },
+    {
+      "command_seq": 2,
+      "operation": "PlaceLimit",
+      "client_id": "B",
+      "command_id": "buy-0001",
+      "book_id": "EURUSD",
+      "session_id": "fx2",
+      "side": "BUY",
+      "price_ticks": 11000,
+      "quantity_lots": 600
+    }
+  ],
+  "expected": {
+    "command_id": "buy-0001",
+    "order_id": "fx2/2",
+    "fills": [
+      {
+        "execution_id": "fx2/2/1",
+        "seller": "S",
+        "buyer": "B",
+        "price_ticks": 11000,
+        "lots": 600
+      }
+    ],
+    "book": {
+      "orders": [
+        {
+          "order_id": "fx2/1",
+          "account": "S",
+          "side": "SELL",
+          "price_ticks": 11000,
+          "quantity_lots": 1000,
+          "executed_lots": 600,
+          "cancelled_lots": 0,
+          "remaining_lots": 400,
+          "status": "PARTIALLY_FILLED",
+          "sequence": 1
+        },
+        {
+          "order_id": "fx2/2",
+          "account": "B",
+          "side": "BUY",
+          "price_ticks": 11000,
+          "quantity_lots": 600,
+          "executed_lots": 600,
+          "cancelled_lots": 0,
+          "remaining_lots": 0,
+          "status": "FILLED",
+          "sequence": 2
+        }
+      ],
+      "open_lots": {
+        "S": 400
+      }
+    },
+    "buyer_turnover_usd_cents": 6600000,
+    "buyer_limit_usd_cents": 8000000,
+    "utilization_bps": 8250,
+    "alerts_80": 1,
+    "alerts_100": 0,
+    "alerts": [
+      {
+        "buyer_id": "B",
+        "session_id": "fx2",
+        "threshold_percent": 80,
+        "turnover_usd_cents": 6600000,
+        "limit_usd_cents": 8000000,
+        "limit_version": 1,
+        "trigger_execution_id": "fx2/2/1",
+        "command_sequence": 2
+      }
+    ],
+    "book_hash": "d4877f4e9ba030dbabde8ea842093c3a21978b26230f10b2039c90d1ba80fd21"
+  }
+}

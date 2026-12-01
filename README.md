@@ -19,7 +19,7 @@ limit utilization, exactly **one** 80 % warning and **zero** 100 % alerts.
 
 | Release | Scope | Status |
 | --- | --- | --- |
-| v0.1 Core | One book, durable journal, exact replay, minimal operator view, reference matcher and fixtures | In progress |
+| v0.1 Core | One book, durable journal, exact replay, minimal operator view, reference matcher and fixtures | Released |
 | v0.2 Recovery | Client/gateway receipts, warm standby, fenced leadership, lost-reply recovery | Planned |
 | v1.0 Post trade | Kafka, Avro, ClickHouse, limit monitor, operator console, public release | Planned |
 | v1.1 Sentinel | Optional ML anomaly detection with held-out evaluation | Planned |
@@ -29,15 +29,31 @@ The full development and acceptance specification is versioned in
 [`docs/specification/`](docs/specification/). The DOCX file is the binding document; a
 reviewable Markdown transcription is generated from it.
 
-## What is implemented
+## What is implemented (v0.1 Core)
+
+- Pure single-book matcher with integer tick/lot units, FIFO priority, partial fills, cancel
+  rules, self-match handling and checked arithmetic.
+- PostgreSQL durable journal: single-writer transaction, epoch/lease fencing, contiguous
+  sequence allocation, command/receipt/event/outbox rows, idempotency keys with canonical
+  request digests.
+- Versioned snapshots with checksum and canonical book hash; replay from a valid snapshot plus
+  the committed suffix; readiness blocks on a sequence or event-index gap and names the first
+  failing sequence.
+- CLI receipts (`place`, `cancel`, `get-command`, `get-order`, `script`, `export`, `replay`,
+  `snapshot`, `seed`, `reset`) and test-only fault barriers at commit and reply boundaries.
+- Independent Java test oracle with sorted level lists and FIFO sub-lists, cross-checked against
+  production matching after every command on seeded generated workloads.
+- Independent Python verifier (standard library only) that recomputes fills, counterparties,
+  money and alerts, validates the canonical book hash and reconciles every client intent; its
+  negative controls prove a removed fill, a double-counted fill and swapped sellers fail the run.
+- Minimal read-only operator view that shows the pinned context, book, unique fills, receipts and
+  the buyer limit projection on one screen.
+- Evidence export contract (`docs/contracts/journal-export-v1.md`) and canonical book contract
+  (`docs/contracts/canonical-book-v1.md`), golden fixtures and CI gates.
 
 See the [Wiki](https://github.com/SergeyGer/Resilient-Core-Trading/wiki) for the guides that
-accompany each release: overview and streaming demo, domain and units, architecture and
-contracts, architecture decisions, analyst and AI extensions, SRE and failure drills, and
-deployment and releases.
-
-The working slices are documented as GitHub issues and shipped as tagged releases. Every
-release attaches its acceptance evidence to the tag.
+accompany each release. The working slices are documented as GitHub issues and shipped as
+tagged releases; every release attaches its acceptance evidence to the tag.
 
 ## Layout
 
@@ -53,18 +69,31 @@ release attaches its acceptance evidence to the tag.
 | `releases/` | Release manifests, checksums and indexed evidence |
 | `evidence/` | Immutable run directory format and a committed example |
 
-## Quickstart
+## Quickstart (v0.1)
 
-The commands are introduced by the release that implements them. The end-state interface is:
+Prerequisites: Docker with Compose, JDK 21, Maven, Python 3.12. Linux or Windows 11 with Docker
+Desktop + WSL2. Nothing is installed globally except those tools.
 
 ```bash
-make up-core     # start the minimal Compose profile, apply migrations, seed principals and limits
-make demo        # run the scripted acceptance trade in a fresh namespace
-make verify      # verify the current run (or an explicit RUN_ID) and print the verdict
+make up-core     # start the minimal Compose profile (PostgreSQL journal) and apply migrations
+make demo        # run the two golden fixtures in fresh namespaces and write evidence under runs/
+make verify      # re-run the independent verifier against the current run and print the verdict
+make chaos-test  # run the core failure matrix (F01, F02, F04, F10, F11)
 make down        # stop services and preserve evidence and volumes
 ```
 
-Release v1.0 adds `make up-v1`, `make chaos-test` and `make bench`; release v2.0 adds
+`make demo` prints the evidence directory and a PASS/FAIL/BLOCKED verdict. A passing v0.1 run
+reports, for the acceptance fixture:
+
+- two unique executions `fx1/3/1` and `fx1/3/2` (sellers S1 and S2, 300 lots each at 1.1000),
+- S2 resting 400 lots (40,000 EUR),
+- buyer turnover USD 66,000 with utilization 8,250 bps,
+- exactly one 80 % warning and zero 100 % alerts,
+- a canonical book hash equal to the golden fixture.
+
+The read-only operator view is served with `make console` at `http://127.0.0.1:8080/`.
+
+Release v1.0 adds `make up-v1`, `make bench` and the full F01-F11 matrix; release v2.0 adds
 `make up-v2` and `make offline-verify`.
 
 ## Engineering principles

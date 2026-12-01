@@ -1,0 +1,1242 @@
+package com.resilientcore.engine;
+
+import com.resilientcore.domain.CancelOrderCommand;
+import com.resilientcore.domain.CanonicalBook;
+import com.resilientcore.domain.Command;
+import com.resilientcore.domain.EventTypes;
+import com.resilientcore.domain.Fill;
+import com.resilientcore.domain.Hashing;
+import com.resilientcore.domain.Json;
+import com.resilientcore.domain.Order;
+import com.resilientcore.domain.OrderBook;
+import com.resilientcore.domain.OrderStatus;
+import com.resilientcore.domain.PlaceLimitCommand;
+import com.resilientcore.domain.Receipt;
+import com.resilientcore.domain.RejectReason;
+import com.resilientcore.domain.Side;
+import com.resilientcore.domain.TurnoverCalculator;
+import com.resilientcore.domain.Units;
+import com.resilientcore.domain.Version;
+
+import java.io.IOException;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.sql.Connection;
+import java.sql.PreparedStatement;
+import java.sql.ResultSet;
+import java.sql.SQLException;
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+
+/**
+ * Single-writer journal engine.
+ *
+ * <p>The PostgreSQL transaction is the durable ACK: no receipt is returned and no in-memory state
+ * is published before the transaction commits. Replay rebuilds state from the newest valid
+ * snapshot plus the committed event suffix and verifies the canonical book hash.</p>
+ */
+public final class JournalEngine implements AutoCloseable {
+    private final EngineConfig config;
+    private final Db db;
+    private final FaultBarrier barrier;
+    private OrderBook committed;
+    private long lastSequence;
+    private String committedHash;
+    private long recoveryMillis;
+    private long snapshotFallbacks;
+    private Long snapshotSequenceUsed;
+
+    private JournalEngine(EngineConfig config) {
+        this.config = config;
+        this.db = new Db(config);
+        this.barrier = FaultBarrier.fromEnvironment();
+    }
+
+    /** Opens the engine, applies the idempotent schema and recovers committed state. */
+    public static JournalEngine open(EngineConfig config) {
+        JournalEngine engine = new JournalEngine(config);
+        engine.db.migrate();
+        engine.ensureBookRow();
+        engine.recover();
+        return engine;
+    }
+
+    /** Opens the engine and closes it at the end of the scope; no resources are held open. */
+    public static JournalEngine openEngine(EngineConfig config) {
+        return open(config);
+    }
+
+    /** Applies the journal schema without opening a book. */
+    public static void migrateSchema(EngineConfig config) {
+        new Db(config).migrate();
+    }
+
+    /** Console and CLI scopes do not hold connections; closing is a no-op for symmetry. */
+    @Override
+    public void close() {
+        // Connections are opened per operation.
+    }
+
+    public EngineConfig config() {
+        return config;
+    }
+
+    public void migrate() {
+        db.migrate();
+    }
+
+    // ---------------------------------------------------------------- recovery
+
+    private void ensureBookRow() {
+        String sql = "insert into journal_book (book_id, session_id, owner, epoch, lease_expiry, last_sequence) "
+                + "values (?, ?, null, 1, null, 0) on conflict (book_id, session_id) do nothing";
+        try (Connection connection = db.connect();
+             PreparedStatement statement = connection.prepareStatement(sql)) {
+            statement.setString(1, config.bookId());
+            statement.setString(2, config.sessionId());
+            statement.executeUpdate();
+            connection.commit();
+        } catch (SQLException exception) {
+            throw new EngineException("cannot ensure book row: " + exception.getMessage(), exception);
+        }
+    }
+
+    private void recover() {
+        long started = System.nanoTime();
+        try (Connection connection = db.connect()) {
+            BookRow row = readBookRow(connection, false);
+            Recovery recovery = rebuild(connection, row.lastSequence(), row.lastBookHash());
+            this.committed = recovery.book();
+            this.committedHash = recovery.hash();
+            this.lastSequence = recovery.book().lastSequence();
+            this.snapshotSequenceUsed = recovery.snapshotSeq() == 0 ? null : recovery.snapshotSeq();
+            this.snapshotFallbacks = recovery.fallbacks();
+            this.recoveryMillis = (System.nanoTime() - started) / 1_000_000L;
+        } catch (SQLException exception) {
+            throw new EngineException("recovery failed: " + exception.getMessage(), exception);
+        }
+    }
+
+    /**
+     * Rebuilds book state from durable evidence only: the newest valid snapshot plus the
+     * committed event suffix, with continuous sequence and event-index checks.
+     */
+    private Recovery rebuild(Connection connection, long expectedLastSequence, String expectedHash) throws SQLException {
+        List<SnapshotRow> snapshots = readSnapshots(connection);
+        OrderBook book = null;
+        long snapshotSequence = 0;
+        long fallbacks = 0;
+        for (SnapshotRow snapshot : snapshots) {
+            try {
+                if (!Hashing.sha256Hex(snapshot.payload()).equals(snapshot.checksum())) {
+                    fallbacks++;
+                    continue;
+                }
+                OrderBook candidate = restoreFromCanonicalDocument(snapshot.payload());
+                if (!candidate.bookHash().equals(snapshot.canonicalHash())) {
+                    fallbacks++;
+                    continue;
+                }
+                book = candidate;
+                snapshotSequence = snapshot.snapshotSeq();
+                break;
+            } catch (RuntimeException exception) {
+                fallbacks++;
+            }
+        }
+        if (book == null) {
+            book = new OrderBook(config.bookId(), config.sessionId());
+            if (!snapshots.isEmpty()) {
+                fallbacks = snapshots.size();
+            }
+        }
+        List<EventRow> suffix = readEventsAfter(connection, snapshotSequence);
+        Map<Long, List<EventRow>> grouped = new LinkedHashMap<>();
+        for (EventRow event : suffix) {
+            grouped.computeIfAbsent(event.commandSeq(), ignored -> new ArrayList<>()).add(event);
+        }
+        long expected = snapshotSequence + 1;
+        while (expected <= expectedLastSequence) {
+            List<EventRow> events = grouped.get(expected);
+            if (events == null || events.isEmpty()) {
+                throw new ReplayBlockedException(expected, "missing committed events for sequence " + expected);
+            }
+            int expectedIndex = 1;
+            for (EventRow event : events) {
+                if (event.eventIndex() != expectedIndex) {
+                    throw new ReplayBlockedException(expected,
+                            "event index gap at sequence " + expected + ": expected " + expectedIndex
+                                    + " but found " + event.eventIndex());
+                }
+                applyEvent(book, expected, event);
+                expectedIndex++;
+            }
+            book.advanceTo(expected);
+            expected++;
+        }
+        String hash = book.bookHash();
+        if (expectedHash != null && !hash.equals(expectedHash)) {
+            throw new ReplayBlockedException(expectedLastSequence,
+                    "canonical book hash mismatch after replay at sequence " + expectedLastSequence);
+        }
+        return new Recovery(book, hash, snapshotSequence, fallbacks);
+    }
+
+    private void applyEvent(OrderBook book, long commandSequence, EventRow event) {
+        Map<String, Object> payload = Json.asObject(Json.parse(event.payload()));
+        switch (event.eventType()) {
+            case EventTypes.ORDER_ACCEPTED -> {
+                Order order = new Order(
+                        commandSequence,
+                        Json.asString(payload.get("order_id")),
+                        Json.asString(payload.get("account")),
+                        Side.valueOf(Json.asString(payload.get("side"))),
+                        Json.asLong(payload.get("price_ticks")),
+                        Json.asLong(payload.get("quantity_lots")),
+                        Json.stringOrNull(payload.get("client_id")),
+                        Json.stringOrNull(payload.get("command_id")));
+                book.replayAcceptedOrder(order);
+            }
+            case EventTypes.TRADE_EXECUTED -> book.replayTrade(
+                    Json.asString(payload.get("order_id")),
+                    Json.asString(payload.get("maker_order_id")),
+                    Json.asLong(payload.get("quantity_lots")));
+            case EventTypes.ORDER_CANCELLED -> book.replayCancel(
+                    Json.asString(payload.get("order_id")),
+                    Json.asLong(payload.get("cancelled_lots")));
+            case EventTypes.ORDER_REJECTED -> {
+                // Business rejections do not change book state.
+            }
+            default -> throw new ReplayBlockedException(commandSequence,
+                    "unknown event type at sequence " + commandSequence + ": " + event.eventType());
+        }
+    }
+
+    private OrderBook restoreFromCanonicalDocument(String document) {
+        Map<String, Object> root = Json.asObject(Json.parse(document));
+        OrderBook book = new OrderBook(Json.asString(root.get("book_id")), Json.asString(root.get("session_id")));
+        book.restoreSequence(Json.asLong(root.get("last_sequence")));
+        for (Object item : Json.asList(root.get("orders"))) {
+            Map<String, Object> stored = Json.asObject(item);
+            Order order = Order.restore(
+                    Json.asLong(stored.get("sequence")),
+                    Json.asString(stored.get("order_id")),
+                    Json.asString(stored.get("account")),
+                    Side.valueOf(Json.asString(stored.get("side"))),
+                    Json.asLong(stored.get("price_ticks")),
+                    Json.asLong(stored.get("quantity_lots")),
+                    Json.asLong(stored.get("executed_lots")),
+                    Json.asLong(stored.get("cancelled_lots")),
+                    OrderStatus.valueOf(Json.asString(stored.get("status"))));
+            book.replayAcceptedOrder(order);
+        }
+        return book;
+    }
+
+    // ---------------------------------------------------------------- commands
+
+    /** Commits one command and returns its durable receipt. */
+    public Map<String, Object> submit(Command command) {
+        String digest = command.requestDigest();
+        try (Connection connection = db.connect()) {
+            try {
+                BookRow row = lockBookRow(connection);
+                long epoch = acquireOwnership(connection, row);
+                Map<String, Object> existing = findCommand(connection, command.clientId(), command.commandId());
+                if (existing != null) {
+                    connection.commit();
+                    return duplicateOrConflict(command, digest, existing);
+                }
+                long sequence = row.lastSequence() + 1;
+                OrderBook working = committed.copy();
+                AppliedCommand applied = applyCommand(working, command, sequence);
+                working.advanceTo(sequence);
+                String newHash = working.bookHash();
+                barrier.hit(FaultBarrier.BEFORE_COMMIT, sequence);
+                persistCommand(connection, command, applied, epoch, sequence, newHash);
+                connection.commit();
+                barrier.hit(FaultBarrier.AFTER_COMMIT_BEFORE_REPLY, sequence);
+                this.committed = working;
+                this.lastSequence = sequence;
+                this.committedHash = newHash;
+                return applied.receipt();
+            } catch (SQLException exception) {
+                rollbackQuietly(connection);
+                throw new EngineException("command commit failed: " + exception.getMessage(), exception);
+            } catch (RuntimeException exception) {
+                rollbackQuietly(connection);
+                throw exception;
+            }
+        } catch (SQLException exception) {
+            throw new EngineException("cannot open journal connection: " + exception.getMessage(), exception);
+        }
+    }
+
+    private Map<String, Object> duplicateOrConflict(Command command, String digest, Map<String, Object> existing) {
+        String storedDigest = Json.asString(existing.get("request_digest"));
+        Map<String, Object> storedReceipt = Json.asObject(existing.get("receipt"));
+        if (storedDigest.equals(digest)) {
+            Map<String, Object> duplicate = new LinkedHashMap<>(storedReceipt);
+            duplicate.put("outcome", Receipt.Outcome.DUPLICATE.name());
+            return duplicate;
+        }
+        Map<String, Object> conflict = new LinkedHashMap<>();
+        conflict.put("schema_version", 1);
+        conflict.put("command_seq", 0L);
+        conflict.put("operation", command.operation());
+        conflict.put("client_id", command.clientId());
+        conflict.put("command_id", command.commandId());
+        conflict.put("book_id", config.bookId());
+        conflict.put("session_id", config.sessionId());
+        conflict.put("outcome", Receipt.Outcome.CONFLICT.name());
+        conflict.put("order_id", null);
+        conflict.put("executed_lots", 0L);
+        conflict.put("remaining_lots", 0L);
+        conflict.put("cancelled_lots", 0L);
+        conflict.put("execution_ids", List.of());
+        conflict.put("reason", RejectReason.IDEMPOTENCY_CONFLICT.name());
+        conflict.put("request_digest", digest);
+        return conflict;
+    }
+
+    private AppliedCommand applyCommand(OrderBook book, Command command, long sequence) {
+        if (command instanceof PlaceLimitCommand place) {
+            return applyPlace(book, place, sequence);
+        }
+        if (command instanceof CancelOrderCommand cancel) {
+            return applyCancel(book, cancel, sequence);
+        }
+        throw new EngineException("unsupported command: " + command.operation());
+    }
+
+    private AppliedCommand applyPlace(OrderBook book, PlaceLimitCommand command, long sequence) {
+        String digest = command.requestDigest();
+        String rejection = null;
+        if (!Units.validPriceTicks(command.priceTicks())) {
+            rejection = command.priceTicks() <= 0
+                    ? RejectReason.INVALID_PRICE_TICKS.name()
+                    : RejectReason.OUT_OF_RANGE.name();
+        } else if (!Units.validQuantityLots(command.quantityLots())) {
+            rejection = command.quantityLots() <= 0
+                    ? RejectReason.INVALID_QUANTITY_LOTS.name()
+                    : RejectReason.OUT_OF_RANGE.name();
+        }
+        if (rejection != null) {
+            Map<String, Object> payload = Json.object();
+            payload.put("order_id", null);
+            payload.put("account", command.clientId());
+            payload.put("reason", rejection);
+            payload.put("operation", command.operation());
+            Receipt receipt = new Receipt(sequence, command.operation(), command.clientId(), command.commandId(),
+                    config.bookId(), config.sessionId(), Receipt.Outcome.REJECTED, null, 0L, 0L, 0L,
+                    List.of(), rejection, digest);
+            return new AppliedCommand(receipt.toJsonMap(),
+                    List.of(new EventSpec(EventTypes.ORDER_REJECTED, payload)));
+        }
+        OrderBook.PlaceResult result = book.placeLimit(command, sequence);
+        List<EventSpec> events = new ArrayList<>();
+        Map<String, Object> accepted = Json.object();
+        accepted.put("order_id", result.orderId());
+        accepted.put("account", command.clientId());
+        accepted.put("side", command.side().name());
+        accepted.put("price_ticks", command.priceTicks());
+        accepted.put("quantity_lots", command.quantityLots());
+        accepted.put("client_id", command.clientId());
+        accepted.put("command_id", command.commandId());
+        events.add(new EventSpec(EventTypes.ORDER_ACCEPTED, accepted));
+        List<String> executionIds = new ArrayList<>();
+        for (Fill fill : result.fills()) {
+            Map<String, Object> payload = Json.object();
+            payload.put("execution_id", fill.executionId());
+            payload.put("order_id", fill.takerOrderId());
+            payload.put("maker_order_id", fill.makerOrderId());
+            payload.put("buyer", fill.buyerId());
+            payload.put("seller", fill.sellerId());
+            payload.put("price_ticks", fill.priceTicks());
+            payload.put("quantity_lots", fill.quantityLots());
+            payload.put("fill_ordinal", fill.fillOrdinal());
+            events.add(new EventSpec(EventTypes.TRADE_EXECUTED, payload));
+            executionIds.add(fill.executionId());
+        }
+        if (result.reason() != null) {
+            Map<String, Object> payload = Json.object();
+            payload.put("order_id", result.orderId());
+            payload.put("account", command.clientId());
+            payload.put("reason", result.reason());
+            payload.put("cancelled_lots", result.cancelledLots());
+            events.add(new EventSpec(EventTypes.ORDER_CANCELLED, payload));
+        }
+        Receipt receipt = new Receipt(sequence, command.operation(), command.clientId(), command.commandId(),
+                config.bookId(), config.sessionId(), Receipt.Outcome.ACCEPTED, result.orderId(),
+                result.executedLots(), result.remainingLots(), result.cancelledLots(), executionIds,
+                result.reason(), digest);
+        return new AppliedCommand(receipt.toJsonMap(), events);
+    }
+
+    private AppliedCommand applyCancel(OrderBook book, CancelOrderCommand command, long sequence) {
+        String digest = command.requestDigest();
+        OrderBook.CancelResult result = book.cancelOrder(command, sequence);
+        if (result.reason() != null) {
+            Map<String, Object> payload = Json.object();
+            payload.put("order_id", command.orderId());
+            payload.put("account", command.clientId());
+            payload.put("reason", result.reason());
+            payload.put("operation", command.operation());
+            Receipt receipt = new Receipt(sequence, command.operation(), command.clientId(), command.commandId(),
+                    config.bookId(), config.sessionId(), Receipt.Outcome.REJECTED, command.orderId(),
+                    0L, 0L, 0L, List.of(), result.reason(), digest);
+            return new AppliedCommand(receipt.toJsonMap(),
+                    List.of(new EventSpec(EventTypes.ORDER_REJECTED, payload)));
+        }
+        Map<String, Object> payload = Json.object();
+        payload.put("order_id", command.orderId());
+        payload.put("account", command.clientId());
+        payload.put("reason", "CLIENT_CANCEL");
+        payload.put("cancelled_lots", result.cancelledLots());
+        Receipt receipt = new Receipt(sequence, command.operation(), command.clientId(), command.commandId(),
+                config.bookId(), config.sessionId(), Receipt.Outcome.ACCEPTED, command.orderId(),
+                0L, 0L, result.cancelledLots(), List.of(), null, digest);
+        return new AppliedCommand(receipt.toJsonMap(),
+                List.of(new EventSpec(EventTypes.ORDER_CANCELLED, payload)));
+    }
+
+    private void persistCommand(Connection connection, Command command, AppliedCommand applied,
+                                long epoch, long sequence, String newHash) throws SQLException {
+        String insertCommand = "insert into journal_command (book_id, session_id, command_seq, operation, "
+                + "client_id, command_id, request_digest, canonical_request, receipt) "
+                + "values (?, ?, ?, ?, ?, ?, ?, cast(? as jsonb), cast(? as jsonb))";
+        try (PreparedStatement statement = connection.prepareStatement(insertCommand)) {
+            statement.setString(1, config.bookId());
+            statement.setString(2, config.sessionId());
+            statement.setLong(3, sequence);
+            statement.setString(4, command.operation());
+            statement.setString(5, command.clientId());
+            statement.setString(6, command.commandId());
+            statement.setString(7, command.requestDigest());
+            statement.setString(8, Json.write(command.canonicalRequest()));
+            statement.setString(9, Json.write(applied.receipt()));
+            statement.executeUpdate();
+        }
+        int eventIndex = 1;
+        for (EventSpec spec : applied.events()) {
+            String eventId = config.sessionId() + "/" + sequence + "/" + eventIndex;
+            String payloadJson = Json.write(spec.payload());
+            try (PreparedStatement statement = connection.prepareStatement(
+                    "insert into journal_event (book_id, session_id, command_seq, event_index, event_id, "
+                            + "event_type, schema_version, payload) values (?, ?, ?, ?, ?, ?, 1, cast(? as jsonb))")) {
+                statement.setString(1, config.bookId());
+                statement.setString(2, config.sessionId());
+                statement.setLong(3, sequence);
+                statement.setInt(4, eventIndex);
+                statement.setString(5, eventId);
+                statement.setString(6, spec.eventType());
+                statement.setString(7, payloadJson);
+                statement.executeUpdate();
+            }
+            try (PreparedStatement statement = connection.prepareStatement(
+                    "insert into journal_outbox (book_id, session_id, command_seq, event_index, event_id, "
+                            + "schema_version, topic, payload) values (?, ?, ?, ?, ?, 1, ?, cast(? as jsonb))")) {
+                statement.setString(1, config.bookId());
+                statement.setString(2, config.sessionId());
+                statement.setLong(3, sequence);
+                statement.setInt(4, eventIndex);
+                statement.setString(5, eventId);
+                statement.setString(6, EventTypes.topicFor(spec.eventType()));
+                statement.setString(7, payloadJson);
+                statement.executeUpdate();
+            }
+            eventIndex++;
+        }
+        String updateBook = "update journal_book set last_sequence = ?, last_book_hash = ?, owner = ?, epoch = ?, "
+                + "lease_expiry = now() + (? * interval '1 second'), updated_at = now() "
+                + "where book_id = ? and session_id = ? and epoch = ?";
+        try (PreparedStatement statement = connection.prepareStatement(updateBook)) {
+            statement.setLong(1, sequence);
+            statement.setString(2, newHash);
+            statement.setString(3, config.ownerId());
+            statement.setLong(4, epoch);
+            statement.setLong(5, config.leaseSeconds());
+            statement.setString(6, config.bookId());
+            statement.setString(7, config.sessionId());
+            statement.setLong(8, epoch);
+            int updated = statement.executeUpdate();
+            if (updated != 1) {
+                throw new EngineException("stale epoch rejected at storage (sequence " + sequence + ")");
+            }
+        }
+    }
+
+    private List<SnapshotRow> readSnapshots(Connection connection) throws SQLException {
+        List<SnapshotRow> rows = new ArrayList<>();
+        String sql = "select snapshot_seq, checksum, canonical_hash, payload from journal_snapshot "
+                + "where book_id = ? and session_id = ? order by snapshot_seq desc";
+        try (PreparedStatement statement = connection.prepareStatement(sql)) {
+            statement.setString(1, config.bookId());
+            statement.setString(2, config.sessionId());
+            try (ResultSet result = statement.executeQuery()) {
+                while (result.next()) {
+                    rows.add(new SnapshotRow(result.getLong(1), result.getString(2),
+                            result.getString(3), result.getString(4)));
+                }
+            }
+        }
+        return rows;
+    }
+
+    private List<EventRow> readEventsAfter(Connection connection, long afterSequence) throws SQLException {
+        List<EventRow> rows = new ArrayList<>();
+        String sql = "select command_seq, event_index, event_id, event_type, payload::text "
+                + "from journal_event where book_id = ? and session_id = ? and command_seq > ? "
+                + "order by command_seq, event_index";
+        try (PreparedStatement statement = connection.prepareStatement(sql)) {
+            statement.setString(1, config.bookId());
+            statement.setString(2, config.sessionId());
+            statement.setLong(3, afterSequence);
+            try (ResultSet result = statement.executeQuery()) {
+                while (result.next()) {
+                    rows.add(new EventRow(result.getLong(1), result.getInt(2), result.getString(3),
+                            result.getString(4), result.getString(5)));
+                }
+            }
+        }
+        return rows;
+    }
+
+    // ---------------------------------------------------------------- queries
+
+    private BookRow lockBookRow(Connection connection) throws SQLException {
+        return readBookRow(connection, true);
+    }
+
+    private BookRow readBookRow(Connection connection, boolean forUpdate) throws SQLException {
+        String sql = "select owner, epoch, (lease_expiry is null or lease_expiry < now()) as lease_expired, "
+                + "last_sequence, last_book_hash, limit_version from journal_book "
+                + "where book_id = ? and session_id = ?" + (forUpdate ? " for update" : "");
+        try (PreparedStatement statement = connection.prepareStatement(sql)) {
+            statement.setString(1, config.bookId());
+            statement.setString(2, config.sessionId());
+            try (ResultSet result = statement.executeQuery()) {
+                if (!result.next()) {
+                    throw new EngineException("book row missing for " + config.bookId() + "/" + config.sessionId());
+                }
+                return new BookRow(result.getString("owner"), result.getLong("epoch"),
+                        result.getBoolean("lease_expired"), result.getLong("last_sequence"),
+                        result.getString("last_book_hash"), result.getLong("limit_version"));
+            }
+        }
+    }
+
+    private long acquireOwnership(Connection connection, BookRow row) throws SQLException {
+        boolean mustAcquire = row.owner() == null || row.leaseExpired();
+        if (!mustAcquire && !row.owner().equals(config.ownerId())) {
+            throw new EngineException("write lease for " + config.bookId() + "/" + config.sessionId()
+                    + " is held by " + row.owner() + " with a live lease");
+        }
+        if (!mustAcquire) {
+            try (PreparedStatement statement = connection.prepareStatement(
+                    "update journal_book set lease_expiry = now() + (? * interval '1 second'), updated_at = now() "
+                            + "where book_id = ? and session_id = ? and owner = ? and epoch = ?")) {
+                statement.setLong(1, config.leaseSeconds());
+                statement.setString(2, config.bookId());
+                statement.setString(3, config.sessionId());
+                statement.setString(4, config.ownerId());
+                statement.setLong(5, row.epoch());
+                statement.executeUpdate();
+            }
+            return row.epoch();
+        }
+        long epoch = row.owner() == null ? row.epoch() : row.epoch() + 1;
+        try (PreparedStatement statement = connection.prepareStatement(
+                "update journal_book set owner = ?, epoch = ?, "
+                        + "lease_expiry = now() + (? * interval '1 second'), updated_at = now() "
+                        + "where book_id = ? and session_id = ? and epoch = ?")) {
+            statement.setString(1, config.ownerId());
+            statement.setLong(2, epoch);
+            statement.setLong(3, config.leaseSeconds());
+            statement.setString(4, config.bookId());
+            statement.setString(5, config.sessionId());
+            statement.setLong(6, row.epoch());
+            int updated = statement.executeUpdate();
+            if (updated != 1) {
+                throw new EngineException("leadership changed while acquiring the write lease");
+            }
+        }
+        return epoch;
+    }
+
+    private Map<String, Object> findCommand(Connection connection, String clientId, String commandId)
+            throws SQLException {
+        String sql = "select request_digest, receipt::text from journal_command "
+                + "where book_id = ? and session_id = ? and client_id = ? and command_id = ?";
+        try (PreparedStatement statement = connection.prepareStatement(sql)) {
+            statement.setString(1, config.bookId());
+            statement.setString(2, config.sessionId());
+            statement.setString(3, clientId);
+            statement.setString(4, commandId);
+            try (ResultSet result = statement.executeQuery()) {
+                if (!result.next()) {
+                    return null;
+                }
+                Map<String, Object> stored = Json.object();
+                stored.put("request_digest", result.getString(1));
+                stored.put("receipt", Json.parse(result.getString(2)));
+                return stored;
+            }
+        }
+    }
+
+    /** Returns the stored command receipt, or null when the command is not known. */
+    public Map<String, Object> getCommand(String clientId, String commandId) {
+        try (Connection connection = db.connect()) {
+            String sql = "select receipt::text, canonical_request::text from journal_command "
+                    + "where book_id = ? and session_id = ? and client_id = ? and command_id = ?";
+            try (PreparedStatement statement = connection.prepareStatement(sql)) {
+                statement.setString(1, config.bookId());
+                statement.setString(2, config.sessionId());
+                statement.setString(3, clientId);
+                statement.setString(4, commandId);
+                try (ResultSet result = statement.executeQuery()) {
+                    if (!result.next()) {
+                        return null;
+                    }
+                    Map<String, Object> view = Json.object();
+                    view.put("receipt", Json.parse(result.getString(1)));
+                    view.put("canonical_request", Json.parse(result.getString(2)));
+                    return view;
+                }
+            }
+        } catch (SQLException exception) {
+            throw new EngineException("get-command failed: " + exception.getMessage(), exception);
+        }
+    }
+
+    /** Returns the latest committed order view from durable evidence. */
+    public Map<String, Object> getOrder(String clientId, String orderId, String role) {
+        try (Connection connection = db.connect()) {
+            String sql = "select command_seq, event_type, payload::text from journal_event "
+                    + "where book_id = ? and session_id = ? and "
+                    + "(payload ->> 'order_id' = ? or payload ->> 'maker_order_id' = ?) "
+                    + "order by command_seq, event_index";
+            List<EventRow> rows = new ArrayList<>();
+            try (PreparedStatement statement = connection.prepareStatement(sql)) {
+                statement.setString(1, config.bookId());
+                statement.setString(2, config.sessionId());
+                statement.setString(3, orderId);
+                statement.setString(4, orderId);
+                try (ResultSet result = statement.executeQuery()) {
+                    while (result.next()) {
+                        rows.add(new EventRow(result.getLong(1), 0, null, result.getString(2), result.getString(3)));
+                    }
+                }
+            }
+            Map<String, Object> accepted = null;
+            long sequence = 0;
+            long executed = 0;
+            long cancelled = 0;
+            List<Map<String, Object>> fills = new ArrayList<>();
+            for (EventRow row : rows) {
+                Map<String, Object> payload = Json.asObject(Json.parse(row.payload()));
+                if (EventTypes.ORDER_ACCEPTED.equals(row.eventType())
+                        && orderId.equals(Json.stringOrNull(payload.get("order_id")))) {
+                    accepted = payload;
+                    sequence = row.commandSeq();
+                }
+            }
+            if (accepted == null) {
+                Map<String, Object> missing = Json.object();
+                missing.put("found", false);
+                missing.put("reason", RejectReason.UNKNOWN_ORDER.name());
+                return missing;
+            }
+            String account = Json.asString(accepted.get("account"));
+            boolean privileged = "viewer".equals(role) || "operator".equals(role);
+            if (!clientId.equals(account) && !privileged) {
+                Map<String, Object> denied = Json.object();
+                denied.put("found", false);
+                denied.put("reason", "PERMISSION_DENIED");
+                return denied;
+            }
+            for (EventRow row : rows) {
+                Map<String, Object> payload = Json.asObject(Json.parse(row.payload()));
+                if (EventTypes.TRADE_EXECUTED.equals(row.eventType())) {
+                    String executionId = Json.asString(payload.get("execution_id"));
+                    String takerId = Json.asString(payload.get("order_id"));
+                    String makerId = Json.asString(payload.get("maker_order_id"));
+                    long lots = Json.asLong(payload.get("quantity_lots"));
+                    if (orderId.equals(takerId)) {
+                        executed += lots;
+                    }
+                    if (orderId.equals(makerId)) {
+                        executed += lots;
+                    }
+                    Map<String, Object> fill = Json.object();
+                    fill.put("execution_id", executionId);
+                    fill.put("role", orderId.equals(takerId) ? "taker" : "maker");
+                    long price = Json.asLong(payload.get("price_ticks"));
+                    fill.put("price_ticks", price);
+                    fill.put("quantity_lots", lots);
+                    fill.put("notional_usd_cents", Units.notionalUsdCents(price, lots));
+                    fills.add(fill);
+                }
+                if (EventTypes.ORDER_CANCELLED.equals(row.eventType())
+                        && orderId.equals(Json.stringOrNull(payload.get("order_id")))) {
+                    cancelled += Json.asLong(payload.get("cancelled_lots"));
+                }
+            }
+            long quantity = Json.asLong(accepted.get("quantity_lots"));
+            long remaining = quantity - executed - cancelled;
+            OrderStatus status;
+            if (remaining == 0) {
+                status = executed > 0 ? OrderStatus.FILLED : OrderStatus.CANCELLED;
+            } else if (executed > 0) {
+                status = OrderStatus.PARTIALLY_FILLED;
+            } else {
+                status = OrderStatus.OPEN;
+            }
+            Map<String, Object> view = Json.object();
+            view.put("found", true);
+            view.put("order_id", orderId);
+            view.put("sequence", sequence);
+            view.put("account", account);
+            view.put("side", Json.asString(accepted.get("side")));
+            view.put("price_ticks", Json.asLong(accepted.get("price_ticks")));
+            view.put("quantity_lots", quantity);
+            view.put("executed_lots", executed);
+            view.put("cancelled_lots", cancelled);
+            view.put("remaining_lots", remaining);
+            view.put("status", status.name());
+            view.put("fills", fills);
+            return view;
+        } catch (SQLException exception) {
+            throw new EngineException("get-order failed: " + exception.getMessage(), exception);
+        }
+    }
+
+    // ---------------------------------------------------------------- evidence
+
+    /** Writes a versioned immutable snapshot of the committed book at the current sequence. */
+    public Map<String, Object> snapshot() {
+        try (Connection connection = db.connect()) {
+            BookRow row = lockBookRow(connection);
+            long epoch = acquireOwnership(connection, row);
+            Recovery recovery = rebuild(connection, row.lastSequence(), row.lastBookHash());
+            String document = recovery.book().canonicalDocument();
+            String checksum = Hashing.sha256Hex(document);
+            String hash = recovery.hash();
+            try (PreparedStatement statement = connection.prepareStatement(
+                    "insert into journal_snapshot (book_id, session_id, snapshot_seq, checksum, canonical_hash, payload) "
+                            + "values (?, ?, ?, ?, ?, ?) on conflict (book_id, session_id, snapshot_seq) "
+                            + "do update set checksum = excluded.checksum, canonical_hash = excluded.canonical_hash, "
+                            + "payload = excluded.payload")) {
+                statement.setString(1, config.bookId());
+                statement.setString(2, config.sessionId());
+                statement.setLong(3, recovery.book().lastSequence());
+                statement.setString(4, checksum);
+                statement.setString(5, hash);
+                statement.setString(6, document);
+                statement.executeUpdate();
+            }
+            try (PreparedStatement statement = connection.prepareStatement(
+                    "update journal_book set epoch = ?, owner = ?, lease_expiry = now() + (? * interval '1 second'), "
+                            + "updated_at = now() where book_id = ? and session_id = ? and epoch = ?")) {
+                statement.setLong(1, epoch);
+                statement.setString(2, config.ownerId());
+                statement.setLong(3, config.leaseSeconds());
+                statement.setString(4, config.bookId());
+                statement.setString(5, config.sessionId());
+                statement.setLong(6, epoch);
+                statement.executeUpdate();
+            }
+            connection.commit();
+            Map<String, Object> report = Json.object();
+            report.put("snapshot_seq", recovery.book().lastSequence());
+            report.put("checksum", checksum);
+            report.put("canonical_hash", hash);
+            report.put("order_count", recovery.book().orders().size());
+            report.put("epoch", epoch);
+            return report;
+        } catch (SQLException exception) {
+            throw new EngineException("snapshot failed: " + exception.getMessage(), exception);
+        }
+    }
+
+    /** Replays the journal from durable storage and reports whether state is reproducible. */
+    public Map<String, Object> verifyReplay() {
+        Map<String, Object> report = Json.object();
+        long started = System.nanoTime();
+        try (Connection connection = db.connect()) {
+            BookRow row = readBookRow(connection, false);
+            Recovery recovery = rebuild(connection, row.lastSequence(), row.lastBookHash());
+            long elapsed = (System.nanoTime() - started) / 1_000_000L;
+            boolean matchesRuntime = recovery.hash().equals(committedHash);
+            report.put("status", matchesRuntime ? "OK" : "BLOCKED");
+            report.put("last_sequence", recovery.book().lastSequence());
+            report.put("book_hash", recovery.hash());
+            report.put("runtime_hash", committedHash);
+            report.put("snapshot_seq", recovery.snapshotSeq());
+            report.put("snapshot_fallbacks", recovery.fallbacks());
+            report.put("snapshot_count", snapshotCount(connection));
+            report.put("elapsed_ms", elapsed);
+            report.put("first_failing_sequence", null);
+            report.put("detail", matchesRuntime ? "replay reproduced committed state"
+                    : "replay hash differs from runtime state");
+        } catch (ReplayBlockedException blocked) {
+            report.put("status", "BLOCKED");
+            report.put("first_failing_sequence", blocked.firstFailingSequence());
+            report.put("detail", blocked.getMessage());
+            report.put("elapsed_ms", (System.nanoTime() - started) / 1_000_000L);
+        } catch (SQLException exception) {
+            throw new EngineException("replay verification failed: " + exception.getMessage(), exception);
+        }
+        return report;
+    }
+
+    private long snapshotCount(Connection connection) throws SQLException {
+        try (PreparedStatement statement = connection.prepareStatement(
+                "select count(*) from journal_snapshot where book_id = ? and session_id = ?")) {
+            statement.setString(1, config.bookId());
+            statement.setString(2, config.sessionId());
+            try (ResultSet result = statement.executeQuery()) {
+                result.next();
+                return result.getLong(1);
+            }
+        }
+    }
+
+    /** Exports the run directory defined by docs/contracts/journal-export-v1.md. */
+    public Map<String, Object> export(Path directory) {
+        long started = System.nanoTime();
+        try {
+            Files.createDirectories(directory);
+            try (Connection connection = db.connect()) {
+                BookRow row = readBookRow(connection, false);
+                Recovery recovery = rebuild(connection, row.lastSequence(), row.lastBookHash());
+                String document = recovery.book().canonicalDocument();
+                String hash = recovery.hash();
+                List<String> receipts = readJsonLines(connection,
+                        "select receipt::text from journal_command where book_id = ? and session_id = ? "
+                                + "order by command_seq");
+                List<String> commands = readCanonicalCommands(connection);
+                List<String> events = readEventLines(connection);
+                List<String> snapshots = readSnapshotLines(connection);
+                write(directory.resolve("receipts.jsonl"), String.join("\n", receipts) + (receipts.isEmpty() ? "" : "\n"));
+                write(directory.resolve("commands.jsonl"), String.join("\n", commands) + (commands.isEmpty() ? "" : "\n"));
+                write(directory.resolve("events.jsonl"), String.join("\n", events) + (events.isEmpty() ? "" : "\n"));
+                write(directory.resolve("snapshots.jsonl"), String.join("\n", snapshots) + (snapshots.isEmpty() ? "" : "\n"));
+                write(directory.resolve("state.json"), document + "\n");
+                write(directory.resolve("book_hash.txt"), hash);
+                Map<String, Object> position = Json.object();
+                position.put("book_id", config.bookId());
+                position.put("session_id", config.sessionId());
+                position.put("owner", row.owner());
+                position.put("epoch", row.epoch());
+                position.put("lease_expired", row.leaseExpired());
+                position.put("last_sequence", row.lastSequence());
+                position.put("last_book_hash", row.lastBookHash());
+                position.put("limit_version", row.limitVersion());
+                write(directory.resolve("book_position.json"), Json.write(position) + "\n");
+                long elapsed = (System.nanoTime() - started) / 1_000_000L;
+                Map<String, Object> manifest = Json.object();
+                manifest.put("export_schema_version", 1);
+                manifest.put("book_id", config.bookId());
+                manifest.put("session_id", config.sessionId());
+                manifest.put("engine_version", Version.VERSION);
+                manifest.put("git_sha", System.getenv().getOrDefault("GIT_SHA", "unknown"));
+                manifest.put("fixture_id", System.getenv().getOrDefault("FIXTURE_ID", "unknown"));
+                manifest.put("last_sequence", recovery.book().lastSequence());
+                manifest.put("book_hash", hash);
+                manifest.put("command_count", (long) commands.size());
+                manifest.put("event_count", (long) events.size());
+                manifest.put("receipt_count", (long) receipts.size());
+                manifest.put("snapshot_count", (long) snapshots.size());
+                manifest.put("first_command_seq", commands.isEmpty() ? 0L : firstCommandSequence(connection));
+                manifest.put("last_command_seq", commands.isEmpty() ? 0L : lastCommandSequence(connection));
+                manifest.put("snapshot_seq_used", recovery.snapshotSeq());
+                manifest.put("snapshot_fallbacks", recovery.fallbacks());
+                manifest.put("recovery_ms", recoveryMillis);
+                manifest.put("export_ms", elapsed);
+                write(directory.resolve("manifest.json"), Json.write(manifest) + "\n");
+                Map<String, Object> timings = Json.object();
+                timings.put("engine_open_recovery_ms", recoveryMillis);
+                timings.put("export_ms", elapsed);
+                write(directory.resolve("timings.json"), Json.write(timings) + "\n");
+                return manifest;
+            }
+        } catch (SQLException | IOException exception) {
+            throw new EngineException("export failed: " + exception.getMessage(), exception);
+        }
+    }
+
+    private long firstCommandSequence(Connection connection) throws SQLException {
+        return commandSequenceBound(connection, true);
+    }
+
+    private long lastCommandSequence(Connection connection) throws SQLException {
+        return commandSequenceBound(connection, false);
+    }
+
+    private long commandSequenceBound(Connection connection, boolean first) throws SQLException {
+        String sql = "select " + (first ? "min" : "max") + "(command_seq) from journal_command "
+                + "where book_id = ? and session_id = ?";
+        try (PreparedStatement statement = connection.prepareStatement(sql)) {
+            statement.setString(1, config.bookId());
+            statement.setString(2, config.sessionId());
+            try (ResultSet result = statement.executeQuery()) {
+                result.next();
+                return result.getLong(1);
+            }
+        }
+    }
+
+    private List<String> readJsonLines(Connection connection, String sql) throws SQLException {
+        List<String> lines = new ArrayList<>();
+        try (PreparedStatement statement = connection.prepareStatement(sql)) {
+            statement.setString(1, config.bookId());
+            statement.setString(2, config.sessionId());
+            try (ResultSet result = statement.executeQuery()) {
+                while (result.next()) {
+                    lines.add(result.getString(1));
+                }
+            }
+        }
+        return lines;
+    }
+
+    private List<String> readCanonicalCommands(Connection connection) throws SQLException {
+        List<String> lines = new ArrayList<>();
+        String sql = "select command_seq, operation, client_id, command_id, request_digest, canonical_request::text "
+                + "from journal_command where book_id = ? and session_id = ? order by command_seq";
+        try (PreparedStatement statement = connection.prepareStatement(sql)) {
+            statement.setString(1, config.bookId());
+            statement.setString(2, config.sessionId());
+            try (ResultSet result = statement.executeQuery()) {
+                while (result.next()) {
+                    Map<String, Object> line = Json.object();
+                    line.put("command_seq", result.getLong(1));
+                    line.put("operation", result.getString(2));
+                    line.put("client_id", result.getString(3));
+                    line.put("command_id", result.getString(4));
+                    line.put("request_digest", result.getString(5));
+                    line.put("canonical_request", Json.parse(result.getString(6)));
+                    lines.add(Json.write(line));
+                }
+            }
+        }
+        return lines;
+    }
+
+    private List<String> readEventLines(Connection connection) throws SQLException {
+        List<String> lines = new ArrayList<>();
+        String sql = "select command_seq, event_index, event_id, event_type, payload::text "
+                + "from journal_event where book_id = ? and session_id = ? order by command_seq, event_index";
+        try (PreparedStatement statement = connection.prepareStatement(sql)) {
+            statement.setString(1, config.bookId());
+            statement.setString(2, config.sessionId());
+            try (ResultSet result = statement.executeQuery()) {
+                while (result.next()) {
+                    Map<String, Object> line = Json.object();
+                    line.put("schema_version", 1);
+                    line.put("book_id", config.bookId());
+                    line.put("session_id", config.sessionId());
+                    line.put("command_seq", result.getLong(1));
+                    line.put("event_index", result.getInt(2));
+                    line.put("event_id", result.getString(3));
+                    line.put("event_type", result.getString(4));
+                    line.put("payload", Json.parse(result.getString(5)));
+                    lines.add(Json.write(line));
+                }
+            }
+        }
+        return lines;
+    }
+
+    private List<String> readSnapshotLines(Connection connection) throws SQLException {
+        List<String> lines = new ArrayList<>();
+        String sql = "select snapshot_seq, checksum, canonical_hash, payload from journal_snapshot "
+                + "where book_id = ? and session_id = ? order by snapshot_seq";
+        try (PreparedStatement statement = connection.prepareStatement(sql)) {
+            statement.setString(1, config.bookId());
+            statement.setString(2, config.sessionId());
+            try (ResultSet result = statement.executeQuery()) {
+                while (result.next()) {
+                    Map<String, Object> line = Json.object();
+                    line.put("snapshot_seq", result.getLong(1));
+                    line.put("checksum", result.getString(2));
+                    line.put("canonical_hash", result.getString(3));
+                    Map<String, Object> document = Json.asObject(Json.parse(result.getString(4)));
+                    line.put("order_count", (long) Json.asList(document.get("orders")).size());
+                    lines.add(Json.write(line));
+                }
+            }
+        }
+        return lines;
+    }
+
+    private static void write(Path file, String content) throws IOException {
+        Files.writeString(file, content, StandardCharsets.UTF_8);
+    }
+
+    // ---------------------------------------------------------------- console view
+
+    /** Read model for the operator console: committed state, receipts, executions and turnover. */
+    public Map<String, Object> viewState(String buyerId) {
+        try (Connection connection = db.connect()) {
+            BookRow row = readBookRow(connection, false);
+            Recovery recovery = rebuild(connection, row.lastSequence(), row.lastBookHash());
+            OrderBook book = recovery.book();
+            List<Map<String, Object>> receipts = queryJsonMaps(connection,
+                    "select receipt::text from journal_command where book_id = ? and session_id = ? "
+                            + "order by command_seq");
+            List<Map<String, Object>> executions = queryJsonMaps(connection,
+                    "select payload::text from journal_event where book_id = ? and session_id = ? "
+                            + "and event_type = 'TradeExecuted' order by command_seq, event_index");
+            List<Fill> uniqueFills = new ArrayList<>();
+            Set<String> seen = new LinkedHashSet<>();
+            for (Map<String, Object> execution : executions) {
+                String executionId = Json.asString(execution.get("execution_id"));
+                if (!seen.add(executionId)) {
+                    continue;
+                }
+                uniqueFills.add(new Fill(executionId,
+                        Json.asString(execution.get("order_id")),
+                        Json.asString(execution.get("maker_order_id")),
+                        Json.asString(execution.get("buyer")),
+                        Json.asString(execution.get("seller")),
+                        Json.asLong(execution.get("price_ticks")),
+                        Json.asLong(execution.get("quantity_lots")),
+                        Json.asInt(execution.get("fill_ordinal")),
+                        Json.asLong(Json.asObject(execution).getOrDefault("command_sequence", 0L))));
+            }
+            Map<String, Object> state = Json.object();
+            state.put("book_id", config.bookId());
+            state.put("session_id", config.sessionId());
+            state.put("last_sequence", book.lastSequence());
+            state.put("book_hash", recovery.hash());
+            state.put("epoch", row.epoch());
+            state.put("owner", row.owner());
+            state.put("recovery_ms", recoveryMillis);
+            state.put("snapshot_seq_used", recovery.snapshotSeq());
+            state.put("snapshot_fallbacks", recovery.fallbacks());
+            List<Map<String, Object>> orders = new ArrayList<>();
+            for (Order order : book.orders()) {
+                orders.add(order.toCanonicalMap());
+            }
+            state.put("orders", orders);
+            state.put("best_bid_ticks", book.bids().isEmpty() ? null : book.bids().firstKey());
+            state.put("best_ask_ticks", book.asks().isEmpty() ? null : book.asks().firstKey());
+            state.put("receipts", receipts);
+            state.put("raw_delivery_count", executions.size());
+            state.put("unique_execution_count", uniqueFills.size());
+            List<Map<String, Object>> fillViews = new ArrayList<>();
+            for (Fill fill : uniqueFills) {
+                Map<String, Object> view = Json.object();
+                view.put("execution_id", fill.executionId());
+                view.put("order_id", fill.takerOrderId());
+                view.put("maker_order_id", fill.makerOrderId());
+                view.put("buyer", fill.buyerId());
+                view.put("seller", fill.sellerId());
+                view.put("price_ticks", fill.priceTicks());
+                view.put("quantity_lots", fill.quantityLots());
+                view.put("notional_usd_cents", fill.notionalUsdCents());
+                fillViews.add(view);
+            }
+            state.put("fills", fillViews);
+            Map<String, Object> limit = queryLimit(connection, buyerId);
+            state.put("limit", limit);
+            if (limit != null) {
+                long limitCents = Json.asLong(limit.get("limit_usd_cents"));
+                long limitVersion = Json.asLong(limit.get("limit_version"));
+                TurnoverCalculator.Result turnover = TurnoverCalculator.compute(
+                        uniqueFills, buyerId, config.sessionId(), limitCents, limitVersion, 0L);
+                Map<String, Object> projection = Json.object();
+                projection.put("buyer_id", buyerId);
+                projection.put("turnover_usd_cents", turnover.turnoverUsdCents());
+                projection.put("utilization_bps", turnover.utilizationBps());
+                List<Map<String, Object>> alerts = new ArrayList<>();
+                for (TurnoverCalculator.Alert alert : turnover.alerts()) {
+                    alerts.add(alert.toJsonMap());
+                }
+                projection.put("alerts", alerts);
+                state.put("turnover", projection);
+            }
+            return state;
+        } catch (SQLException exception) {
+            throw new EngineException("console view failed: " + exception.getMessage(), exception);
+        }
+    }
+
+    private List<Map<String, Object>> queryJsonMaps(Connection connection, String sql) throws SQLException {
+        List<Map<String, Object>> values = new ArrayList<>();
+        try (PreparedStatement statement = connection.prepareStatement(sql)) {
+            statement.setString(1, config.bookId());
+            statement.setString(2, config.sessionId());
+            try (ResultSet result = statement.executeQuery()) {
+                while (result.next()) {
+                    values.add(Json.asObject(Json.parse(result.getString(1))));
+                }
+            }
+        }
+        return values;
+    }
+
+    private Map<String, Object> queryLimit(Connection connection, String buyerId) throws SQLException {
+        try (PreparedStatement statement = connection.prepareStatement(
+                "select limit_usd_cents, limit_version from reference_limit "
+                        + "where buyer_id = ? and session_id = ?")) {
+            statement.setString(1, buyerId);
+            statement.setString(2, config.sessionId());
+            try (ResultSet result = statement.executeQuery()) {
+                if (!result.next()) {
+                    return null;
+                }
+                Map<String, Object> limit = Json.object();
+                limit.put("buyer_id", buyerId);
+                limit.put("limit_usd_cents", result.getLong(1));
+                limit.put("limit_version", result.getLong(2));
+                return limit;
+            }
+        }
+    }
+
+    // ---------------------------------------------------------------- operations
+
+    /** Seeds synthetic principals and the buyer limit from a fixture definition. */
+    public Map<String, Object> seed(Path fixturePath) {
+        try {
+            Map<String, Object> fixture = Json.asObject(Json.parse(Files.readString(fixturePath)));
+            Map<String, Object> reference = Json.asObject(fixture.get("reference_data"));
+            String buyerId = Json.asString(reference.get("buyer_id"));
+            long limitCents = Json.asLong(reference.get("buyer_limit_usd_cents"));
+            Set<String> clients = new LinkedHashSet<>();
+            clients.add(buyerId);
+            for (Object item : Json.asList(fixture.get("commands"))) {
+                clients.add(Json.asString(Json.asObject(item).get("client_id")));
+            }
+            try (Connection connection = db.connect()) {
+                for (String client : clients) {
+                    try (PreparedStatement statement = connection.prepareStatement(
+                            "insert into reference_principal (client_id, role) values (?, 'trader') "
+                                    + "on conflict (client_id) do update set role = excluded.role")) {
+                        statement.setString(1, client);
+                        statement.executeUpdate();
+                    }
+                }
+                for (String role : List.of("viewer", "operator")) {
+                    try (PreparedStatement statement = connection.prepareStatement(
+                            "insert into reference_principal (client_id, role) values (?, ?) "
+                                    + "on conflict (client_id) do update set role = excluded.role")) {
+                        statement.setString(1, role + "-local");
+                        statement.setString(2, role);
+                        statement.executeUpdate();
+                    }
+                }
+                try (PreparedStatement statement = connection.prepareStatement(
+                        "insert into reference_limit (buyer_id, session_id, limit_usd_cents, limit_version) "
+                                + "values (?, ?, ?, 1) on conflict (buyer_id, session_id) do update "
+                                + "set limit_usd_cents = excluded.limit_usd_cents, "
+                                + "limit_version = excluded.limit_version")) {
+                    statement.setString(1, buyerId);
+                    statement.setString(2, config.sessionId());
+                    statement.setLong(3, limitCents);
+                    statement.executeUpdate();
+                }
+                try (PreparedStatement statement = connection.prepareStatement(
+                        "update journal_book set limit_version = 1 where book_id = ? and session_id = ?")) {
+                    statement.setString(1, config.bookId());
+                    statement.setString(2, config.sessionId());
+                    statement.executeUpdate();
+                }
+                connection.commit();
+            }
+            Map<String, Object> report = Json.object();
+            report.put("buyer_id", buyerId);
+            report.put("limit_usd_cents", limitCents);
+            report.put("principal_count", clients.size() + 2);
+            return report;
+        } catch (SQLException | IOException exception) {
+            throw new EngineException("seed failed: " + exception.getMessage(), exception);
+        }
+    }
+
+    /** Explicit reset of an identified demo namespace only. */
+    public Map<String, Object> reset() {
+        try (Connection connection = db.connect()) {
+            int deleted = 0;
+            for (String table : List.of("journal_outbox", "journal_event", "journal_command",
+                    "journal_snapshot", "reference_limit", "journal_book")) {
+                String sql = "delete from " + table + " where book_id = ? and session_id = ?";
+                if ("reference_limit".equals(table)) {
+                    sql = "delete from reference_limit where session_id = ? and ? <> ''";
+                }
+                try (PreparedStatement statement = connection.prepareStatement(sql)) {
+                    if ("reference_limit".equals(table)) {
+                        statement.setString(1, config.sessionId());
+                        statement.setString(2, config.bookId());
+                    } else {
+                        statement.setString(1, config.bookId());
+                        statement.setString(2, config.sessionId());
+                    }
+                    deleted += statement.executeUpdate();
+                }
+            }
+            connection.commit();
+            ensureBookRow();
+            recover();
+            Map<String, Object> report = Json.object();
+            report.put("book_id", config.bookId());
+            report.put("session_id", config.sessionId());
+            report.put("deleted_rows", deleted);
+            return report;
+        } catch (SQLException exception) {
+            throw new EngineException("reset failed: " + exception.getMessage(), exception);
+        }
+    }
+
+    /** Export of the committed state summary for console startup diagnostics. */
+    public Map<String, Object> recoverySummary() {
+        Map<String, Object> summary = Json.object();
+        summary.put("book_id", config.bookId());
+        summary.put("session_id", config.sessionId());
+        summary.put("last_sequence", lastSequence);
+        summary.put("book_hash", committedHash);
+        summary.put("recovery_ms", recoveryMillis);
+        summary.put("snapshot_seq_used", snapshotSequenceUsed);
+        summary.put("snapshot_fallbacks", snapshotFallbacks);
+        summary.put("committed_orders", committed == null ? 0 : committed.orders().size());
+        return summary;
+    }
+
+    // ---------------------------------------------------------------- internal types
+
+    private record BookRow(String owner, long epoch, boolean leaseExpired, long lastSequence,
+                           String lastBookHash, long limitVersion) {
+    }
+
+    private record SnapshotRow(long snapshotSeq, String checksum, String canonicalHash, String payload) {
+    }
+
+    private record EventRow(long commandSeq, int eventIndex, String eventId, String eventType, String payload) {
+    }
+
+    private record Recovery(OrderBook book, String hash, long snapshotSeq, long fallbacks) {
+    }
+
+    private record EventSpec(String eventType, Map<String, Object> payload) {
+    }
+
+    private record AppliedCommand(Map<String, Object> receipt, List<EventSpec> events) {
+    }
+
+    private static void rollbackQuietly(Connection connection) {
+        try {
+            connection.rollback();
+        } catch (SQLException ignored) {
+            // The connection is being discarded.
+        }
+    }
+}

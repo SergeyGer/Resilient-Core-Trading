@@ -1,0 +1,129 @@
+{
+  "schema_version": 1,
+  "fixture_id": "two-fill",
+  "description": "Acceptance trade: two sellers at one price level, buyer sweeps both, two genuine partial fills, S2 keeps a resting remainder.",
+  "book_id": "EURUSD",
+  "session_id": "fx1",
+  "reference_data": {
+    "buyer_id": "B",
+    "buyer_limit_usd_cents": 8000000,
+    "initial_buyer_turnover_usd_cents": 0
+  },
+  "commands": [
+    {
+      "command_seq": 1,
+      "operation": "PlaceLimit",
+      "client_id": "S1",
+      "command_id": "sell-s1-0001",
+      "book_id": "EURUSD",
+      "session_id": "fx1",
+      "side": "SELL",
+      "price_ticks": 11000,
+      "quantity_lots": 300
+    },
+    {
+      "command_seq": 2,
+      "operation": "PlaceLimit",
+      "client_id": "S2",
+      "command_id": "sell-s2-0001",
+      "book_id": "EURUSD",
+      "session_id": "fx1",
+      "side": "SELL",
+      "price_ticks": 11000,
+      "quantity_lots": 700
+    },
+    {
+      "command_seq": 3,
+      "operation": "PlaceLimit",
+      "client_id": "B",
+      "command_id": "buy-0001",
+      "book_id": "EURUSD",
+      "session_id": "fx1",
+      "side": "BUY",
+      "price_ticks": 11000,
+      "quantity_lots": 600
+    }
+  ],
+  "expected": {
+    "command_id": "buy-0001",
+    "order_id": "fx1/3",
+    "fills": [
+      {
+        "execution_id": "fx1/3/1",
+        "seller": "S1",
+        "buyer": "B",
+        "price_ticks": 11000,
+        "lots": 300
+      },
+      {
+        "execution_id": "fx1/3/2",
+        "seller": "S2",
+        "buyer": "B",
+        "price_ticks": 11000,
+        "lots": 300
+      }
+    ],
+    "book": {
+      "orders": [
+        {
+          "order_id": "fx1/1",
+          "account": "S1",
+          "side": "SELL",
+          "price_ticks": 11000,
+          "quantity_lots": 300,
+          "executed_lots": 300,
+          "cancelled_lots": 0,
+          "remaining_lots": 0,
+          "status": "FILLED",
+          "sequence": 1
+        },
+        {
+          "order_id": "fx1/2",
+          "account": "S2",
+          "side": "SELL",
+          "price_ticks": 11000,
+          "quantity_lots": 700,
+          "executed_lots": 300,
+          "cancelled_lots": 0,
+          "remaining_lots": 400,
+          "status": "PARTIALLY_FILLED",
+          "sequence": 2
+        },
+        {
+          "order_id": "fx1/3",
+          "account": "B",
+          "side": "BUY",
+          "price_ticks": 11000,
+          "quantity_lots": 600,
+          "executed_lots": 600,
+          "cancelled_lots": 0,
+          "remaining_lots": 0,
+          "status": "FILLED",
+          "sequence": 3
+        }
+      ],
+      "open_lots": {
+        "S1": 0,
+        "S2": 400
+      }
+    },
+    "buyer_turnover_usd_cents": 6600000,
+    "buyer_limit_usd_cents": 8000000,
+    "utilization_bps": 8250,
+    "alerts_80": 1,
+    "alerts_100": 0,
+    "alerts": [
+      {
+        "buyer_id": "B",
+        "session_id": "fx1",
+        "threshold_percent": 80,
+        "turnover_usd_cents": 6600000,
+        "limit_usd_cents": 8000000,
+        "limit_version": 1,
+        "trigger_execution_id": "fx1/3/2",
+        "command_sequence": 3
+      }
+    ],
+    "book_hash": "6a073a87de5ac4c042e0858b45109fc73a02b1d393c23d243805b45a47dc1326"
+  }
+}

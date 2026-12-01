@@ -1,0 +1,53 @@
+SHELL := /bin/bash
+MVN ?= mvn
+PYTHON ?= python3
+COMPOSE_CORE := deploy/compose/docker-compose.core.yml
+ENGINE_JAR := services/engine/target/resilient-engine.jar
+CONSOLE_JAR := services/console/target/resilient-console.jar
+ORACLE_JAR := tests/oracle/target/resilient-oracle.jar
+JOURNAL_TEST_URL ?= jdbc:postgresql://127.0.0.1:55432/resilient
+export JOURNAL_TEST_URL
+
+.PHONY: help build test test-unit test-integration up-core down demo verify chaos-test console reset-demo clean
+
+help: ## Show the available commands
+	@grep -E '^[a-zA-Z0-9_-]+:.*?## ' $(MAKEFILE_LIST) | sort | \
+		awk 'BEGIN {FS = ":.*?## "}; {printf "  %-16s %s\n", $$1, $$2}'
+
+build: ## Compile and package the engine, console and oracle jars
+	$(MVN) -B -q -DskipTests package
+
+test: build ## Run unit, property and oracle tests plus the verifier and docs gates
+	$(MVN) -B test
+	$(PYTHON) -m unittest discover -s tests/verification -p 'test_*.py' -v
+	$(PYTHON) tests/verification/negative_controls.py
+	$(PYTHON) scripts/check_docs.py
+
+test-integration: build ## Run the PostgreSQL journal integration suite (requires the core profile)
+	$(MVN) -B -pl services/engine test -Dtest=JournalEngineIntegrationTest
+
+up-core: build ## Start the minimal core profile, apply migrations and wait for readiness
+	docker compose -f $(COMPOSE_CORE) up -d --wait
+	java -jar $(ENGINE_JAR) migrate
+
+down: ## Stop services and keep evidence and persistent volumes
+	docker compose -f $(COMPOSE_CORE) down
+
+demo: up-core ## Run the scripted acceptance fixtures in fresh demo namespaces
+	$(PYTHON) scripts/demo.py
+
+verify: ## Verify the current run (or RUN_ID=<id>) and print the verdict
+	$(PYTHON) scripts/verify.py $(if $(RUN_ID),--run $(RUN_ID),)
+
+chaos-test: up-core ## Run the v0.1 core failure matrix (F01, F02, F04, F10, F11)
+	$(PYTHON) scripts/chaos_core.py
+
+console: build ## Serve the read-only operator view on loopback
+	java -jar $(CONSOLE_JAR) --session fx1 --port 8080
+
+reset-demo: ## Reset the identified demo namespace before a fresh run
+	java -jar $(ENGINE_JAR) reset --session fx1
+
+clean: ## Remove build outputs and generated run evidence
+	$(MVN) -B -q clean
+	rm -rf runs

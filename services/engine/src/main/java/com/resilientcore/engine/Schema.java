@@ -1,0 +1,122 @@
+package com.resilientcore.engine;
+
+import java.sql.Connection;
+import java.sql.SQLException;
+import java.sql.Statement;
+import java.util.List;
+
+/**
+ * Durable journal schema.
+ *
+ * <p>The schema is created idempotently on startup. It is deliberately forward-compatible with
+ * the fenced-leadership and outbox releases: the owner/epoch/lease columns and the outbox table
+ * exist from v0.1 so that v0.2 and v1.0 do not need a breaking migration.</p>
+ */
+final class Schema {
+    private Schema() {
+    }
+
+    static final List<String> STATEMENTS = List.of(
+            """
+            create table if not exists journal_book (
+                book_id       text        not null,
+                session_id    text        not null,
+                owner         text,
+                epoch         bigint      not null default 1,
+                lease_expiry  timestamptz,
+                last_sequence bigint      not null default 0,
+                last_book_hash text,
+                limit_version bigint      not null default 1,
+                updated_at    timestamptz not null default now(),
+                primary key (book_id, session_id)
+            )
+            """,
+            """
+            create table if not exists journal_command (
+                book_id          text        not null,
+                session_id       text        not null,
+                command_seq      bigint      not null,
+                operation        text        not null,
+                client_id        text        not null,
+                command_id       text        not null,
+                request_digest   text        not null,
+                canonical_request jsonb      not null,
+                receipt          jsonb       not null,
+                committed_at     timestamptz not null default now(),
+                primary key (book_id, session_id, command_seq),
+                constraint journal_command_idempotency
+                    unique (book_id, session_id, client_id, command_id)
+            )
+            """,
+            """
+            create table if not exists journal_event (
+                book_id      text        not null,
+                session_id   text        not null,
+                command_seq  bigint      not null,
+                event_index  integer     not null,
+                event_id     text        not null,
+                event_type   text        not null,
+                schema_version integer   not null default 1,
+                payload      jsonb       not null,
+                committed_at timestamptz not null default now(),
+                primary key (book_id, session_id, command_seq, event_index),
+                constraint journal_event_identity unique (book_id, session_id, event_id)
+            )
+            """,
+            """
+            create table if not exists journal_snapshot (
+                book_id       text        not null,
+                session_id    text        not null,
+                snapshot_seq  bigint      not null,
+                checksum      text        not null,
+                canonical_hash text       not null,
+                payload       text        not null,
+                created_at    timestamptz not null default now(),
+                primary key (book_id, session_id, snapshot_seq)
+            )
+            """,
+            """
+            create table if not exists journal_outbox (
+                id            bigserial   primary key,
+                book_id       text        not null,
+                session_id    text        not null,
+                command_seq   bigint      not null,
+                event_index   integer     not null,
+                event_id      text        not null,
+                schema_version integer    not null default 1,
+                topic         text        not null,
+                payload       jsonb       not null,
+                published_at  timestamptz,
+                attempts      integer     not null default 0,
+                created_at    timestamptz not null default now(),
+                constraint journal_outbox_identity unique (book_id, session_id, command_seq, event_index)
+            )
+            """,
+            """
+            create table if not exists reference_limit (
+                buyer_id        text   not null,
+                session_id      text   not null,
+                limit_usd_cents bigint not null,
+                limit_version   bigint not null default 1,
+                primary key (buyer_id, session_id)
+            )
+            """,
+            """
+            create table if not exists reference_principal (
+                client_id text primary key,
+                role      text not null
+            )
+            """,
+            "create index if not exists journal_event_execution_idx "
+                    + "on journal_event (book_id, session_id, ((payload ->> 'execution_id')))",
+            "create index if not exists journal_event_order_idx "
+                    + "on journal_event (book_id, session_id, ((payload ->> 'order_id')))");
+
+    static void apply(Connection connection) throws SQLException {
+        try (Statement statement = connection.createStatement()) {
+            for (String ddl : STATEMENTS) {
+                statement.execute(ddl);
+            }
+        }
+    }
+}

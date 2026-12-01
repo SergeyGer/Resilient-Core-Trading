@@ -1,0 +1,136 @@
+# SRE and Failure Drills
+
+The demonstrator is operated, not just demonstrated. Every claimed property is exercised by a
+named failure drill on the same services and the same durable settings as the release, and every
+drill writes an immutable run directory with a verdict.
+
+## Failure matrix
+
+The drills are fixed. F01–F04 apply as soon as the corresponding capability exists; F05 is
+mandatory at v0.2; F06–F11 become release gates when their dependencies ship. The release matrix
+defines the exact per-tag subset.
+
+| ID | Fault or input | Pass condition | First gate |
+| --- | --- | --- | --- |
+| F01 | Same-price FIFO, partial fill and cancel. Replay with and without a snapshot. | Per-fill IDs and prices, queue order, totals and book hash equal the reference. | v0.1 |
+| F02 | Stop the engine before the command transaction commits, then retry. | The command eventually has one receipt. Its executions appear once logically. | v0.1 |
+| F03 | Stop after commit and before the reply. Restart the client and retry the filled buy. | The original receipt and fill IDs return. No new order, fill or outbox effect. | v0.2 |
+| F04 | Send identical commands concurrently. Reuse a key with changed quantity. | All identical calls converge. The changed request conflicts and changes no state. | v0.1 |
+| F05 | Pause the old writer, promote the standby, resume the old writer with its stale epoch. | The old writer cannot commit. Subsequent accepted sequences and owner epochs are auditable. | v0.2 |
+| F06 | Stop the relay before publishing, then after broker acknowledgement but before cursor commit. | The backlog drains to the end marker. Legitimate executions and canonical turnover match. | v1.0 |
+| F07 | Stop the sink after insertion before offset commit. Separately republish F2 at a new offset. | Both recoveries preserve the same two business fills, one warning and USD 66,000. | v1.0 |
+| F08 | Send the same execution ID with changed economic terms. Remove a limit or break a schema. | Quarantine or explicit data-quality error. Projection and verification show an incomplete or failed state. | v1.0 |
+| F09 | Stop PostgreSQL, pause Kafka and fill the ingress queue in separate trials. | No new durable ACK during the journal outage. Kafka backlog and explicit load rejections are visible. | v0.2 (database and queue parts), v1.0 (full matrix) |
+| F10 | Damage the latest snapshot, then test an unrecoverable journal gap on a disposable copy. | The valid predecessor and suffix restore correctly. A gap blocks readiness. | v0.1 |
+| F11 | Feed the verifier a missing fill, a repeated monetary contribution and swapped sellers. | Each corrupted case exits nonzero and identifies the affected field or execution. | v0.1 |
+
+### How a drill is run
+
+Test-only barriers are armed at named commit and delivery boundaries. The harness observes that
+the condition was reached before stopping a designated local process, so a drill cannot pass by
+stopping nothing. Fault controls require an explicit local test profile; they are not reachable
+from a normal deployment.
+
+A drill that changes a number is not a drill. If a stop lands in the wrong place, the run is
+discarded and re-run with the barrier, not reinterpreted afterwards.
+
+## Common-cut verification
+
+A run is compared at one declared cut, not at whatever each component happens to show.
+
+1. The driver writes an immutable manifest of intended commands, expected order, selected fault
+   boundaries and fixture expectations.
+2. A separate client observer records sends, replies and ambiguous timeouts.
+3. Input stops at a named sequence and a terminal marker is recorded through each required
+   stream.
+4. The run waits for Kafka and the ClickHouse projection to reach the cut, with a finite
+   timeout.
+
+The verifier independently computes fills from the fixture or reference matcher, recomputes
+turnover with integer arithmetic, and reads the journal, the client results, the canonical stream
+and the ClickHouse output. It compares each fill ID and both counterparties, price, quantity,
+remaining queue order, alert IDs and totals by session and buyer, and reconciles every client
+intent to an accepted, rejected or explicitly unresolved outcome.
+
+A release report lists which records disagree, the source positions compared and the first
+mismatching identifier. A missing terminal marker or incomplete input is visible as an incomplete
+run. An observed monetary or identity mismatch is a failed run.
+
+## Readiness and observability
+
+Instrument ingress, commit, relay publish, stream processing and sink visibility with
+OpenTelemetry. Carry trace and execution identifiers in structured logs. Restrict metric labels
+to bounded values such as book, stage, outcome and role; a buyer identifier or an execution ID in
+a label would create unbounded cardinality.
+
+Distinguish four different questions:
+
+| Question | Signal | Failure shown as |
+| --- | --- | --- |
+| Is the process alive? | Liveness probe and process uptime | Down, with the last successful scrape timestamp |
+| Can this process accept writes? | Leader write readiness with the active epoch | Not ready, with the epoch and owner it believes |
+| Is the follower current? | Follower catch-up watermark against the committed sequence | Lagging, with the gap in sequences |
+| Is the report current? | Sink watermark and projection position | Unknown or stale, with the last timestamp |
+
+A missing scrape or a stalled projection displays unknown or stale with its last timestamp; it
+never displays a zero. Ambiguous requests are counted separately until resolved, so an uncertain
+client outcome is visible rather than silently reclassified as a success or a failure.
+
+Grafana shows offered, accepted and rejected requests, latency distributions, active epoch,
+replica lag, outbox age, Kafka lag, sink watermark and actual discrepancies. Alerts fire on a
+sustained decline in accepted traffic, a growing backlog, leader unavailability and verification
+discrepancies, and each alert links a relevant runbook and trace.
+
+## Evidence directory format
+
+One immutable directory per run:
+
+| Entry | Content |
+| --- | --- |
+| `manifest.json` | Run identity, reproducible seed, Git SHA, configuration and reference host |
+| Intents and acknowledgements | What the driver sent and what the client observed, including ambiguous timeouts |
+| Fault timeline | Which barrier fired, when the process was stopped and when it was restarted |
+| Journal and stream positions | Committed sequence, export metadata, Kafka offsets and terminal markers |
+| Expected and observed results | Fixture expectations beside the observed money, identities and book |
+| Differences | Every disagreement with the first mismatching identifier |
+| Timings | Measured intervals with the clock and boundary used for each |
+| `verdict.json` | PASS, FAIL or BLOCKED with the reasons and the gate identifiers |
+
+The run directory is evidence: it is written once and never edited. A corrected run is a new
+directory with its own identifier, and the release report names both. A compact example lives in
+the repository; full release artifacts are attached to the tag with checksums.
+
+## Verdict semantics
+
+| Verdict | Meaning | Exit code |
+| --- | --- | --- |
+| PASS | All mandatory checks passed, expected traffic was nonzero and the reconciliation is complete | 0 |
+| FAIL | A violated invariant or a missed measured target | 1 |
+| BLOCKED | A missing dependency, an unavailable target host or incomplete evidence | 2 |
+
+Gate evaluation runs by default, so a command that would print the numbers without enforcing the
+gate has to be asked for explicitly. PASS requires nonzero expected traffic — an empty run is not
+a pass. FAIL is reserved for a violated invariant or a missed target; a missing dependency is
+BLOCKED, not FAIL, because the difference decides whether to fix the system or the environment.
+
+## Runbooks
+
+| Condition | Runbook |
+| --- | --- |
+| The client has no reply and the outcome is ambiguous | [Lost client reply](https://github.com/SergeyGer/Resilient-Core-Trading/blob/main/docs/runbooks/lost-client-reply.md) |
+| An old writer still believes it owns the book | [Stale writer](https://github.com/SergeyGer/Resilient-Core-Trading/blob/main/docs/runbooks/stale-writer.md) |
+| The outbox is not reaching Kafka | [Stopped relay](https://github.com/SergeyGer/Resilient-Core-Trading/blob/main/docs/runbooks/stopped-relay.md) |
+| The projection is behind the stream | [Lagging sink](https://github.com/SergeyGer/Resilient-Core-Trading/blob/main/docs/runbooks/lagging-sink.md) |
+| A buyer has no usable limit for the session | [Missing limit](https://github.com/SergeyGer/Resilient-Core-Trading/blob/main/docs/runbooks/missing-limit.md) |
+| Recovery cannot verify the newest snapshot | [Corrupt snapshot](https://github.com/SergeyGer/Resilient-Core-Trading/blob/main/docs/runbooks/corrupt-snapshot.md) |
+| The local model or its service is unavailable | [Unavailable local model](https://github.com/SergeyGer/Resilient-Core-Trading/blob/main/docs/runbooks/unavailable-local-model.md) |
+
+Each runbook contains the signal, a read-only diagnostic, the supported recovery action and the
+check that proves recovery, followed by an escalation and rollback note. Operators and the
+incident assistant follow the same structure.
+
+## Related documents
+
+- [Deployment and Releases](https://github.com/SergeyGer/Resilient-Core-Trading/wiki/Deployment-and-Releases) — profiles and the commands that run the drills.
+- [Architecture and Contracts](https://github.com/SergeyGer/Resilient-Core-Trading/wiki/Architecture-and-Contracts) — the commit protocol and the journal export contract.
+- [`docs/releases/release-gates.md`](https://github.com/SergeyGer/Resilient-Core-Trading/blob/main/docs/releases/release-gates.md) — the per-tag subset of the matrix.

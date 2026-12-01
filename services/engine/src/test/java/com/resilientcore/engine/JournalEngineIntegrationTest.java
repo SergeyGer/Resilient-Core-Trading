@@ -1,0 +1,203 @@
+package com.resilientcore.engine;
+
+import com.resilientcore.domain.Json;
+import com.resilientcore.domain.PlaceLimitCommand;
+import com.resilientcore.domain.Side;
+import org.junit.jupiter.api.Assumptions;
+import org.junit.jupiter.api.Test;
+
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.sql.Connection;
+import java.sql.DriverManager;
+import java.sql.PreparedStatement;
+import java.sql.Statement;
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+/**
+ * Durable journal integration tests. These run only when {@code JOURNAL_TEST_URL} points at a
+ * PostgreSQL instance with the journal schema available (CI and the local core profile).
+ */
+class JournalEngineIntegrationTest {
+    private static final String BOOK = "EURUSD";
+
+    private static EngineConfig config(String session) {
+        String url = System.getenv("JOURNAL_TEST_URL");
+        Assumptions.assumeTrue(url != null && !url.isBlank(), "JOURNAL_TEST_URL is not configured");
+        return new EngineConfig(
+                url,
+                System.getenv().getOrDefault("JOURNAL_USER", "resilient"),
+                System.getenv().getOrDefault("JOURNAL_PASSWORD", "resilient-local"),
+                BOOK, session, "it-engine", 30);
+    }
+
+    private static String freshSession(String prefix) {
+        return prefix + "-" + UUID.randomUUID().toString().substring(0, 8);
+    }
+
+    private static Map<String, Object> fixture(String name) throws Exception {
+        Path fixturesDir = Path.of(System.getProperty("fixtures.dir", "fixtures"));
+        return Json.asObject(Json.parse(Files.readString(fixturesDir.resolve(name))));
+    }
+
+    private static PlaceLimitCommand place(EngineConfig config, long sequence, String client,
+                                           Side side, long priceTicks, long lots) {
+        return new PlaceLimitCommand(config.bookId(), config.sessionId(), client,
+                "cmd-" + sequence, side, priceTicks, lots);
+    }
+
+    private static void execute(Connection connection, String statement) {
+        try (Statement handle = connection.createStatement()) {
+            handle.execute(statement);
+        } catch (Exception exception) {
+            throw new IllegalStateException(exception);
+        }
+    }
+
+    @Test
+    void twoFillFixtureCommitsReplaysAndIsIdempotent() throws Exception {
+        Map<String, Object> golden = fixture("two_fill.json");
+        Map<String, Object> expected = Json.asObject(golden.get("expected"));
+        EngineConfig config = config("fx1");
+        JournalEngine.migrateSchema(config);
+        try (JournalEngine engine = JournalEngine.open(config)) {
+            engine.reset();
+            long sequence = 1;
+            engine.submit(place(config, sequence++, "S1", Side.SELL, 11_000L, 300L));
+            engine.submit(place(config, sequence++, "S2", Side.SELL, 11_000L, 700L));
+            Map<String, Object> buy = engine.submit(place(config, sequence, "B", Side.BUY, 11_000L, 600L));
+            assertEquals("ACCEPTED", buy.get("outcome"));
+            assertEquals(Json.asString(expected.get("order_id")), buy.get("order_id"));
+            assertEquals(List.of("fx1/3/1", "fx1/3/2"), buy.get("execution_ids"));
+
+            Path exportDir = Files.createTempDirectory("journal-export");
+            Map<String, Object> manifest = engine.export(exportDir);
+            assertEquals(3L, manifest.get("command_count"));
+            assertEquals(expected.get("book_hash"), manifest.get("book_hash"));
+            assertEquals(Json.asString(expected.get("book_hash")),
+                    Files.readString(exportDir.resolve("book_hash.txt")).trim());
+
+            // Replay from the journal reproduces the committed state.
+            Map<String, Object> replay = engine.verifyReplay();
+            assertEquals("OK", replay.get("status"));
+            assertEquals(expected.get("book_hash"), replay.get("book_hash"));
+
+            // A snapshot plus the committed suffix reproduces the same hash.
+            Map<String, Object> snapshot = engine.snapshot();
+            assertEquals(3L, snapshot.get("snapshot_seq"));
+            Map<String, Object> replayWithSnapshot = engine.verifyReplay();
+            assertEquals("OK", replayWithSnapshot.get("status"));
+            assertEquals(3L, replayWithSnapshot.get("snapshot_seq"));
+            assertEquals(expected.get("book_hash"), replayWithSnapshot.get("book_hash"));
+
+            // Same command and payload returns the stored receipt with the original executions.
+            Map<String, Object> duplicate = engine.submit(place(config, 3, "B", Side.BUY, 11_000L, 600L));
+            assertEquals("DUPLICATE", duplicate.get("outcome"));
+            assertEquals(buy.get("execution_ids"), duplicate.get("execution_ids"));
+            assertEquals(buy.get("order_id"), duplicate.get("order_id"));
+
+            // Same key with a changed payload is a conflict and changes nothing.
+            Map<String, Object> conflict = engine.submit(place(config, 3, "B", Side.BUY, 11_000L, 100L));
+            assertEquals("CONFLICT", conflict.get("outcome"));
+            assertEquals("IDEMPOTENCY_CONFLICT", conflict.get("reason"));
+            assertEquals(expected.get("book_hash"), engine.recoverySummary().get("book_hash"));
+
+            // Status lookup reads committed storage.
+            Map<String, Object> commandView = engine.getCommand("B", "cmd-3");
+            assertNotNull(commandView);
+            Map<String, Object> receipt = Json.asObject(commandView.get("receipt"));
+            assertEquals(List.of("fx1/3/1", "fx1/3/2"), receipt.get("execution_ids"));
+            Map<String, Object> orderView = engine.getOrder("B", "fx1/3", "trader");
+            assertEquals(true, orderView.get("found"));
+            assertEquals("FILLED", orderView.get("status"));
+            assertEquals(2, Json.asList(orderView.get("fills")).size());
+            Map<String, Object> hidden = engine.getOrder("OTHER", "fx1/3", "trader");
+            assertEquals("PERMISSION_DENIED", hidden.get("reason"));
+        }
+    }
+
+    @Test
+    void eventGapBlocksReadinessAndNamesTheSequence() throws Exception {
+        EngineConfig config = config(freshSession("it-gap"));
+        JournalEngine.migrateSchema(config);
+        try (JournalEngine engine = JournalEngine.open(config)) {
+            engine.reset();
+            engine.submit(place(config, 1, "S1", Side.SELL, 11_000L, 300L));
+            engine.submit(place(config, 2, "B", Side.BUY, 11_000L, 100L));
+        }
+        String url = System.getenv("JOURNAL_TEST_URL");
+        try (Connection connection = DriverManager.getConnection(url,
+                System.getenv().getOrDefault("JOURNAL_USER", "resilient"),
+                System.getenv().getOrDefault("JOURNAL_PASSWORD", "resilient-local"))) {
+            try (PreparedStatement statement = connection.prepareStatement(
+                    "delete from journal_event where book_id = ? and session_id = ? "
+                            + "and command_seq = 2 and event_index = 1")) {
+                statement.setString(1, BOOK);
+                statement.setString(2, config.sessionId());
+                statement.executeUpdate();
+            }
+        }
+        ReplayBlockedException blocked = assertThrows(ReplayBlockedException.class,
+                () -> JournalEngine.open(config));
+        assertEquals(2L, blocked.firstFailingSequence());
+    }
+
+    @Test
+    void damagedNewestSnapshotFallsBackToValidPredecessor() throws Exception {
+        EngineConfig config = config(freshSession("it-fallback"));
+        JournalEngine.migrateSchema(config);
+        String hashBefore;
+        try (JournalEngine engine = JournalEngine.open(config)) {
+            engine.reset();
+            engine.submit(place(config, 1, "S1", Side.SELL, 11_000L, 300L));
+            engine.snapshot();
+            engine.submit(place(config, 2, "B", Side.BUY, 11_000L, 100L));
+            engine.snapshot();
+            hashBefore = String.valueOf(engine.recoverySummary().get("book_hash"));
+        }
+        try (Connection connection = DriverManager.getConnection(System.getenv("JOURNAL_TEST_URL"),
+                System.getenv().getOrDefault("JOURNAL_USER", "resilient"),
+                System.getenv().getOrDefault("JOURNAL_PASSWORD", "resilient-local"))) {
+            execute(connection, "update journal_snapshot set checksum = 'damaged' where book_id = '"
+                    + BOOK + "' and session_id = '" + config.sessionId() + "' and snapshot_seq = 2");
+        }
+        try (JournalEngine reopened = JournalEngine.open(config)) {
+            Map<String, Object> summary = reopened.recoverySummary();
+            assertEquals(hashBefore, summary.get("book_hash"));
+            assertEquals(1L, summary.get("snapshot_seq_used"));
+            assertTrue((long) summary.get("snapshot_fallbacks") >= 1);
+            Map<String, Object> replay = reopened.verifyReplay();
+            assertEquals("OK", replay.get("status"));
+            assertEquals(hashBefore, replay.get("book_hash"));
+        }
+    }
+
+    @Test
+    void cancelKeepsPreviousFillsAndTerminalCancelIsRejected() throws Exception {
+        EngineConfig config = config(freshSession("it-cancel"));
+        JournalEngine.migrateSchema(config);
+        try (JournalEngine engine = JournalEngine.open(config)) {
+            engine.reset();
+            Map<String, Object> accepted = engine.submit(place(config, 1, "S1", Side.SELL, 11_000L, 500L));
+            assertEquals("ACCEPTED", accepted.get("outcome"));
+            Map<String, Object> cancelling = engine.submit(new com.resilientcore.domain.CancelOrderCommand(
+                    config.bookId(), config.sessionId(), "S1", "cancel-1", config.sessionId() + "/1"));
+            assertEquals("ACCEPTED", cancelling.get("outcome"));
+            assertEquals(500L, cancelling.get("cancelled_lots"));
+            Map<String, Object> again = engine.submit(new com.resilientcore.domain.CancelOrderCommand(
+                    config.bookId(), config.sessionId(), "S1", "cancel-2", config.sessionId() + "/1"));
+            assertEquals("REJECTED", again.get("outcome"));
+            assertEquals("ORDER_NOT_OPEN", again.get("reason"));
+            Map<String, Object> notOwner = engine.submit(new com.resilientcore.domain.CancelOrderCommand(
+                    config.bookId(), config.sessionId(), "OTHER", "cancel-3", config.sessionId() + "/1"));
+            assertEquals("NOT_ORDER_OWNER", notOwner.get("reason"));
+        }
+    }
+}
