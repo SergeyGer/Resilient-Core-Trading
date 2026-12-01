@@ -14,13 +14,13 @@ defines the exact per-tag subset.
 | --- | --- | --- | --- |
 | F01 | Same-price FIFO, partial fill and cancel. Replay with and without a snapshot. | Per-fill IDs and prices, queue order, totals and book hash equal the reference. | v0.1 |
 | F02 | Stop the engine before the command transaction commits, then retry. | The command eventually has one receipt. Its executions appear once logically. | v0.1 |
-| F03 | Stop after commit and before the reply. Restart the client and retry the filled buy. | The original receipt and fill IDs return. No new order, fill or outbox effect. | v0.2 |
+| F03 | Stop after commit and before the reply. Restart the client and retry the filled buy. | The original receipt and fill IDs return. No new order, fill or outbox effect. | v0.2 — implemented and gated |
 | F04 | Send identical commands concurrently. Reuse a key with changed quantity. | All identical calls converge. The changed request conflicts and changes no state. | v0.1 |
-| F05 | Pause the old writer, promote the standby, resume the old writer with its stale epoch. | The old writer cannot commit. Subsequent accepted sequences and owner epochs are auditable. | v0.2 |
+| F05 | Pause the old writer, promote the standby, resume the old writer with its stale epoch. | The old writer cannot commit. Subsequent accepted sequences and owner epochs are auditable. | v0.2 — implemented and gated |
 | F06 | Stop the relay before publishing, then after broker acknowledgement but before cursor commit. | The backlog drains to the end marker. Legitimate executions and canonical turnover match. | v1.0 |
 | F07 | Stop the sink after insertion before offset commit. Separately republish F2 at a new offset. | Both recoveries preserve the same two business fills, one warning and USD 66,000. | v1.0 |
 | F08 | Send the same execution ID with changed economic terms. Remove a limit or break a schema. | Quarantine or explicit data-quality error. Projection and verification show an incomplete or failed state. | v1.0 |
-| F09 | Stop PostgreSQL, pause Kafka and fill the ingress queue in separate trials. | No new durable ACK during the journal outage. Kafka backlog and explicit load rejections are visible. | v0.2 (database and queue parts), v1.0 (full matrix) |
+| F09 | Stop PostgreSQL, pause Kafka and fill the ingress queue in separate trials. | No new durable ACK during the journal outage. Kafka backlog and explicit load rejections are visible. | v0.2: database part gated; queue and Kafka parts v1.0 |
 | F10 | Damage the latest snapshot, then test an unrecoverable journal gap on a disposable copy. | The valid predecessor and suffix restore correctly. A gap blocks readiness. | v0.1 |
 | F11 | Feed the verifier a missing fill, a repeated monetary contribution and swapped sellers. | Each corrupted case exits nonzero and identifies the affected field or execution. | v0.1 |
 

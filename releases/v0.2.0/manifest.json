@@ -1,0 +1,415 @@
+{
+  "release": "v0.2.0",
+  "scope": "recovery",
+  "engine_version": "0.2.0",
+  "implementation_commit": "fcbdccd5d633b22025d615e803b5b66290f9a119",
+  "git_sha_note": "commit that produced the acceptance evidence",
+  "tool_versions": {
+    "java": "openjdk version \"21.0.13.1\" 2026-11-17",
+    "maven": "\u001b[1mApache Maven 3.8.7\u001b[m",
+    "python": "Python 3.12.3",
+    "postgres_image": "postgres@sha256:f2f98726820d0342055351c6e9d36e705f5bfffb3dd53ff556325114b08afb6d"
+  },
+  "licence": {
+    "name": "Apache-2.0",
+    "status": "provisional until owner confirmation"
+  },
+  "acceptance": {
+    "demo_run_id": "demo-v02-20261201T171831Z-23cace",
+    "demo_verdict": "PASS",
+    "lost_reply": {
+      "session": "fx1",
+      "epoch_before": 1,
+      "leader_before": "engine-a",
+      "client_exit": 0,
+      "client_stderr_tail": "{\"attempt\":1,\"at_epoch_ms\":1796145520183,\"status\":\"OK\",\"event\":\"client_attempt\"}\n",
+      "receipt": {
+        "schema_version": 1,
+        "operation": "PlaceLimit",
+        "command_id": "buy-0001",
+        "command_seq": 3,
+        "outcome": "DUPLICATE",
+        "book_id": "EURUSD",
+        "session_id": "fx1",
+        "client_id": "B",
+        "order_id": "fx1/3",
+        "executed_lots": 600,
+        "remaining_lots": 0,
+        "cancelled_lots": 0,
+        "execution_ids": [
+          "fx1/3/1",
+          "fx1/3/2"
+        ],
+        "reason": null,
+        "request_digest": "e7b228a56ae7bb58a58bd891fe2779f152e54431a2de1c75f898b064d802cb44",
+        "epoch": 2,
+        "served_by": "engine-b",
+        "_client_attempts": [
+          {
+            "attempt": 1,
+            "at_epoch_ms": 1796145520183,
+            "status": "OK"
+          }
+        ],
+        "_client_started_epoch_ms": 1796145518453,
+        "_client_ack_epoch_ms": 1796145520184
+      },
+      "epoch_ms": {
+        "client_started": 1796145517899,
+        "client_ack": 1796145520530,
+        "engine_stopped": 1796145518865
+      },
+      "rto_ms": 1665
+    },
+    "rto_trials": [
+      {
+        "trial": 1,
+        "session": "rto1",
+        "client_exit": 0,
+        "receipt": {
+          "schema_version": 1,
+          "operation": "PlaceLimit",
+          "command_id": "rto-buy",
+          "command_seq": 2,
+          "outcome": "DUPLICATE",
+          "book_id": "EURUSD",
+          "session_id": "rto1",
+          "client_id": "B",
+          "order_id": "rto1/2",
+          "executed_lots": 600,
+          "remaining_lots": 0,
+          "cancelled_lots": 0,
+          "execution_ids": [
+            "rto1/2/1"
+          ],
+          "reason": null,
+          "request_digest": "7c79ca1a5717a0d0a81981dc270e457b94eec5c289565218db7278d0f859b726",
+          "epoch": 2,
+          "served_by": "engine-a",
+          "_client_attempts": [
+            {
+              "attempt": 1,
+              "at_epoch_ms": 1796145531342,
+              "status": "OK"
+            }
+          ],
+          "_client_started_epoch_ms": 1796145529377,
+          "_client_ack_epoch_ms": 1796145531343
+        },
+        "engine_stopped_epoch_ms": 1796145529808,
+        "client_ack_epoch_ms": 1796145531687,
+        "rto_ms": 1879,
+        "client_stderr_tail": "{\"attempt\":1,\"at_epoch_ms\":1796145531342,\"status\":\"OK\",\"event\":\"client_attempt\"}\n"
+      },
+      {
+        "trial": 2,
+        "session": "rto2",
+        "client_exit": 0,
+        "receipt": {
+          "schema_version": 1,
+          "operation": "PlaceLimit",
+          "command_id": "rto-buy",
+          "command_seq": 2,
+          "outcome": "DUPLICATE",
+          "book_id": "EURUSD",
+          "session_id": "rto2",
+          "client_id": "B",
+          "order_id": "rto2/2",
+          "executed_lots": 600,
+          "remaining_lots": 0,
+          "cancelled_lots": 0,
+          "execution_ids": [
+            "rto2/2/1"
+          ],
+          "reason": null,
+          "request_digest": "10b3d0f53e974739c628cff07e9302473295b82634957e6d9addede792eabfba",
+          "epoch": 2,
+          "served_by": "engine-a",
+          "_client_attempts": [
+            {
+              "attempt": 1,
+              "at_epoch_ms": 1796145539128,
+              "status": "OK"
+            }
+          ],
+          "_client_started_epoch_ms": 1796145537428,
+          "_client_ack_epoch_ms": 1796145539130
+        },
+        "engine_stopped_epoch_ms": 1796145537839,
+        "client_ack_epoch_ms": 1796145539471,
+        "rto_ms": 1632,
+        "client_stderr_tail": "{\"attempt\":1,\"at_epoch_ms\":1796145539128,\"status\":\"OK\",\"event\":\"client_attempt\"}\n"
+      },
+      {
+        "trial": 3,
+        "session": "rto3",
+        "client_exit": 0,
+        "receipt": {
+          "schema_version": 1,
+          "operation": "PlaceLimit",
+          "command_id": "rto-buy",
+          "command_seq": 2,
+          "outcome": "DUPLICATE",
+          "book_id": "EURUSD",
+          "session_id": "rto3",
+          "client_id": "B",
+          "order_id": "rto3/2",
+          "executed_lots": 600,
+          "remaining_lots": 0,
+          "cancelled_lots": 0,
+          "execution_ids": [
+            "rto3/2/1"
+          ],
+          "reason": null,
+          "request_digest": "00fed7f1ce751330261faf9e7839bcf20d2696e0c5c0afce8108f39c3927a0cc",
+          "epoch": 2,
+          "served_by": "engine-a",
+          "_client_attempts": [
+            {
+              "attempt": 1,
+              "at_epoch_ms": 1796145547618,
+              "status": "OK"
+            }
+          ],
+          "_client_started_epoch_ms": 1796145545629,
+          "_client_ack_epoch_ms": 1796145547619
+        },
+        "engine_stopped_epoch_ms": 1796145546078,
+        "client_ack_epoch_ms": 1796145547956,
+        "rto_ms": 1878,
+        "client_stderr_tail": "{\"attempt\":1,\"at_epoch_ms\":1796145547618,\"status\":\"OK\",\"event\":\"client_attempt\"}\n"
+      }
+    ],
+    "rto_target_ms": 3000,
+    "checks": [
+      {
+        "id": "lost_reply.client_succeeded",
+        "status": "PASS",
+        "detail": "client exit 0"
+      },
+      {
+        "id": "lost_reply.original_order_id",
+        "status": "PASS",
+        "detail": "order id fx1/3"
+      },
+      {
+        "id": "lost_reply.original_executions",
+        "status": "PASS",
+        "detail": "executions ['fx1/3/1', 'fx1/3/2']"
+      },
+      {
+        "id": "lost_reply.duplicate_outcome",
+        "status": "PASS",
+        "detail": "retry outcome DUPLICATE"
+      },
+      {
+        "id": "lost_reply.epoch_advanced",
+        "status": "PASS",
+        "detail": "epoch before stop 1"
+      },
+      {
+        "id": "lost_reply.rto_under_target",
+        "status": "PASS",
+        "detail": "observed RTO 1665 ms (target < 3000 ms; reference host pending)"
+      },
+      {
+        "id": "journal.no_duplicate_effects",
+        "status": "PASS",
+        "detail": "journal holds 3 commands at sequence 3"
+      },
+      {
+        "id": "journal.golden_book_hash",
+        "status": "PASS",
+        "detail": "book hash 6a073a87de5ac4c0..."
+      },
+      {
+        "id": "journal.golden_orders",
+        "status": "PASS",
+        "detail": "canonical orders equal the golden fixture"
+      },
+      {
+        "id": "journal.independent_verifier",
+        "status": "PASS",
+        "detail": "independent verifier verdict PASS"
+      },
+      {
+        "id": "journal.replay_ready",
+        "status": "PASS",
+        "detail": "replay status OK, snapshot 0"
+      },
+      {
+        "id": "journal.epoch_audit",
+        "status": "PASS",
+        "detail": "epoch before 1 -> after 2"
+      },
+      {
+        "id": "rto.trial_1",
+        "status": "PASS",
+        "detail": "RTO 1879 ms, exit 0"
+      },
+      {
+        "id": "rto.trial_2",
+        "status": "PASS",
+        "detail": "RTO 1632 ms, exit 0"
+      },
+      {
+        "id": "rto.trial_3",
+        "status": "PASS",
+        "detail": "RTO 1878 ms, exit 0"
+      }
+    ],
+    "failure_matrix": {
+      "run_id": "chaos-v02-20261201T171908Z-2385c5",
+      "verdict": "PASS",
+      "matrix": [
+        "F03",
+        "F05",
+        "F09-database"
+      ],
+      "checks": [
+        {
+          "id": "F03.seller_committed",
+          "status": "PASS",
+          "detail": "seller receipt ACCEPTED"
+        },
+        {
+          "id": "F03.lost_reply_witnessed",
+          "status": "PASS",
+          "detail": "engine stopped at the after-commit boundary (1796145554449)"
+        },
+        {
+          "id": "F03.retry_succeeded_with_original_ids",
+          "status": "PASS",
+          "detail": "retry receipt {\"schema_version\": 1, \"operation\": \"PlaceLimit\", \"command_id\": \"f03-buy\", \"command_seq\": 2, \"outcome\": \"DUPLICATE\", \"book_id\": \"EURUSD\", \"session_id\": \"f03\", \"client_id\": \"B\", \"order_id\": \"f03/2\", \"executed_lots\": 600, \"remaining_lots\": 0, \"cancelled_lots\": 0, \"execution_ids\": [\"f03/2/1\"], \"reason\": null, \"request_digest\": \"1ba9e49bf3064fc897f01c81a8758f11785d83cdecb4cfbaae651e8d0c3e3c68\", \"epoch\": 2, \"served_by\": \"engine-b\", \"_client_attempts\": [{\"attempt\": 1, \"at_epoch_ms\": 1796145555733, \"status\": \"OK\"}], \"_client_started_epoch_ms\": 1796145553988, \"_client_ack_epoch_ms\": 1796145555735}"
+        },
+        {
+          "id": "F03.rto_under_target",
+          "status": "PASS",
+          "detail": "RTO 1628 ms (target < 3000 ms)"
+        },
+        {
+          "id": "F03.no_new_journal_effects",
+          "status": "PASS",
+          "detail": "commands 2, events 3, outbox 3 after retry"
+        },
+        {
+          "id": "F03.single_logical_execution",
+          "status": "PASS",
+          "detail": "last sequence 2"
+        },
+        {
+          "id": "F03.restarted_client_converges",
+          "status": "PASS",
+          "detail": "restarted client receipt DUPLICATE"
+        },
+        {
+          "id": "F03.idempotent_effects_after_restart",
+          "status": "PASS",
+          "detail": "the restarted client did not add a journal command"
+        },
+        {
+          "id": "F05.baseline_commit",
+          "status": "PASS",
+          "detail": "baseline receipt ACCEPTED"
+        },
+        {
+          "id": "F05.standby_promoted",
+          "status": "PASS",
+          "detail": "promoted epoch 2 (before 1)"
+        },
+        {
+          "id": "F05.stale_writer_rejected",
+          "status": "PASS",
+          "detail": "stale writer returned HTTP 503 NOT_LEADER"
+        },
+        {
+          "id": "F05.no_stale_commit",
+          "status": "PASS",
+          "detail": "sequence before 1 -> after 1"
+        },
+        {
+          "id": "F05.epochs_auditable",
+          "status": "PASS",
+          "detail": "fence owner engine-a epoch 2 (baseline 1)"
+        },
+        {
+          "id": "F05.old_writer_rejoins_as_reader",
+          "status": "PASS",
+          "detail": "old writer role FOLLOWER"
+        },
+        {
+          "id": "F05.new_writer_serves",
+          "status": "PASS",
+          "detail": "post-promotion receipt ACCEPTED"
+        },
+        {
+          "id": "F05.old_writer_caught_up",
+          "status": "PASS",
+          "detail": "the old writer replica watermark advanced to the new sequence"
+        },
+        {
+          "id": "F09.baseline_commit",
+          "status": "PASS",
+          "detail": "baseline receipt ACCEPTED"
+        },
+        {
+          "id": "F09.no_ack_during_outage",
+          "status": "PASS",
+          "detail": "client received no durable ACK during the outage (exit 2)"
+        },
+        {
+          "id": "F09.explicit_unavailable",
+          "status": "PASS",
+          "detail": "client error surfaced as UNAVAILABLE: {\"event\":\"client_error\",\"error\":\"GRPC_UNAVAILABLE\",\"detail\":\"journal discovery failed: Connection to 127.0.0.1:55432 refused. Check that the hostname and port a"
+        },
+        {
+          "id": "F09.database_recovered",
+          "status": "PASS",
+          "detail": "journal container restarted"
+        },
+        {
+          "id": "F09.no_durable_ack_during_outage",
+          "status": "PASS",
+          "detail": "sequence before 1 -> after 1"
+        },
+        {
+          "id": "F09.engines_recover_journal",
+          "status": "PASS",
+          "detail": "engine daemons re-established journal access after the outage"
+        },
+        {
+          "id": "F09.retry_after_recovery_accepted",
+          "status": "PASS",
+          "detail": "post-outage retry outcome ACCEPTED"
+        },
+        {
+          "id": "F09.exactly_one_commit",
+          "status": "PASS",
+          "detail": "the recovered command is committed exactly once"
+        }
+      ]
+    }
+  },
+  "fixtures": {
+    "two_fill.json": {
+      "sha256": "0607515121bb7944c73024c9f0566b9314d1c7419ff77adc7a352034c3e58069",
+      "book_hash": "6a073a87de5ac4c042e0858b45109fc73a02b1d393c23d243805b45a47dc1326"
+    },
+    "one_fill.json": {
+      "sha256": "f7329e1dd9de06eedb3796a2c79096a1544d8e7ea15a6dba5476c009d8819bd5",
+      "book_hash": "d4877f4e9ba030dbabde8ea842093c3a21978b26230f10b2039c90d1ba80fd21"
+    }
+  },
+  "committed_evidence": {
+    "chaos-v02-manifest.json": "ab511e0659cd5d1b45a4e0dd587c46ab3c363379bb2349599619acc05e11fcf8",
+    "demo-v02-manifest.json": "12ddb3b1a290c9f9995e1f231fb5eb6847cbab46333dccef0256358695af5171",
+    "lost-reply-verdict.json": "79a05e098fe3157a0ff4632938fe533f7d3fbbe6ffbfb27e309ce606789cbb72"
+  },
+  "reproduction": [
+    "make up-core",
+    "make demo",
+    "make verify",
+    "make chaos-test"
+  ],
+  "artifacts": "artifacts/resilient-core-trading-v0.2.0-evidence.zip"
+}

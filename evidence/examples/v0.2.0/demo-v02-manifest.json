@@ -1,0 +1,251 @@
+{
+  "schema_version": 1,
+  "run_id": "demo-v02-20261201T171831Z-23cace",
+  "verdict": "PASS",
+  "git_sha": "fcbdccd5d633b22025d615e803b5b66290f9a119",
+  "engine_version": "0.2.0",
+  "release_scope": "v0.2 Recovery",
+  "rto_target_ms": 3000,
+  "rto_note": "measured on the local acceptance host; the declared reference host measurement is a v1.0 gate",
+  "acceptance_trade": {
+    "session": "fx1",
+    "epoch_before": 1,
+    "leader_before": "engine-a",
+    "client_exit": 0,
+    "client_stderr_tail": "{\"attempt\":1,\"at_epoch_ms\":1796145520183,\"status\":\"OK\",\"event\":\"client_attempt\"}\n",
+    "receipt": {
+      "schema_version": 1,
+      "operation": "PlaceLimit",
+      "command_id": "buy-0001",
+      "command_seq": 3,
+      "outcome": "DUPLICATE",
+      "book_id": "EURUSD",
+      "session_id": "fx1",
+      "client_id": "B",
+      "order_id": "fx1/3",
+      "executed_lots": 600,
+      "remaining_lots": 0,
+      "cancelled_lots": 0,
+      "execution_ids": [
+        "fx1/3/1",
+        "fx1/3/2"
+      ],
+      "reason": null,
+      "request_digest": "e7b228a56ae7bb58a58bd891fe2779f152e54431a2de1c75f898b064d802cb44",
+      "epoch": 2,
+      "served_by": "engine-b",
+      "_client_attempts": [
+        {
+          "attempt": 1,
+          "at_epoch_ms": 1796145520183,
+          "status": "OK"
+        }
+      ],
+      "_client_started_epoch_ms": 1796145518453,
+      "_client_ack_epoch_ms": 1796145520184
+    },
+    "epoch_ms": {
+      "client_started": 1796145517899,
+      "client_ack": 1796145520530,
+      "engine_stopped": 1796145518865
+    },
+    "rto_ms": 1665
+  },
+  "rto_trials": [
+    {
+      "trial": 1,
+      "session": "rto1",
+      "client_exit": 0,
+      "receipt": {
+        "schema_version": 1,
+        "operation": "PlaceLimit",
+        "command_id": "rto-buy",
+        "command_seq": 2,
+        "outcome": "DUPLICATE",
+        "book_id": "EURUSD",
+        "session_id": "rto1",
+        "client_id": "B",
+        "order_id": "rto1/2",
+        "executed_lots": 600,
+        "remaining_lots": 0,
+        "cancelled_lots": 0,
+        "execution_ids": [
+          "rto1/2/1"
+        ],
+        "reason": null,
+        "request_digest": "7c79ca1a5717a0d0a81981dc270e457b94eec5c289565218db7278d0f859b726",
+        "epoch": 2,
+        "served_by": "engine-a",
+        "_client_attempts": [
+          {
+            "attempt": 1,
+            "at_epoch_ms": 1796145531342,
+            "status": "OK"
+          }
+        ],
+        "_client_started_epoch_ms": 1796145529377,
+        "_client_ack_epoch_ms": 1796145531343
+      },
+      "engine_stopped_epoch_ms": 1796145529808,
+      "client_ack_epoch_ms": 1796145531687,
+      "rto_ms": 1879,
+      "client_stderr_tail": "{\"attempt\":1,\"at_epoch_ms\":1796145531342,\"status\":\"OK\",\"event\":\"client_attempt\"}\n"
+    },
+    {
+      "trial": 2,
+      "session": "rto2",
+      "client_exit": 0,
+      "receipt": {
+        "schema_version": 1,
+        "operation": "PlaceLimit",
+        "command_id": "rto-buy",
+        "command_seq": 2,
+        "outcome": "DUPLICATE",
+        "book_id": "EURUSD",
+        "session_id": "rto2",
+        "client_id": "B",
+        "order_id": "rto2/2",
+        "executed_lots": 600,
+        "remaining_lots": 0,
+        "cancelled_lots": 0,
+        "execution_ids": [
+          "rto2/2/1"
+        ],
+        "reason": null,
+        "request_digest": "10b3d0f53e974739c628cff07e9302473295b82634957e6d9addede792eabfba",
+        "epoch": 2,
+        "served_by": "engine-a",
+        "_client_attempts": [
+          {
+            "attempt": 1,
+            "at_epoch_ms": 1796145539128,
+            "status": "OK"
+          }
+        ],
+        "_client_started_epoch_ms": 1796145537428,
+        "_client_ack_epoch_ms": 1796145539130
+      },
+      "engine_stopped_epoch_ms": 1796145537839,
+      "client_ack_epoch_ms": 1796145539471,
+      "rto_ms": 1632,
+      "client_stderr_tail": "{\"attempt\":1,\"at_epoch_ms\":1796145539128,\"status\":\"OK\",\"event\":\"client_attempt\"}\n"
+    },
+    {
+      "trial": 3,
+      "session": "rto3",
+      "client_exit": 0,
+      "receipt": {
+        "schema_version": 1,
+        "operation": "PlaceLimit",
+        "command_id": "rto-buy",
+        "command_seq": 2,
+        "outcome": "DUPLICATE",
+        "book_id": "EURUSD",
+        "session_id": "rto3",
+        "client_id": "B",
+        "order_id": "rto3/2",
+        "executed_lots": 600,
+        "remaining_lots": 0,
+        "cancelled_lots": 0,
+        "execution_ids": [
+          "rto3/2/1"
+        ],
+        "reason": null,
+        "request_digest": "00fed7f1ce751330261faf9e7839bcf20d2696e0c5c0afce8108f39c3927a0cc",
+        "epoch": 2,
+        "served_by": "engine-a",
+        "_client_attempts": [
+          {
+            "attempt": 1,
+            "at_epoch_ms": 1796145547618,
+            "status": "OK"
+          }
+        ],
+        "_client_started_epoch_ms": 1796145545629,
+        "_client_ack_epoch_ms": 1796145547619
+      },
+      "engine_stopped_epoch_ms": 1796145546078,
+      "client_ack_epoch_ms": 1796145547956,
+      "rto_ms": 1878,
+      "client_stderr_tail": "{\"attempt\":1,\"at_epoch_ms\":1796145547618,\"status\":\"OK\",\"event\":\"client_attempt\"}\n"
+    }
+  ],
+  "checks": [
+    {
+      "id": "lost_reply.client_succeeded",
+      "status": "PASS",
+      "detail": "client exit 0"
+    },
+    {
+      "id": "lost_reply.original_order_id",
+      "status": "PASS",
+      "detail": "order id fx1/3"
+    },
+    {
+      "id": "lost_reply.original_executions",
+      "status": "PASS",
+      "detail": "executions ['fx1/3/1', 'fx1/3/2']"
+    },
+    {
+      "id": "lost_reply.duplicate_outcome",
+      "status": "PASS",
+      "detail": "retry outcome DUPLICATE"
+    },
+    {
+      "id": "lost_reply.epoch_advanced",
+      "status": "PASS",
+      "detail": "epoch before stop 1"
+    },
+    {
+      "id": "lost_reply.rto_under_target",
+      "status": "PASS",
+      "detail": "observed RTO 1665 ms (target < 3000 ms; reference host pending)"
+    },
+    {
+      "id": "journal.no_duplicate_effects",
+      "status": "PASS",
+      "detail": "journal holds 3 commands at sequence 3"
+    },
+    {
+      "id": "journal.golden_book_hash",
+      "status": "PASS",
+      "detail": "book hash 6a073a87de5ac4c0..."
+    },
+    {
+      "id": "journal.golden_orders",
+      "status": "PASS",
+      "detail": "canonical orders equal the golden fixture"
+    },
+    {
+      "id": "journal.independent_verifier",
+      "status": "PASS",
+      "detail": "independent verifier verdict PASS"
+    },
+    {
+      "id": "journal.replay_ready",
+      "status": "PASS",
+      "detail": "replay status OK, snapshot 0"
+    },
+    {
+      "id": "journal.epoch_audit",
+      "status": "PASS",
+      "detail": "epoch before 1 -> after 2"
+    },
+    {
+      "id": "rto.trial_1",
+      "status": "PASS",
+      "detail": "RTO 1879 ms, exit 0"
+    },
+    {
+      "id": "rto.trial_2",
+      "status": "PASS",
+      "detail": "RTO 1632 ms, exit 0"
+    },
+    {
+      "id": "rto.trial_3",
+      "status": "PASS",
+      "detail": "RTO 1878 ms, exit 0"
+    }
+  ],
+  "reproduction": "make up-core && make demo-recovery && make chaos-recovery"
+}

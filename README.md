@@ -20,7 +20,7 @@ limit utilization, exactly **one** 80 % warning and **zero** 100 % alerts.
 | Release | Scope | Status |
 | --- | --- | --- |
 | v0.1 Core | One book, durable journal, exact replay, minimal operator view, reference matcher and fixtures | [Released](https://github.com/SergeyGer/Resilient-Core-Trading/releases/tag/v0.1.0) |
-| v0.2 Recovery | Client/gateway receipts, warm standby, fenced leadership, lost-reply recovery | Planned |
+| v0.2 Recovery | Client/gateway receipts, warm standby, fenced leadership, lost-reply recovery | [Released](https://github.com/SergeyGer/Resilient-Core-Trading/releases/tag/v0.2.0) |
 | v1.0 Post trade | Kafka, Avro, ClickHouse, limit monitor, operator console, public release | Planned |
 | v1.1 Sentinel | Optional ML anomaly detection with held-out evaluation | Planned |
 | v2.0 Assistant | Local read-only incident investigation assistant | Planned |
@@ -51,6 +51,19 @@ reviewable Markdown transcription is generated from it.
 - Evidence export contract (`docs/contracts/journal-export-v1.md`) and canonical book contract
   (`docs/contracts/canonical-book-v1.md`), golden fixtures and CI gates.
 
+### v0.2 Recovery additions
+
+- Versioned Protobuf gRPC contract with five client operations and generated Java stubs.
+- Client gateway with signed local HS256 JWTs, trader/viewer/operator roles, per-client token
+  bucket, bounded ingress queue, writer discovery from the fence row and bounded retry that
+  preserves the original command ID across a leader change.
+- Long-running engine daemons with lease renewal, fresh-epoch promotion, catch-up through the
+  committed boundary and stale-writer rejection at storage.
+- Java sample client that persists the generated command ID before the first send and retries the
+  identical intent after an ambiguous outcome.
+- Lost-reply acceptance trial and three witnessed failover RTO trials; F03, F05 and the database
+  part of F09 pass with evidence attached to the release.
+
 See the [Wiki](https://github.com/SergeyGer/Resilient-Core-Trading/wiki) for the guides that
 accompany each release. The working slices are documented as GitHub issues and shipped as
 tagged releases; every release attaches its acceptance evidence to the tag.
@@ -60,6 +73,7 @@ tagged releases; every release attaches its acceptance evidence to the tag.
 | Tag | Scope | Evidence |
 | --- | --- | --- |
 | [v0.1.0](https://github.com/SergeyGer/Resilient-Core-Trading/releases/tag/v0.1.0) | Core journal, replay, verification and operator view | Release manifest, checksums and evidence archive attached to the tag |
+| [v0.2.0](https://github.com/SergeyGer/Resilient-Core-Trading/releases/tag/v0.2.0) | Fenced leadership, gRPC gateway receipts and lost-reply recovery | Release manifest, checksums, lost-reply verdict, recovery matrix and evidence archive |
 
 Every release tags a commit whose quality gates pass and attaches its acceptance evidence,
 including the machine-readable failure-matrix result and independent verifier verdicts.
@@ -68,8 +82,8 @@ including the machine-readable failure-matrix result and independent verifier ve
 
 | Path | Contents |
 | --- | --- |
-| `services/` | Gateway, engine, relay, risk processor, console and optional extensions |
-| `contracts/` | Versioned Protobuf and Avro schemas with compatibility fixtures |
+| `services/` | Domain, engine and daemons, client gateway, sample client, console and optional extensions |
+| `contracts/` | Versioned Protobuf contract module (Avro schemas arrive with v1.0) |
 | `fixtures/` | Golden inputs and expected outputs for the acceptance and regression cases |
 | `tests/` | Independent oracle, Python verifier, integration and negative-control suites |
 | `deploy/` | Compose profiles for core, analytics and optional AI environments |
@@ -88,6 +102,8 @@ make up-core     # start the minimal Compose profile (PostgreSQL journal) and ap
 make demo        # run the two golden fixtures in fresh namespaces and write evidence under runs/
 make verify      # re-run the independent verifier against the current run and print the verdict
 make chaos-test  # run the core failure matrix (F01, F02, F04, F10, F11)
+make demo-recovery  # v0.2: lost reply, promotion, recovery and RTO trials
+make chaos-recovery # v0.2: F03, F05 and the database part of F09
 make down        # stop services and preserve evidence and volumes
 ```
 

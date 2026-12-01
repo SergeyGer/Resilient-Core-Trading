@@ -42,6 +42,12 @@ verify: ## Verify the current run (or RUN_ID=<id>) and print the verdict
 chaos-test: up-core ## Run the v0.1 core failure matrix (F01, F02, F04, F10, F11)
 	$(PYTHON) scripts/chaos_core.py
 
+demo-recovery: up-core ## Run the v0.2 lost-reply acceptance trade and RTO trials
+	$(PYTHON) scripts/demo_v02.py
+
+chaos-recovery: up-core ## Run the v0.2 failure matrix (F03, F05, F09 database part)
+	$(PYTHON) scripts/chaos_v02.py
+
 console: build ## Serve the read-only operator view on loopback
 	java -jar $(CONSOLE_JAR) --session fx1 --port 8080
 

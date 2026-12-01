@@ -1,0 +1,136 @@
+{
+  "schema_version": 1,
+  "run_id": "chaos-v02-20261201T171908Z-2385c5",
+  "verdict": "PASS",
+  "git_sha": "fcbdccd5d633b22025d615e803b5b66290f9a119",
+  "engine_version": "0.2.0",
+  "release_scope": "v0.2 Recovery",
+  "matrix": [
+    "F03",
+    "F05",
+    "F09-database"
+  ],
+  "checks": [
+    {
+      "id": "F03.seller_committed",
+      "status": "PASS",
+      "detail": "seller receipt ACCEPTED"
+    },
+    {
+      "id": "F03.lost_reply_witnessed",
+      "status": "PASS",
+      "detail": "engine stopped at the after-commit boundary (1796145554449)"
+    },
+    {
+      "id": "F03.retry_succeeded_with_original_ids",
+      "status": "PASS",
+      "detail": "retry receipt {\"schema_version\": 1, \"operation\": \"PlaceLimit\", \"command_id\": \"f03-buy\", \"command_seq\": 2, \"outcome\": \"DUPLICATE\", \"book_id\": \"EURUSD\", \"session_id\": \"f03\", \"client_id\": \"B\", \"order_id\": \"f03/2\", \"executed_lots\": 600, \"remaining_lots\": 0, \"cancelled_lots\": 0, \"execution_ids\": [\"f03/2/1\"], \"reason\": null, \"request_digest\": \"1ba9e49bf3064fc897f01c81a8758f11785d83cdecb4cfbaae651e8d0c3e3c68\", \"epoch\": 2, \"served_by\": \"engine-b\", \"_client_attempts\": [{\"attempt\": 1, \"at_epoch_ms\": 1796145555733, \"status\": \"OK\"}], \"_client_started_epoch_ms\": 1796145553988, \"_client_ack_epoch_ms\": 1796145555735}"
+    },
+    {
+      "id": "F03.rto_under_target",
+      "status": "PASS",
+      "detail": "RTO 1628 ms (target < 3000 ms)"
+    },
+    {
+      "id": "F03.no_new_journal_effects",
+      "status": "PASS",
+      "detail": "commands 2, events 3, outbox 3 after retry"
+    },
+    {
+      "id": "F03.single_logical_execution",
+      "status": "PASS",
+      "detail": "last sequence 2"
+    },
+    {
+      "id": "F03.restarted_client_converges",
+      "status": "PASS",
+      "detail": "restarted client receipt DUPLICATE"
+    },
+    {
+      "id": "F03.idempotent_effects_after_restart",
+      "status": "PASS",
+      "detail": "the restarted client did not add a journal command"
+    },
+    {
+      "id": "F05.baseline_commit",
+      "status": "PASS",
+      "detail": "baseline receipt ACCEPTED"
+    },
+    {
+      "id": "F05.standby_promoted",
+      "status": "PASS",
+      "detail": "promoted epoch 2 (before 1)"
+    },
+    {
+      "id": "F05.stale_writer_rejected",
+      "status": "PASS",
+      "detail": "stale writer returned HTTP 503 NOT_LEADER"
+    },
+    {
+      "id": "F05.no_stale_commit",
+      "status": "PASS",
+      "detail": "sequence before 1 -> after 1"
+    },
+    {
+      "id": "F05.epochs_auditable",
+      "status": "PASS",
+      "detail": "fence owner engine-a epoch 2 (baseline 1)"
+    },
+    {
+      "id": "F05.old_writer_rejoins_as_reader",
+      "status": "PASS",
+      "detail": "old writer role FOLLOWER"
+    },
+    {
+      "id": "F05.new_writer_serves",
+      "status": "PASS",
+      "detail": "post-promotion receipt ACCEPTED"
+    },
+    {
+      "id": "F05.old_writer_caught_up",
+      "status": "PASS",
+      "detail": "the old writer replica watermark advanced to the new sequence"
+    },
+    {
+      "id": "F09.baseline_commit",
+      "status": "PASS",
+      "detail": "baseline receipt ACCEPTED"
+    },
+    {
+      "id": "F09.no_ack_during_outage",
+      "status": "PASS",
+      "detail": "client received no durable ACK during the outage (exit 2)"
+    },
+    {
+      "id": "F09.explicit_unavailable",
+      "status": "PASS",
+      "detail": "client error surfaced as UNAVAILABLE: {\"event\":\"client_error\",\"error\":\"GRPC_UNAVAILABLE\",\"detail\":\"journal discovery failed: Connection to 127.0.0.1:55432 refused. Check that the hostname and port a"
+    },
+    {
+      "id": "F09.database_recovered",
+      "status": "PASS",
+      "detail": "journal container restarted"
+    },
+    {
+      "id": "F09.no_durable_ack_during_outage",
+      "status": "PASS",
+      "detail": "sequence before 1 -> after 1"
+    },
+    {
+      "id": "F09.engines_recover_journal",
+      "status": "PASS",
+      "detail": "engine daemons re-established journal access after the outage"
+    },
+    {
+      "id": "F09.retry_after_recovery_accepted",
+      "status": "PASS",
+      "detail": "post-outage retry outcome ACCEPTED"
+    },
+    {
+      "id": "F09.exactly_one_commit",
+      "status": "PASS",
+      "detail": "the recovered command is committed exactly once"
+    }
+  ],
+  "reproduction": "make up-core && make chaos-recovery"
+}

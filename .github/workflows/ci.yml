@@ -71,6 +71,12 @@ jobs:
       - name: Core failure matrix
         run: python3 scripts/chaos_core.py
 
+      - name: Fenced recovery, lost reply and RTO trials
+        run: python3 scripts/demo_v02.py
+
+      - name: Recovery failure matrix (F03, F05, F09 database)
+        run: python3 scripts/chaos_v02.py
+
       - name: Upload evidence
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

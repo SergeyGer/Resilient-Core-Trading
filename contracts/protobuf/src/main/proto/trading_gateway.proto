@@ -1,0 +1,106 @@
+// Versioned client contract for the Resilient Core Trading gateway.
+//
+// Compatibility rule: additive optional fields only within a major version. Breaking changes
+// require a new package version (resilientcore.gateway.v2) and a compatibility fixture.
+syntax = "proto3";
+
+package resilientcore.gateway.v1;
+
+option java_package = "com.resilientcore.contracts.gateway.v1";
+option java_multiple_files = true;
+option java_outer_classname = "TradingGatewayProto";
+
+service TradingGateway {
+  rpc PlaceLimit(PlaceLimitRequest) returns (CommandReceipt);
+  rpc CancelOrder(CancelOrderRequest) returns (CommandReceipt);
+  rpc GetCommand(GetCommandRequest) returns (CommandReceipt);
+  rpc GetOrder(GetOrderRequest) returns (OrderState);
+  rpc GetBookStatus(GetBookStatusRequest) returns (BookStatus);
+}
+
+enum Side {
+  SIDE_UNSPECIFIED = 0;
+  SIDE_BUY = 1;
+  SIDE_SELL = 2;
+}
+
+enum CommandOutcome {
+  COMMAND_OUTCOME_UNSPECIFIED = 0;
+  COMMAND_OUTCOME_ACCEPTED = 1;
+  COMMAND_OUTCOME_DUPLICATE = 2;
+  COMMAND_OUTCOME_REJECTED = 3;
+  COMMAND_OUTCOME_CONFLICT = 4;
+}
+
+message PlaceLimitRequest {
+  string command_id = 1;
+  string session_id = 2;
+  string symbol = 3;
+  Side side = 4;
+  int64 price_ticks = 5;
+  int64 quantity_lots = 6;
+}
+
+message CancelOrderRequest {
+  string command_id = 1;
+  string session_id = 2;
+  string order_id = 3;
+}
+
+message GetCommandRequest {
+  string command_id = 1;
+  string session_id = 2;
+}
+
+message GetOrderRequest {
+  string order_id = 1;
+  string session_id = 2;
+}
+
+message GetBookStatusRequest {
+  string session_id = 1;
+}
+
+message CommandReceipt {
+  string command_id = 1;
+  int64 command_sequence = 2;
+  CommandOutcome outcome = 3;
+  string book_id = 4;
+  string session_id = 5;
+  string client_id = 6;
+  string order_id = 7;
+  int64 executed_lots = 8;
+  int64 remaining_lots = 9;
+  int64 cancelled_lots = 10;
+  repeated string execution_ids = 11;
+  string reason = 12;
+  string request_digest = 13;
+  int64 epoch = 14;
+  string served_by = 15;
+}
+
+message OrderState {
+  string order_id = 1;
+  string account = 2;
+  string side = 3;
+  int64 price_ticks = 4;
+  int64 quantity_lots = 5;
+  int64 executed_lots = 6;
+  int64 cancelled_lots = 7;
+  int64 remaining_lots = 8;
+  string status = 9;
+  int64 sequence = 10;
+}
+
+message BookStatus {
+  string book_id = 1;
+  string session_id = 2;
+  string owner = 3;
+  int64 epoch = 4;
+  bool lease_expired = 5;
+  int64 last_sequence = 6;
+  string book_hash = 7;
+  bool leader_ready = 8;
+  int64 replica_watermark = 9;
+  string journal_state = 10;
+}

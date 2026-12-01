@@ -392,7 +392,7 @@ def main() -> int:
         "run_id": run_id,
         "verdict": verdict,
         "git_sha": common.git_sha(),
-        "engine_version": "0.1.0",
+        "engine_version": common.engine_version(),
         "matrix": ["F01", "F02", "F04", "F10", "F11"],
         "checks": checks.items,
         "reproduction": "make chaos-test",

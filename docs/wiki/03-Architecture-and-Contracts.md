@@ -111,10 +111,32 @@ offset is handled by the business deduplication above, not by the sink.
 | `tests/oracle` | Independent reference matcher with sorted price levels and FIFO lists, separate from production matching and aggregation | v0.1, in progress |
 | `tests/verification` | Python verifier, negative controls, evidence-format validation | v0.1, in progress |
 
-Additional modules appear with the release that needs them: the gRPC gateway with v0.2, the relay
-with v1.0, the risk processor and console adapters with v1.0, and the optional ML and assistant
-extensions behind v1.1 and v2.0. They are not created early; a module without its acceptance gate
-would be unverifiable code.
+The v0.2 recovery slice adds `contracts/protobuf` (the versioned gRPC contract module),
+`services/gateway` (the client-facing gRPC gateway) and `services/client` (the sample client with
+persisted command IDs). The relay, the risk processor and the full console arrive with v1.0, and
+the optional ML and assistant extensions behind v1.1 and v2.0.
+
+## Client gateway and fenced leadership (v0.2)
+
+The client contract is `contracts/protobuf/src/main/proto/trading_gateway.proto`
+(package `resilientcore.gateway.v1`). It exposes PlaceLimit, CancelOrder, GetCommand, GetOrder and
+GetBookStatus. Compatibility rule: additive optional fields only within the major version; a
+breaking change requires a new package version and a compatibility fixture.
+
+The gateway authenticates every call with a signed local HS256 JWT (`authorization: Bearer ...`)
+and enforces trader, viewer and operator roles. Admission is a per-client token bucket plus a
+bounded ingress queue; excess load is refused with `RESOURCE_EXHAUSTED` instead of being queued
+without bound. Errors map to protobuf status codes: invalid input `INVALID_ARGUMENT`, bad identity
+`UNAUTHENTICATED`, role restriction `PERMISSION_DENIED`, duplicate key with changed payload
+`ALREADY_EXISTS`, and an unknown outcome `UNAVAILABLE` so the client retries with the same ID.
+
+Any number of engine daemons may run against one journal. Each daemon renews or acquires the
+write lease from the fence row (`owner`, monotonic `epoch`, `lease_expiry`, `last_sequence`),
+catches its in-memory replica up through the committed boundary before serving new writes, and
+exposes a readiness watermark. The gateway discovers the current writer from the fence row and
+retries with bounded backoff on a leader change while preserving the original command ID. A
+process that lost the fence keeps reading, rejoins as a follower and is rejected at storage if it
+tries to write with a stale epoch.
 
 The domain module is the only place where matching rules may be implemented, and the oracle must
 not import it. Shared contracts live outside the modules: Protobuf and Avro schemas with

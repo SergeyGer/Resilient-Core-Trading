@@ -35,4 +35,8 @@ public record EngineConfig(
     public EngineConfig withOwner(String newOwnerId) {
         return new EngineConfig(jdbcUrl, jdbcUser, jdbcPassword, bookId, sessionId, newOwnerId, leaseSeconds);
     }
+
+    public EngineConfig withLeaseSeconds(long newLeaseSeconds) {
+        return new EngineConfig(jdbcUrl, jdbcUser, jdbcPassword, bookId, sessionId, ownerId, newLeaseSeconds);
+    }
 }

@@ -63,35 +63,61 @@ def latest_run(prefix: str) -> Path:
 
 def main() -> int:
     parser = argparse.ArgumentParser()
-    parser.add_argument("--tag", required=True, help="release tag, for example v0.1.0")
+    parser.add_argument("--tag", required=True, help="release tag, for example v0.2.0")
+    parser.add_argument("--scope", default="core", choices=["core", "recovery"])
     parser.add_argument("--demo-run", default=None)
     parser.add_argument("--chaos-run", default=None)
     args = parser.parse_args()
 
-    demo_dir = Path(args.demo_run) if args.demo_run else latest_run("demo")
-    chaos_dir = Path(args.chaos_run) if args.chaos_run else latest_run("chaos")
-    demo = json.loads((demo_dir / "demo-manifest.json").read_text())
-    chaos = json.loads((chaos_dir / "result.json").read_text())
+    recovery = args.scope == "recovery"
+    if recovery:
+        demo_dir = Path(args.demo_run) if args.demo_run else latest_run("demo-v02")
+        chaos_dir = Path(args.chaos_run) if args.chaos_run else latest_run("chaos-v02")
+        demo = json.loads((demo_dir / "demo-v02-manifest.json").read_text())
+        chaos = json.loads((chaos_dir / "chaos-v02-manifest.json").read_text())
+    else:
+        demo_dir = Path(args.demo_run) if args.demo_run else latest_run("demo")
+        chaos_dir = Path(args.chaos_run) if args.chaos_run else latest_run("chaos")
+        demo = json.loads((demo_dir / "demo-manifest.json").read_text())
+        chaos = json.loads((chaos_dir / "result.json").read_text())
 
     example_dir = common.ROOT / "evidence" / "examples" / args.tag
     example_dir.mkdir(parents=True, exist_ok=True)
-    for fixture in demo["fixtures"]:
-        verdict_path = demo_dir / fixture["fixture_id"] / "verification" / "verdict.json"
+    if recovery:
+        verdict_path = demo_dir / "verification" / "verdict.json"
         if verdict_path.exists():
-            target = example_dir / f"{fixture['fixture_id']}-verdict.json"
-            target.write_text(verdict_path.read_text())
-    (example_dir / "demo-manifest.json").write_text(json.dumps(demo, indent=2) + "\n")
-    (example_dir / "chaos-result.json").write_text(json.dumps(chaos, indent=2) + "\n")
+            (example_dir / "lost-reply-verdict.json").write_text(verdict_path.read_text())
+        (example_dir / "demo-v02-manifest.json").write_text(json.dumps(demo, indent=2) + "\n")
+        (example_dir / "chaos-v02-manifest.json").write_text(json.dumps(chaos, indent=2) + "\n")
+    else:
+        for fixture in demo["fixtures"]:
+            verdict_path = demo_dir / fixture["fixture_id"] / "verification" / "verdict.json"
+            if verdict_path.exists():
+                target = example_dir / f"{fixture['fixture_id']}-verdict.json"
+                target.write_text(verdict_path.read_text())
+        (example_dir / "demo-manifest.json").write_text(json.dumps(demo, indent=2) + "\n")
+        (example_dir / "chaos-result.json").write_text(json.dumps(chaos, indent=2) + "\n")
     example_readme = example_dir / "README.md"
-    example_readme.write_text(
-        "# Committed acceptance example\n\n"
-        f"Compact copy of the acceptance evidence recorded for release `{args.tag}`.\n\n"
-        "| File | Content |\n| --- | --- |\n"
-        "| `demo-manifest.json` | Acceptance fixture runs, per-check status and evidence paths |\n"
-        "| `two-fill-verdict.json`, `one-fill-verdict.json` | Independent verifier verdicts |\n"
-        "| `chaos-result.json` | Core failure-matrix result (F01, F02, F04, F10, F11) |\n\n"
-        "Full run directories are produced by `make demo` and `make chaos-test` and are attached\n"
-        "to the GitHub release as an evidence archive with checksums.\n")
+    if recovery:
+        example_readme.write_text(
+            "# Committed acceptance example\n\n"
+            f"Compact copy of the recovery acceptance evidence recorded for release `{args.tag}`.\n\n"
+            "| File | Content |\n| --- | --- |\n"
+            "| `demo-v02-manifest.json` | Lost-reply acceptance trade, RTO trials and per-check status |\n"
+            "| `lost-reply-verdict.json` | Independent verifier verdict for the recovered journal |\n"
+            "| `chaos-v02-manifest.json` | Recovery failure-matrix result (F03, F05, F09 database) |\n\n"
+            "Full run directories are produced by `make demo-recovery` and `make chaos-recovery` and\n"
+            "are attached to the GitHub release as an evidence archive with checksums.\n")
+    else:
+        example_readme.write_text(
+            "# Committed acceptance example\n\n"
+            f"Compact copy of the acceptance evidence recorded for release `{args.tag}`.\n\n"
+            "| File | Content |\n| --- | --- |\n"
+            "| `demo-manifest.json` | Acceptance fixture runs, per-check status and evidence paths |\n"
+            "| `two-fill-verdict.json`, `one-fill-verdict.json` | Independent verifier verdicts |\n"
+            "| `chaos-result.json` | Core failure-matrix result (F01, F02, F04, F10, F11) |\n\n"
+            "Full run directories are produced by `make demo` and `make chaos-test` and are attached\n"
+            "to the GitHub release as an evidence archive with checksums.\n")
 
     fixture_hashes = {
         name: {
@@ -105,14 +131,23 @@ def main() -> int:
 
     release_dir = common.ROOT / "releases" / args.tag
     release_dir.mkdir(parents=True, exist_ok=True)
-    manifest = {
-        "release": args.tag,
-        "engine_version": "0.1.0",
-        "implementation_commit": common.git_sha(),
-        "git_sha_note": "commit that produced the acceptance evidence",
-        "tool_versions": tool_versions(),
-        "licence": {"name": "Apache-2.0", "status": "provisional until owner confirmation"},
-        "acceptance": {
+    if recovery:
+        acceptance = {
+            "demo_run_id": demo["run_id"],
+            "demo_verdict": demo["verdict"],
+            "lost_reply": demo.get("acceptance_trade"),
+            "rto_trials": demo.get("rto_trials"),
+            "rto_target_ms": demo.get("rto_target_ms"),
+            "checks": demo.get("checks"),
+            "failure_matrix": {
+                "run_id": chaos["run_id"],
+                "verdict": chaos["verdict"],
+                "matrix": chaos["matrix"],
+                "checks": chaos["checks"],
+            },
+        }
+    else:
+        acceptance = {
             "demo_run_id": demo["run_id"],
             "demo_verdict": demo["verdict"],
             "fixtures": [
@@ -133,7 +168,16 @@ def main() -> int:
                 "matrix": chaos["matrix"],
                 "checks": chaos["checks"],
             },
-        },
+        }
+    manifest = {
+        "release": args.tag,
+        "scope": args.scope,
+        "engine_version": common.engine_version(),
+        "implementation_commit": common.git_sha(),
+        "git_sha_note": "commit that produced the acceptance evidence",
+        "tool_versions": tool_versions(),
+        "licence": {"name": "Apache-2.0", "status": "provisional until owner confirmation"},
+        "acceptance": acceptance,
         "fixtures": fixture_hashes,
         "committed_evidence": evidence_hashes,
         "reproduction": ["make up-core", "make demo", "make verify", "make chaos-test"],

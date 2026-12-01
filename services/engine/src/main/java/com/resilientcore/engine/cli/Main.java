@@ -75,6 +75,7 @@ public final class Main {
             case "seed" -> runSeed(options, base);
             case "reset" -> runReset(options, base);
             case "view" -> runView(options, base);
+            case "leadership" -> runLeadership(options, base);
             default -> {
                 System.err.println(Json.write(error("UNKNOWN_COMMAND", commandName, null)));
                 System.out.println(usage());
@@ -232,6 +233,13 @@ public final class Main {
         return 0;
     }
 
+    private static int runLeadership(Options options, EngineConfig base) {
+        try (JournalEngine engine = JournalEngine.openEngine(namespace(options, base))) {
+            System.out.println(Json.write(engine.leadershipSnapshot()));
+        }
+        return 0;
+    }
+
     private static int runView(Options options, EngineConfig base) {
         try (JournalEngine engine = JournalEngine.openEngine(namespace(options, base))) {
             System.out.println(Json.write(engine.recoverySummary()));
@@ -298,6 +306,7 @@ public final class Main {
                   seed       --fixture <fixture.json> [--book --session]
                   reset      [--book --session]
                   view       [--book --session]
+                  leadership [--book --session]
 
                 Fault barriers (test only): FAULT_BARRIER=before_commit|after_commit_before_reply,
                 optional FAULT_BARRIER_SEQUENCE=<command sequence>, FAULT_MARKER_DIR=<dir>.

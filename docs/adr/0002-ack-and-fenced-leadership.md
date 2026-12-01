@@ -1,6 +1,6 @@
 # ADR 0002: ACK and fenced leadership
 
-- **Status:** Accepted — v0.1 decision; the two-process promotion path is exercised from v0.2
+- **Status:** Accepted — defined in v0.1; the two-process promotion path is implemented and gated in v0.2.0
 - **Applies to:** v0.1 and later
 - **Supersedes:** none
 - **Related:** [ADR 0003](0003-journal-and-snapshots.md), [journal export contract v1](../contracts/journal-export-v1.md)

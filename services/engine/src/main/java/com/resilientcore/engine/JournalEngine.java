@@ -86,6 +86,16 @@ public final class JournalEngine implements AutoCloseable {
         return config;
     }
 
+    /** Committed sequence held in process memory. */
+    public long localSequence() {
+        return lastSequence;
+    }
+
+    /** Committed canonical book hash held in process memory. */
+    public String localBookHash() {
+        return committedHash;
+    }
+
     public void migrate() {
         db.migrate();
     }
@@ -534,8 +544,8 @@ public final class JournalEngine implements AutoCloseable {
     private long acquireOwnership(Connection connection, BookRow row) throws SQLException {
         boolean mustAcquire = row.owner() == null || row.leaseExpired();
         if (!mustAcquire && !row.owner().equals(config.ownerId())) {
-            throw new EngineException("write lease for " + config.bookId() + "/" + config.sessionId()
-                    + " is held by " + row.owner() + " with a live lease");
+            throw new NotLeaderException("write lease for " + config.bookId() + "/" + config.sessionId()
+                    + " is held by " + row.owner() + " with a live lease", row.owner(), row.epoch());
         }
         if (!mustAcquire) {
             try (PreparedStatement statement = connection.prepareStatement(
@@ -715,6 +725,127 @@ public final class JournalEngine implements AutoCloseable {
         } catch (SQLException exception) {
             throw new EngineException("get-order failed: " + exception.getMessage(), exception);
         }
+    }
+
+    // ---------------------------------------------------------------- leadership
+
+    /** Read-only snapshot of the shared fence and this process's view of it; takes no locks. */
+    public Map<String, Object> leadershipSnapshot() {
+        long started = System.nanoTime();
+        try (Connection connection = db.connect()) {
+            BookRow row = readBookRow(connection, false);
+            Map<String, Object> status = Json.object();
+            status.put("book_id", config.bookId());
+            status.put("session_id", config.sessionId());
+            status.put("owner", row.owner());
+            status.put("epoch", row.epoch());
+            status.put("lease_expired", row.leaseExpired());
+            status.put("last_sequence", row.lastSequence());
+            status.put("last_book_hash", row.lastBookHash());
+            status.put("limit_version", row.limitVersion());
+            status.put("local_sequence", lastSequence);
+            status.put("local_book_hash", committedHash);
+            status.put("is_owner", config.ownerId().equals(row.owner()));
+            status.put("journal_available", true);
+            status.put("observed_in_ms", (System.nanoTime() - started) / 1_000_000L);
+            return status;
+        } catch (SQLException exception) {
+            throw new EngineException("leadership snapshot failed: " + exception.getMessage(), exception);
+        }
+    }
+
+    /**
+     * Renews the lease when this process owns it, acquires a fresh epoch when the lease expired
+     * or is unowned, and otherwise reports the current holder as follower.
+     */
+    public Map<String, Object> maintainLeadership() {
+        try (Connection connection = db.connect()) {
+            BookRow row = lockBookRow(connection);
+            boolean ownedBySelf = config.ownerId().equals(row.owner());
+            Map<String, Object> result = Json.object();
+            if (ownedBySelf && !row.leaseExpired()) {
+                try (PreparedStatement statement = connection.prepareStatement(
+                        "update journal_book set lease_expiry = now() + (? * interval '1 second'), "
+                                + "updated_at = now() where book_id = ? and session_id = ? and owner = ? and epoch = ?")) {
+                    statement.setLong(1, config.leaseSeconds());
+                    statement.setString(2, config.bookId());
+                    statement.setString(3, config.sessionId());
+                    statement.setString(4, config.ownerId());
+                    statement.setLong(5, row.epoch());
+                    statement.executeUpdate();
+                }
+                connection.commit();
+                result.put("role", "LEADER");
+                result.put("epoch", row.epoch());
+                result.put("owner", config.ownerId());
+                result.put("acquired", false);
+                result.put("last_sequence", row.lastSequence());
+                return result;
+            }
+            if (row.owner() == null || row.leaseExpired()) {
+                long epoch = row.owner() == null ? row.epoch() : row.epoch() + 1;
+                try (PreparedStatement statement = connection.prepareStatement(
+                        "update journal_book set owner = ?, epoch = ?, "
+                                + "lease_expiry = now() + (? * interval '1 second'), updated_at = now() "
+                                + "where book_id = ? and session_id = ? and epoch = ?")) {
+                    statement.setString(1, config.ownerId());
+                    statement.setLong(2, epoch);
+                    statement.setLong(3, config.leaseSeconds());
+                    statement.setString(4, config.bookId());
+                    statement.setString(5, config.sessionId());
+                    statement.setLong(6, row.epoch());
+                    int updated = statement.executeUpdate();
+                    if (updated != 1) {
+                        connection.rollback();
+                        throw new EngineException("leadership changed while acquiring the write lease");
+                    }
+                }
+                connection.commit();
+                // Catch up through the committed boundary before serving new writes.
+                ReconcileResult reconcile = reconcileFromStorage();
+                result.put("role", "LEADER");
+                result.put("epoch", epoch);
+                result.put("owner", config.ownerId());
+                result.put("acquired", true);
+                result.put("caught_up", reconcile.synced());
+                result.put("last_sequence", reconcile.lastSequence());
+                return result;
+            }
+            connection.commit();
+            result.put("role", "FOLLOWER");
+            result.put("epoch", row.epoch());
+            result.put("owner", row.owner());
+            result.put("acquired", false);
+            result.put("last_sequence", row.lastSequence());
+            return result;
+        } catch (SQLException exception) {
+            throw new EngineException("leadership maintenance failed: " + exception.getMessage(), exception);
+        }
+    }
+
+    /** Copies committed state from the journal into process memory when it advanced. */
+    public ReconcileResult reconcileFromStorage() {
+        try (Connection connection = db.connect()) {
+            BookRow row = readBookRow(connection, false);
+            long expected = row.lastSequence();
+            if (expected == lastSequence && committedHash != null) {
+                return new ReconcileResult(false, lastSequence, lastSequence, committedHash);
+            }
+            long previous = lastSequence;
+            Recovery recovery = rebuild(connection, expected, row.lastBookHash());
+            this.committed = recovery.book();
+            this.committedHash = recovery.hash();
+            this.lastSequence = recovery.book().lastSequence();
+            this.snapshotSequenceUsed = recovery.snapshotSeq() == 0 ? null : recovery.snapshotSeq();
+            this.snapshotFallbacks = recovery.fallbacks();
+            return new ReconcileResult(true, previous, lastSequence, committedHash);
+        } catch (SQLException exception) {
+            throw new EngineException("reconcile failed: " + exception.getMessage(), exception);
+        }
+    }
+
+    /** Result of catching up the in-memory replica from durable evidence. */
+    public record ReconcileResult(boolean synced, long previousSequence, long lastSequence, String bookHash) {
     }
 
     // ---------------------------------------------------------------- evidence

@@ -111,6 +111,8 @@ with `0` for PASS, `1` for FAIL and `2` for BLOCKED, which makes it usable direc
 Later releases add commands to the same interface:
 
 ```bash
+make demo-recovery  # v0.2: lost reply, leader promotion, recovery and RTO trials
+make chaos-recovery # v0.2: F03, F05 and the database part of F09
 make up-v1          # complete v1.0 profile: Kafka, Schema Registry, ClickHouse, console, observability
 make chaos-test     # run the failure matrix and write an immutable run directory
 make bench          # run the documented load protocol on the reference host
@@ -118,11 +120,11 @@ make up-v2          # staged images, model weights, embeddings and runbooks for 
 make offline-verify # run a local incident while outbound access is blocked
 ```
 
-Under v0.1, `make demo` drives the core profile and supports the one-fill fixture without Kafka.
-The two-fill acceptance case must still match its golden output in memory and from durable
-storage before the v0.1 tag, as required by the release gate. Step 4 needs the v0.2 fenced
-leadership and gateway receipts; step 5 needs the v1.0 relay, canonical stream and ClickHouse
-projection.
+Under v0.1, `make demo` drives the core profile and matches the two-fill acceptance case in
+memory and from durable storage. Under v0.2, `make demo-recovery` starts two engine daemons and the
+gRPC gateway, runs step 4 (stop after commit, retry after promotion), exports and verifies the
+journal and performs three witnessed RTO trials; `make chaos-recovery` re-runs F03, F05 and the
+database part of F09. Step 5 needs the v1.0 relay, canonical stream and ClickHouse projection.
 
 Reproduction is expected to work from a fresh clone on the declared prerequisites: Docker with
 Compose, Java 21, Maven and Python 3.12. The Python verifier uses the standard library only, so

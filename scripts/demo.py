@@ -137,7 +137,7 @@ def main() -> int:
         "run_id": run_id,
         "verdict": overall,
         "git_sha": common.git_sha(),
-        "engine_version": "0.1.0",
+        "engine_version": common.engine_version(),
         "fixtures": results,
         "reproduction": "make demo && make verify",
     }

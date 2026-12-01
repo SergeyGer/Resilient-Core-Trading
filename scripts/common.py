@@ -14,6 +14,8 @@ ROOT = Path(__file__).resolve().parents[1]
 RUNS = ROOT / "runs"
 ENGINE_JAR = ROOT / "services" / "engine" / "target" / "resilient-engine.jar"
 CONSOLE_JAR = ROOT / "services" / "console" / "target" / "resilient-console.jar"
+GATEWAY_JAR = ROOT / "services" / "gateway" / "target" / "resilient-gateway.jar"
+CLIENT_JAR = ROOT / "services" / "client" / "target" / "resilient-client.jar"
 ORACLE_JAR = ROOT / "tests" / "oracle" / "target" / "resilient-oracle.jar"
 VERIFIER = ROOT / "tests" / "verification" / "verifier.py"
 FIXTURES = ROOT / "fixtures"
@@ -56,8 +58,11 @@ def new_run_id(prefix: str = "run") -> str:
     return f"{prefix}-{time.strftime('%Y%m%dT%H%M%SZ', time.gmtime())}-{secrets.token_hex(3)}"
 
 
-def ensure_built() -> None:
-    missing = [str(path.relative_to(ROOT)) for path in (ENGINE_JAR, ORACLE_JAR) if not path.exists()]
+def ensure_built(require_recovery: bool = False) -> None:
+    required = [ENGINE_JAR, ORACLE_JAR]
+    if require_recovery:
+        required.extend([GATEWAY_JAR, CLIENT_JAR])
+    missing = [str(path.relative_to(ROOT)) for path in required if not path.exists()]
     if missing:
         raise DriverError(
             "missing build artifacts: " + ", ".join(missing) + " — run `make build` first"
@@ -126,3 +131,54 @@ def write_json(path: Path, value: object) -> None:
 
 def fixture_path(name: str) -> Path:
     return FIXTURES / name
+
+
+JOURNAL_CONTAINER = os.environ.get("JOURNAL_CONTAINER", "rct-journal")
+
+
+def db_sql(statement: str) -> str:
+    """Runs one SQL statement against the Compose journal container (disposable demo data)."""
+    result = subprocess.run(
+        ["docker", "exec", "-e", "PGPASSWORD=" + os.environ.get("JOURNAL_PASSWORD", "resilient-local"),
+         JOURNAL_CONTAINER, "psql", "-U", os.environ.get("JOURNAL_USER", "resilient"),
+         "-d", "resilient", "-v", "ON_ERROR_STOP=1", "-c", statement],
+        capture_output=True, text=True,
+    )
+    if result.returncode != 0:
+        raise DriverError(f"db statement failed: {result.stderr[-1000:]}")
+    return result.stdout
+
+
+def hard_reset_session(session: str) -> None:
+    """Deletes one disposable namespace without opening the engine on it."""
+    statements = " ".join(
+        f"delete from {table} where session_id = '{session}';"
+        for table in ("journal_outbox", "journal_event", "journal_command",
+                      "journal_snapshot", "reference_limit", "journal_book")
+    )
+    db_sql(statements)
+
+
+def wait_db_ready(timeout: float = 60.0) -> bool:
+    """Polls the journal container health after a stop/start trial."""
+    deadline = time.monotonic() + timeout
+    while time.monotonic() < deadline:
+        result = subprocess.run(
+            ["docker", "exec", JOURNAL_CONTAINER, "pg_isready", "-U",
+             os.environ.get("JOURNAL_USER", "resilient"), "-d", "resilient"],
+            capture_output=True, text=True,
+        )
+        if result.returncode == 0:
+            return True
+        time.sleep(0.1)
+    return False
+
+
+def engine_version() -> str:
+    """Reads the release version compiled into the domain module."""
+    try:
+        text = (ROOT / "services/domain/src/main/java/com/resilientcore/domain/Version.java").read_text()
+        match = __import__("re").search(r'VERSION\s*=\s*"([^"]+)"', text)
+        return match.group(1) if match else "unknown"
+    except OSError:
+        return "unknown"

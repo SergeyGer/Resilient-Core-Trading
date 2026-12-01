@@ -118,13 +118,16 @@ written in English without dates, and the licence decision is recorded in the ma
 | Tag | Scope | Gate |
 | --- | --- | --- |
 | `v0.1` | One book, durable journal, exact replay, minimal operator view, reference matcher and fixtures | F01, F02, F04, F10, F11 on core fields; single-fill regression; two-fill fixture matched in memory and from storage |
-| `v0.2` | Two engine processes sharing a fenced journal on one host; client retries after a lost reply | v0.1 checks plus F03, F05 and the database and queue parts of F09; RPO = 0 and the failover RTO trials |
+| `v0.2.0` — released | Two engine processes sharing a fenced journal on one host; client retries after a lost reply | v0.1 checks plus F03, F05 and the database part of F09; RPO = 0 and the failover RTO trials |
 | `v1.0` | Kafka, ClickHouse, post-trade limit monitor, operator console and public release | F01–F11 end to end; all numerical v1 performance gates; both USD fixtures; offline runtime smoke; public quickstart |
 | `v1.1` | Optional ML anomaly detector | ML01 and ML02; v1 regression with the model enabled and disabled |
 | `v2.0` | Local read-only incident assistant | AI01–AI03 and the v1 regression; earlier components keep passing their existing gates |
 
-The current state is v0.1 in progress: the domain, core and verification slices are being built,
-and v0.2 and later are planned. No later tag exists until its gate passes.
+Released tags: `v0.1.0` (core journal, replay and verification) and `v0.2.0` (fenced leadership,
+gRPC gateway receipts and lost-reply recovery). The recovery slice is reproduced with
+`make demo-recovery` and `make chaos-recovery`; both write immutable run directories under
+`runs/`. The v1.0, v1.1 and v2.0 slices remain planned, and no later tag exists until its gate
+passes.
 
 Each release directory under `releases/<tag>/` is immutable. It contains the manifest, the
 checksums, the release notes, the gate report and the indexed evidence, and it is attached to the
