@@ -1,0 +1,441 @@
+{
+  "schema_version": 1,
+  "fixture_id": "one-fill",
+  "fixture_path": "/root/projects/Resilient-Core-Trading/fixtures/one_fill.json",
+  "run_directory": "/root/projects/Resilient-Core-Trading/runs/demo-20261201T165520Z-84037a/one-fill",
+  "verdict": "PASS",
+  "exit_code": 0,
+  "checks": [
+    {
+      "name": "evidence.export_files_present",
+      "status": "PASS",
+      "expected": [
+        "manifest.json",
+        "book_position.json",
+        "receipts.jsonl",
+        "events.jsonl",
+        "commands.jsonl",
+        "state.json",
+        "book_hash.txt",
+        "snapshots.jsonl",
+        "timings.json"
+      ],
+      "observed": "all required files present",
+      "detail": "Every file named by docs/contracts/journal-export-v1.md is present."
+    },
+    {
+      "name": "fixture.oracle_reconciliation",
+      "status": "PASS",
+      "expected": "fixture equals independent oracle",
+      "observed": "fixture equals independent oracle",
+      "detail": "The golden fixture must agree with the independent oracle; a disagreement blocks a trustworthy verdict even if the export matches the fixture."
+    },
+    {
+      "name": "evidence.identity",
+      "status": "PASS",
+      "expected": {
+        "book_id": "EURUSD",
+        "session_id": "fx2",
+        "fixture_id": "one-fill",
+        "export_schema_version": 1
+      },
+      "observed": {
+        "book_id": "EURUSD",
+        "session_id": "fx2",
+        "fixture_id": "one-fill",
+        "export_schema_version": 1
+      },
+      "detail": "Run identity must match the fixture."
+    },
+    {
+      "name": "evidence.counts",
+      "status": "PASS",
+      "expected": {
+        "command_count": 2,
+        "receipt_count": 2,
+        "event_count": 3,
+        "snapshot_count": 1,
+        "last_sequence": 2
+      },
+      "observed": {
+        "command_count": 2,
+        "receipt_count": 2,
+        "event_count": 3,
+        "snapshot_count": 1,
+        "last_sequence": 2
+      },
+      "detail": "Manifest counts describe the files actually exported."
+    },
+    {
+      "name": "receipts.reconciliation",
+      "status": "PASS",
+      "expected": {
+        "intent_count": 2,
+        "outcomes": [
+          "ACCEPTED",
+          "REJECTED",
+          "DUPLICATE",
+          "CONFLICT"
+        ]
+      },
+      "observed": [
+        {
+          "command_seq": 1,
+          "command_id": "sell-s-0001",
+          "operation": "PlaceLimit",
+          "outcome": "ACCEPTED",
+          "resolution": "accepted",
+          "order_id": "fx2/1"
+        },
+        {
+          "command_seq": 2,
+          "command_id": "buy-0001",
+          "operation": "PlaceLimit",
+          "outcome": "ACCEPTED",
+          "resolution": "accepted",
+          "order_id": "fx2/2"
+        }
+      ],
+      "detail": "Every client intent resolves to exactly one durable outcome and its execution IDs match the canonical executions."
+    },
+    {
+      "name": "receipts.request_digest",
+      "status": "PASS",
+      "expected": "sha256 of each canonical request",
+      "observed": "recomputed digests",
+      "detail": "Canonical request digests bind idempotency keys to their payloads."
+    },
+    {
+      "name": "executions.format_and_consistency",
+      "status": "PASS",
+      "expected": "execution identity, counterparties and order references are consistent",
+      "observed": {
+        "canonical_execution_count": 1,
+        "raw_delivery_count": 1,
+        "duplicate_deliveries": 0
+      },
+      "detail": "Each execution ID is session/command_seq/fill_ordinal and both counterparties match the owning orders."
+    },
+    {
+      "name": "executions.match_expected",
+      "status": "PASS",
+      "expected": [
+        {
+          "execution_id": "fx2/2/1",
+          "seller": "S",
+          "buyer": "B",
+          "price_ticks": 11000,
+          "lots": 600
+        }
+      ],
+      "observed": [
+        {
+          "execution_id": "fx2/2/1",
+          "seller": "S",
+          "buyer": "B",
+          "price_ticks": 11000,
+          "lots": 600
+        }
+      ],
+      "detail": "Every fill identity, seller, buyer, price and quantity must match the fixture."
+    },
+    {
+      "name": "book.state",
+      "status": "PASS",
+      "expected": {
+        "book_id": "EURUSD",
+        "session_id": "fx2",
+        "last_sequence": 2,
+        "orders": [
+          {
+            "order_id": "fx2/1",
+            "account": "S",
+            "side": "SELL",
+            "price_ticks": 11000,
+            "quantity_lots": 1000,
+            "executed_lots": 600,
+            "cancelled_lots": 0,
+            "remaining_lots": 400,
+            "status": "PARTIALLY_FILLED",
+            "sequence": 1
+          },
+          {
+            "order_id": "fx2/2",
+            "account": "B",
+            "side": "BUY",
+            "price_ticks": 11000,
+            "quantity_lots": 600,
+            "executed_lots": 600,
+            "cancelled_lots": 0,
+            "remaining_lots": 0,
+            "status": "FILLED",
+            "sequence": 2
+          }
+        ]
+      },
+      "observed": {
+        "book_id": "EURUSD",
+        "session_id": "fx2",
+        "last_sequence": 2,
+        "orders": [
+          {
+            "order_id": "fx2/1",
+            "account": "S",
+            "side": "SELL",
+            "price_ticks": 11000,
+            "quantity_lots": 1000,
+            "executed_lots": 600,
+            "cancelled_lots": 0,
+            "remaining_lots": 400,
+            "status": "PARTIALLY_FILLED",
+            "sequence": 1
+          },
+          {
+            "order_id": "fx2/2",
+            "account": "B",
+            "side": "BUY",
+            "price_ticks": 11000,
+            "quantity_lots": 600,
+            "executed_lots": 600,
+            "cancelled_lots": 0,
+            "remaining_lots": 0,
+            "status": "FILLED",
+            "sequence": 2
+          }
+        ]
+      },
+      "detail": "Final accepted order book must match the fixture, including terminal orders."
+    },
+    {
+      "name": "book.invariant",
+      "status": "PASS",
+      "expected": "original = executed + cancelled + open; status reflects quantities",
+      "observed": "checked",
+      "detail": "Quantity conservation holds for every accepted order."
+    },
+    {
+      "name": "book.executions_reconcile",
+      "status": "PASS",
+      "expected": "book executed lots equal the sum of canonical executions",
+      "observed": {
+        "fx2/1": 600,
+        "fx2/2": 600
+      },
+      "detail": "The persisted book must agree with the fills in the journal export."
+    },
+    {
+      "name": "book.canonical_hash",
+      "status": "PASS",
+      "expected": {
+        "book_hash": "d4877f4e9ba030dbabde8ea842093c3a21978b26230f10b2039c90d1ba80fd21",
+        "canonical_text": "{\"book_id\":\"EURUSD\",\"session_id\":\"fx2\",\"last_sequence\":2,\"orders\":[{\"order_id\":\"fx2/1\",\"account\":\"S\",\"side\":\"SELL\",\"price_ticks\":11000,\"quantity_lots\":1000,\"executed_lots\":600,\"cancelled_lots\":0,\"remaining_lots\":400,\"status\":\"PARTIALLY_FILLED\",\"sequence\":1},{\"order_id\":\"fx2/2\",\"account\":\"B\",\"side\":\"BUY\",\"price_ticks\":11000,\"quantity_lots\":600,\"executed_lots\":600,\"cancelled_lots\":0,\"remaining_lots\":0,\"status\":\"FILLED\",\"sequence\":2}]}"
+      },
+      "observed": {
+        "book_hash": "d4877f4e9ba030dbabde8ea842093c3a21978b26230f10b2039c90d1ba80fd21",
+        "canonical_text": "{\"book_id\":\"EURUSD\",\"session_id\":\"fx2\",\"last_sequence\":2,\"orders\":[{\"order_id\":\"fx2/1\",\"account\":\"S\",\"side\":\"SELL\",\"price_ticks\":11000,\"quantity_lots\":1000,\"executed_lots\":600,\"cancelled_lots\":0,\"remaining_lots\":400,\"status\":\"PARTIALLY_FILLED\",\"sequence\":1},{\"order_id\":\"fx2/2\",\"account\":\"B\",\"side\":\"BUY\",\"price_ticks\":11000,\"quantity_lots\":600,\"executed_lots\":600,\"cancelled_lots\":0,\"remaining_lots\":0,\"status\":\"FILLED\",\"sequence\":2}]}"
+      },
+      "detail": "sha256 of the canonical book document must equal the fixture expectation."
+    },
+    {
+      "name": "book.hash_evidence",
+      "status": "PASS",
+      "expected": "book_hash.txt = manifest.book_hash = book_position.last_book_hash; a snapshot at the final sequence must agree with the final canonical hash",
+      "observed": {
+        "book_hash.txt": "d4877f4e9ba030dbabde8ea842093c3a21978b26230f10b2039c90d1ba80fd21",
+        "manifest.book_hash": "d4877f4e9ba030dbabde8ea842093c3a21978b26230f10b2039c90d1ba80fd21",
+        "book_position.last_book_hash": "d4877f4e9ba030dbabde8ea842093c3a21978b26230f10b2039c90d1ba80fd21",
+        "final_snapshot": {
+          "snapshot_seq": 2,
+          "checksum": "d4877f4e9ba030dbabde8ea842093c3a21978b26230f10b2039c90d1ba80fd21",
+          "canonical_hash": "d4877f4e9ba030dbabde8ea842093c3a21978b26230f10b2039c90d1ba80fd21",
+          "order_count": 2
+        }
+      },
+      "detail": "Every exported hash artefact must agree with the canonical book."
+    },
+    {
+      "name": "turnover.buyer_turnover",
+      "status": "PASS",
+      "expected": 6600000,
+      "observed": 6600000,
+      "detail": "Buyer turnover is the sum of price_ticks * quantity_lots over unique buy-side executions."
+    },
+    {
+      "name": "turnover.utilization",
+      "status": "PASS",
+      "expected": 8250,
+      "observed": 8250,
+      "detail": "Utilization bps = floor(turnover * 10000 / limit)."
+    },
+    {
+      "name": "alerts.expected_and_counts",
+      "status": "PASS",
+      "expected": {
+        "alerts": [
+          {
+            "buyer_id": "B",
+            "session_id": "fx2",
+            "threshold_percent": 80,
+            "turnover_usd_cents": 6600000,
+            "limit_usd_cents": 8000000,
+            "limit_version": 1,
+            "trigger_execution_id": "fx2/2/1",
+            "command_sequence": 2
+          }
+        ],
+        "counts": {
+          "80": 1,
+          "100": 0
+        }
+      },
+      "observed": {
+        "alerts": [
+          {
+            "buyer_id": "B",
+            "session_id": "fx2",
+            "threshold_percent": 80,
+            "turnover_usd_cents": 6600000,
+            "limit_usd_cents": 8000000,
+            "limit_version": 1,
+            "trigger_execution_id": "fx2/2/1",
+            "command_sequence": 2
+          }
+        ],
+        "counts": {
+          "80": 1,
+          "100": 0
+        }
+      },
+      "detail": "Threshold 80 and 100 alerts are emitted once per buyer/session in ascending order with the triggering execution identity."
+    },
+    {
+      "name": "resting.remainders",
+      "status": "PASS",
+      "expected": {
+        "S": 400
+      },
+      "observed": {
+        "S": 400
+      },
+      "detail": "Resting remainders per account must match the fixture."
+    },
+    {
+      "name": "receipts.buy_order_identity",
+      "status": "PASS",
+      "expected": "fx2/2",
+      "observed": "fx2/2",
+      "detail": "The buy command must resolve to the fixture order identity."
+    }
+  ],
+  "differences": [],
+  "canonical_executions": [
+    {
+      "execution_id": "fx2/2/1",
+      "order_id": "fx2/2",
+      "maker_order_id": "fx2/1",
+      "buyer": "B",
+      "seller": "S",
+      "price_ticks": 11000,
+      "lots": 600,
+      "fill_ordinal": 1,
+      "command_sequence": 2,
+      "event_id": "fx2/2/2"
+    }
+  ],
+  "turnover": {
+    "buyer_id": "B",
+    "limit_usd_cents": 8000000,
+    "limit_version": 1,
+    "observed_usd_cents": 6600000,
+    "expected_usd_cents": 6600000,
+    "delta_usd_cents": 0,
+    "utilization_bps_observed": 8250,
+    "utilization_bps_expected": 8250
+  },
+  "alerts": {
+    "observed": [
+      {
+        "buyer_id": "B",
+        "session_id": "fx2",
+        "threshold_percent": 80,
+        "turnover_usd_cents": 6600000,
+        "limit_usd_cents": 8000000,
+        "limit_version": 1,
+        "trigger_execution_id": "fx2/2/1",
+        "command_sequence": 2
+      }
+    ],
+    "expected": [
+      {
+        "buyer_id": "B",
+        "session_id": "fx2",
+        "threshold_percent": 80,
+        "turnover_usd_cents": 6600000,
+        "limit_usd_cents": 8000000,
+        "limit_version": 1,
+        "trigger_execution_id": "fx2/2/1",
+        "command_sequence": 2
+      }
+    ],
+    "observed_counts": {
+      "80": 1,
+      "100": 0
+    },
+    "expected_counts": {
+      "80": 1,
+      "100": 0
+    }
+  },
+  "source_positions": {
+    "observed": {
+      "last_sequence": 2,
+      "command_count": 2,
+      "receipt_count": 2,
+      "event_count": 3,
+      "snapshot_count": 1,
+      "canonical_execution_count": 1,
+      "raw_delivery_count": 1,
+      "last_event_id": "fx2/2/2",
+      "last_execution_id": "fx2/2/1"
+    },
+    "expected": {
+      "last_sequence": 2,
+      "command_count": 2,
+      "receipt_count": 2,
+      "event_count": 3,
+      "snapshot_count": 2,
+      "canonical_execution_count": 1,
+      "raw_delivery_count": 1,
+      "last_event_id": "fx2/2/2",
+      "last_execution_id": "fx2/2/1"
+    },
+    "compared": [
+      "manifest.last_sequence",
+      "commands.jsonl",
+      "receipts.jsonl",
+      "events.jsonl",
+      "snapshots.jsonl",
+      "state.json",
+      "book_hash.txt"
+    ]
+  },
+  "client_intents": [
+    {
+      "command_seq": 1,
+      "command_id": "sell-s-0001",
+      "operation": "PlaceLimit",
+      "outcome": "ACCEPTED",
+      "resolution": "accepted",
+      "order_id": "fx2/1"
+    },
+    {
+      "command_seq": 2,
+      "command_id": "buy-0001",
+      "operation": "PlaceLimit",
+      "outcome": "ACCEPTED",
+      "resolution": "accepted",
+      "order_id": "fx2/2"
+    }
+  ],
+  "first_mismatching_identifier": null
+}

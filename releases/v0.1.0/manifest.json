@@ -1,0 +1,278 @@
+{
+  "release": "v0.1.0",
+  "engine_version": "0.1.0",
+  "implementation_commit": "c50666cd94960d741c5d53386ff2baf4f8d92ad1",
+  "git_sha_note": "commit that produced the acceptance evidence",
+  "tool_versions": {
+    "java": "openjdk version \"21.0.13.1\" 2026-11-17",
+    "maven": "\u001b[1mApache Maven 3.8.7\u001b[m",
+    "python": "Python 3.12.3",
+    "postgres_image": "postgres@sha256:f2f98726820d0342055351c6e9d36e705f5bfffb3dd53ff556325114b08afb6d"
+  },
+  "licence": {
+    "name": "Apache-2.0",
+    "status": "provisional until owner confirmation"
+  },
+  "acceptance": {
+    "demo_run_id": "demo-20261201T165520Z-84037a",
+    "demo_verdict": "PASS",
+    "fixtures": [
+      {
+        "fixture_id": "two-fill",
+        "fixture_file": "two_fill.json",
+        "status": "PASS",
+        "verifier": "PASS",
+        "receipts": 3,
+        "book_hash": "6a073a87de5ac4c042e0858b45109fc73a02b1d393c23d243805b45a47dc1326",
+        "verification": [
+          {
+            "id": "receipt_count",
+            "status": "PASS",
+            "detail": "3 receipts for 3 commands"
+          },
+          {
+            "id": "snapshot_created",
+            "status": "PASS",
+            "detail": "snapshot at sequence 3"
+          },
+          {
+            "id": "replay_ready",
+            "status": "PASS",
+            "detail": "replay status OK"
+          },
+          {
+            "id": "replay_proves_snapshot",
+            "status": "PASS",
+            "detail": "replay used snapshot sequence 3"
+          },
+          {
+            "id": "book_hash_matches_golden",
+            "status": "PASS",
+            "detail": "exported 6a073a87de5ac4c0... expected 6a073a87de5ac4c0..."
+          },
+          {
+            "id": "state_matches_golden",
+            "status": "PASS",
+            "detail": "canonical orders equal the golden fixture"
+          },
+          {
+            "id": "fill_identities_in_receipts",
+            "status": "PASS",
+            "detail": "receipt execution ids ['fx1/3/1', 'fx1/3/2']"
+          },
+          {
+            "id": "independent_verifier",
+            "status": "PASS",
+            "detail": "verdict PASS from independent oracle and verifier"
+          }
+        ]
+      },
+      {
+        "fixture_id": "one-fill",
+        "fixture_file": "one_fill.json",
+        "status": "PASS",
+        "verifier": "PASS",
+        "receipts": 2,
+        "book_hash": "d4877f4e9ba030dbabde8ea842093c3a21978b26230f10b2039c90d1ba80fd21",
+        "verification": [
+          {
+            "id": "receipt_count",
+            "status": "PASS",
+            "detail": "2 receipts for 2 commands"
+          },
+          {
+            "id": "snapshot_created",
+            "status": "PASS",
+            "detail": "snapshot at sequence 2"
+          },
+          {
+            "id": "replay_ready",
+            "status": "PASS",
+            "detail": "replay status OK"
+          },
+          {
+            "id": "replay_proves_snapshot",
+            "status": "PASS",
+            "detail": "replay used snapshot sequence 2"
+          },
+          {
+            "id": "book_hash_matches_golden",
+            "status": "PASS",
+            "detail": "exported d4877f4e9ba030db... expected d4877f4e9ba030db..."
+          },
+          {
+            "id": "state_matches_golden",
+            "status": "PASS",
+            "detail": "canonical orders equal the golden fixture"
+          },
+          {
+            "id": "fill_identities_in_receipts",
+            "status": "PASS",
+            "detail": "receipt execution ids ['fx2/2/1']"
+          },
+          {
+            "id": "independent_verifier",
+            "status": "PASS",
+            "detail": "verdict PASS from independent oracle and verifier"
+          }
+        ]
+      }
+    ],
+    "failure_matrix": {
+      "run_id": "chaos-20261201T165530Z-7b4e15",
+      "verdict": "PASS",
+      "matrix": [
+        "F01",
+        "F02",
+        "F04",
+        "F10",
+        "F11"
+      ],
+      "checks": [
+        {
+          "id": "F01.oracle_book_hash",
+          "status": "PASS",
+          "detail": "exported 61e7f77a113768fe... oracle 61e7f77a113768fe..."
+        },
+        {
+          "id": "F01.oracle_orders",
+          "status": "PASS",
+          "detail": "canonical orders equal the independent oracle"
+        },
+        {
+          "id": "F01.oracle_fill_identities",
+          "status": "PASS",
+          "detail": "2 fills compared by execution id, maker and quantity"
+        },
+        {
+          "id": "F01.replay_without_snapshot",
+          "status": "PASS",
+          "detail": "replay status OK from journal only"
+        },
+        {
+          "id": "F01.replay_with_snapshot",
+          "status": "PASS",
+          "detail": "replay used snapshot 5"
+        },
+        {
+          "id": "F01.snapshot_suffix_hash_equal",
+          "status": "PASS",
+          "detail": "snapshot-plus-suffix replay reproduces the same canonical book hash"
+        },
+        {
+          "id": "F02.barrier_witnessed",
+          "status": "PASS",
+          "detail": "process halted at the before_commit boundary and wrote a witness marker"
+        },
+        {
+          "id": "F02.no_partial_commit",
+          "status": "PASS",
+          "detail": "durable sequence after the stop is 2 (expected 2)"
+        },
+        {
+          "id": "F02.no_receipt_for_stopped_command",
+          "status": "PASS",
+          "detail": "the interrupted command has no durable receipt"
+        },
+        {
+          "id": "F02.converged_receipts",
+          "status": "PASS",
+          "detail": "retry returned one committed buy receipt with executions ['fx1/3/1', 'fx1/3/2']"
+        },
+        {
+          "id": "F02.retried_prefix_is_idempotent",
+          "status": "PASS",
+          "detail": "outcomes [('sell-s1-0001', 'DUPLICATE'), ('sell-s2-0001', 'DUPLICATE'), ('buy-0001', 'ACCEPTED')]"
+        },
+        {
+          "id": "F02.economics_match_oracle",
+          "status": "PASS",
+          "detail": "final book hash and two unique fills match the independent oracle"
+        },
+        {
+          "id": "F02.independent_verifier",
+          "status": "PASS",
+          "detail": "verifier verdict PASS for the retried run"
+        },
+        {
+          "id": "F04.concurrent_identical_converge",
+          "status": "PASS",
+          "detail": "concurrent identical calls returned ['ACCEPTED', 'DUPLICATE']"
+        },
+        {
+          "id": "F04.single_logical_command",
+          "status": "PASS",
+          "detail": "journal holds 1 command(s) for two identical calls"
+        },
+        {
+          "id": "F04.changed_payload_conflicts",
+          "status": "PASS",
+          "detail": "changed payload returned CONFLICT/IDEMPOTENCY_CONFLICT"
+        },
+        {
+          "id": "F04.conflict_changes_no_state",
+          "status": "PASS",
+          "detail": "idempotency conflict left the committed book and sequence unchanged"
+        },
+        {
+          "id": "F10.snapshot_fallback",
+          "status": "PASS",
+          "detail": "damaged snapshot 3 fell back to snapshot 2 and reproduced 3cf7fdb63b57df73..."
+        },
+        {
+          "id": "F10.snapshot_pair_created",
+          "status": "PASS",
+          "detail": "versioned snapshots exist at sequences 2 and 3"
+        },
+        {
+          "id": "F10.gap_blocks_readiness",
+          "status": "PASS",
+          "detail": "gap reported REPLAY_BLOCKED at sequence 3"
+        },
+        {
+          "id": "F11.clean_control",
+          "status": "PASS",
+          "detail": "clean run verdict PASS (exit 0)"
+        },
+        {
+          "id": "F11.missing_fill_detected",
+          "status": "PASS",
+          "detail": "exit 1, observed turnover 3300000 cents (expected mismatch 3300000)"
+        },
+        {
+          "id": "F11.double_count_detected",
+          "status": "PASS",
+          "detail": "exit 1, observed turnover 9900000 cents (expected mismatch 9900000)"
+        },
+        {
+          "id": "F11.swap_sellers_detected",
+          "status": "PASS",
+          "detail": "exit 1, identity checks failed 2 while turnover remained 6600000"
+        }
+      ]
+    }
+  },
+  "fixtures": {
+    "two_fill.json": {
+      "sha256": "0607515121bb7944c73024c9f0566b9314d1c7419ff77adc7a352034c3e58069",
+      "book_hash": "6a073a87de5ac4c042e0858b45109fc73a02b1d393c23d243805b45a47dc1326"
+    },
+    "one_fill.json": {
+      "sha256": "f7329e1dd9de06eedb3796a2c79096a1544d8e7ea15a6dba5476c009d8819bd5",
+      "book_hash": "d4877f4e9ba030dbabde8ea842093c3a21978b26230f10b2039c90d1ba80fd21"
+    }
+  },
+  "committed_evidence": {
+    "chaos-result.json": "11c255090760d9f3ab2d84b90b6c47788d31a6b879c7acb036abc35beeec07a3",
+    "demo-manifest.json": "7f2716dfc51e8b72e39513505f78728d5bd907ffb8a2f48b447d968ed620fef0",
+    "one-fill-verdict.json": "96d42cb5aad36445e69fcd9241642d9758f46917014abcc64ab8f438b0257874",
+    "two-fill-verdict.json": "a4a8e0a549cb89a66fe308d67bceca85374ea67624b72187d35c2913ca7ad45c"
+  },
+  "reproduction": [
+    "make up-core",
+    "make demo",
+    "make verify",
+    "make chaos-test"
+  ],
+  "artifacts": "artifacts/resilient-core-trading-v0.1.0-evidence.zip"
+}

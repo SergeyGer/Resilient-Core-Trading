@@ -1,0 +1,246 @@
+{
+  "schema_version": 1,
+  "run_id": "demo-20261201T165520Z-84037a",
+  "verdict": "PASS",
+  "git_sha": "c50666cd94960d741c5d53386ff2baf4f8d92ad1",
+  "engine_version": "0.1.0",
+  "fixtures": [
+    {
+      "fixture_id": "two-fill",
+      "fixture_file": "two_fill.json",
+      "session_id": "fx1",
+      "status": "PASS",
+      "checks": [
+        {
+          "id": "receipt_count",
+          "status": "PASS",
+          "detail": "3 receipts for 3 commands"
+        },
+        {
+          "id": "snapshot_created",
+          "status": "PASS",
+          "detail": "snapshot at sequence 3"
+        },
+        {
+          "id": "replay_ready",
+          "status": "PASS",
+          "detail": "replay status OK"
+        },
+        {
+          "id": "replay_proves_snapshot",
+          "status": "PASS",
+          "detail": "replay used snapshot sequence 3"
+        },
+        {
+          "id": "book_hash_matches_golden",
+          "status": "PASS",
+          "detail": "exported 6a073a87de5ac4c0... expected 6a073a87de5ac4c0..."
+        },
+        {
+          "id": "state_matches_golden",
+          "status": "PASS",
+          "detail": "canonical orders equal the golden fixture"
+        },
+        {
+          "id": "fill_identities_in_receipts",
+          "status": "PASS",
+          "detail": "receipt execution ids ['fx1/3/1', 'fx1/3/2']"
+        },
+        {
+          "id": "independent_verifier",
+          "status": "PASS",
+          "detail": "verdict PASS from independent oracle and verifier"
+        }
+      ],
+      "export_dir": "runs/demo-20261201T165520Z-84037a/two-fill",
+      "verdict": "PASS",
+      "book_hash": "6a073a87de5ac4c042e0858b45109fc73a02b1d393c23d243805b45a47dc1326",
+      "last_sequence": 3,
+      "receipts": [
+        {
+          "schema_version": 1,
+          "command_seq": 1,
+          "operation": "PlaceLimit",
+          "client_id": "S1",
+          "command_id": "sell-s1-0001",
+          "book_id": "EURUSD",
+          "session_id": "fx1",
+          "outcome": "ACCEPTED",
+          "order_id": "fx1/1",
+          "executed_lots": 0,
+          "remaining_lots": 300,
+          "cancelled_lots": 0,
+          "execution_ids": [],
+          "reason": null,
+          "request_digest": "b87269fd8840eb18b2fd86858ff2b0d72dd1462c2a47ce650030ed09ec4def64"
+        },
+        {
+          "schema_version": 1,
+          "command_seq": 2,
+          "operation": "PlaceLimit",
+          "client_id": "S2",
+          "command_id": "sell-s2-0001",
+          "book_id": "EURUSD",
+          "session_id": "fx1",
+          "outcome": "ACCEPTED",
+          "order_id": "fx1/2",
+          "executed_lots": 0,
+          "remaining_lots": 700,
+          "cancelled_lots": 0,
+          "execution_ids": [],
+          "reason": null,
+          "request_digest": "648d24aea9112d606f033da233ac12b878053b1263a6161a67b3e2d0e3b6d531"
+        },
+        {
+          "schema_version": 1,
+          "command_seq": 3,
+          "operation": "PlaceLimit",
+          "client_id": "B",
+          "command_id": "buy-0001",
+          "book_id": "EURUSD",
+          "session_id": "fx1",
+          "outcome": "ACCEPTED",
+          "order_id": "fx1/3",
+          "executed_lots": 600,
+          "remaining_lots": 0,
+          "cancelled_lots": 0,
+          "execution_ids": [
+            "fx1/3/1",
+            "fx1/3/2"
+          ],
+          "reason": null,
+          "request_digest": "e7b228a56ae7bb58a58bd891fe2779f152e54431a2de1c75f898b064d802cb44"
+        }
+      ],
+      "snapshot": {
+        "snapshot_seq": 3,
+        "checksum": "6a073a87de5ac4c042e0858b45109fc73a02b1d393c23d243805b45a47dc1326",
+        "canonical_hash": "6a073a87de5ac4c042e0858b45109fc73a02b1d393c23d243805b45a47dc1326",
+        "order_count": 3,
+        "epoch": 1
+      },
+      "replay": {
+        "status": "OK",
+        "last_sequence": 3,
+        "book_hash": "6a073a87de5ac4c042e0858b45109fc73a02b1d393c23d243805b45a47dc1326",
+        "runtime_hash": "6a073a87de5ac4c042e0858b45109fc73a02b1d393c23d243805b45a47dc1326",
+        "snapshot_seq": 3,
+        "snapshot_fallbacks": 0,
+        "snapshot_count": 1,
+        "elapsed_ms": 45,
+        "first_failing_sequence": null,
+        "detail": "replay reproduced committed state"
+      }
+    },
+    {
+      "fixture_id": "one-fill",
+      "fixture_file": "one_fill.json",
+      "session_id": "fx2",
+      "status": "PASS",
+      "checks": [
+        {
+          "id": "receipt_count",
+          "status": "PASS",
+          "detail": "2 receipts for 2 commands"
+        },
+        {
+          "id": "snapshot_created",
+          "status": "PASS",
+          "detail": "snapshot at sequence 2"
+        },
+        {
+          "id": "replay_ready",
+          "status": "PASS",
+          "detail": "replay status OK"
+        },
+        {
+          "id": "replay_proves_snapshot",
+          "status": "PASS",
+          "detail": "replay used snapshot sequence 2"
+        },
+        {
+          "id": "book_hash_matches_golden",
+          "status": "PASS",
+          "detail": "exported d4877f4e9ba030db... expected d4877f4e9ba030db..."
+        },
+        {
+          "id": "state_matches_golden",
+          "status": "PASS",
+          "detail": "canonical orders equal the golden fixture"
+        },
+        {
+          "id": "fill_identities_in_receipts",
+          "status": "PASS",
+          "detail": "receipt execution ids ['fx2/2/1']"
+        },
+        {
+          "id": "independent_verifier",
+          "status": "PASS",
+          "detail": "verdict PASS from independent oracle and verifier"
+        }
+      ],
+      "export_dir": "runs/demo-20261201T165520Z-84037a/one-fill",
+      "verdict": "PASS",
+      "book_hash": "d4877f4e9ba030dbabde8ea842093c3a21978b26230f10b2039c90d1ba80fd21",
+      "last_sequence": 2,
+      "receipts": [
+        {
+          "schema_version": 1,
+          "command_seq": 1,
+          "operation": "PlaceLimit",
+          "client_id": "S",
+          "command_id": "sell-s-0001",
+          "book_id": "EURUSD",
+          "session_id": "fx2",
+          "outcome": "ACCEPTED",
+          "order_id": "fx2/1",
+          "executed_lots": 0,
+          "remaining_lots": 1000,
+          "cancelled_lots": 0,
+          "execution_ids": [],
+          "reason": null,
+          "request_digest": "6a3075c6d26a7d157b3a6331eb634dd7d200bc4e7f1be42392de5dbcea1317a8"
+        },
+        {
+          "schema_version": 1,
+          "command_seq": 2,
+          "operation": "PlaceLimit",
+          "client_id": "B",
+          "command_id": "buy-0001",
+          "book_id": "EURUSD",
+          "session_id": "fx2",
+          "outcome": "ACCEPTED",
+          "order_id": "fx2/2",
+          "executed_lots": 600,
+          "remaining_lots": 0,
+          "cancelled_lots": 0,
+          "execution_ids": [
+            "fx2/2/1"
+          ],
+          "reason": null,
+          "request_digest": "92dab2e593e6f49cef9d923eb0005fc2a2727a1e2469bd6fb46d5aacb02321d5"
+        }
+      ],
+      "snapshot": {
+        "snapshot_seq": 2,
+        "checksum": "d4877f4e9ba030dbabde8ea842093c3a21978b26230f10b2039c90d1ba80fd21",
+        "canonical_hash": "d4877f4e9ba030dbabde8ea842093c3a21978b26230f10b2039c90d1ba80fd21",
+        "order_count": 2,
+        "epoch": 1
+      },
+      "replay": {
+        "status": "OK",
+        "last_sequence": 2,
+        "book_hash": "d4877f4e9ba030dbabde8ea842093c3a21978b26230f10b2039c90d1ba80fd21",
+        "runtime_hash": "d4877f4e9ba030dbabde8ea842093c3a21978b26230f10b2039c90d1ba80fd21",
+        "snapshot_seq": 2,
+        "snapshot_fallbacks": 0,
+        "snapshot_count": 1,
+        "elapsed_ms": 64,
+        "first_failing_sequence": null,
+        "detail": "replay reproduced committed state"
+      }
+    }
+  ],
+  "reproduction": "make demo && make verify"
+}

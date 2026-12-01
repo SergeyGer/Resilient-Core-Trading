@@ -1,0 +1,137 @@
+{
+  "schema_version": 1,
+  "run_id": "chaos-20261201T165530Z-7b4e15",
+  "verdict": "PASS",
+  "git_sha": "c50666cd94960d741c5d53386ff2baf4f8d92ad1",
+  "engine_version": "0.1.0",
+  "matrix": [
+    "F01",
+    "F02",
+    "F04",
+    "F10",
+    "F11"
+  ],
+  "checks": [
+    {
+      "id": "F01.oracle_book_hash",
+      "status": "PASS",
+      "detail": "exported 61e7f77a113768fe... oracle 61e7f77a113768fe..."
+    },
+    {
+      "id": "F01.oracle_orders",
+      "status": "PASS",
+      "detail": "canonical orders equal the independent oracle"
+    },
+    {
+      "id": "F01.oracle_fill_identities",
+      "status": "PASS",
+      "detail": "2 fills compared by execution id, maker and quantity"
+    },
+    {
+      "id": "F01.replay_without_snapshot",
+      "status": "PASS",
+      "detail": "replay status OK from journal only"
+    },
+    {
+      "id": "F01.replay_with_snapshot",
+      "status": "PASS",
+      "detail": "replay used snapshot 5"
+    },
+    {
+      "id": "F01.snapshot_suffix_hash_equal",
+      "status": "PASS",
+      "detail": "snapshot-plus-suffix replay reproduces the same canonical book hash"
+    },
+    {
+      "id": "F02.barrier_witnessed",
+      "status": "PASS",
+      "detail": "process halted at the before_commit boundary and wrote a witness marker"
+    },
+    {
+      "id": "F02.no_partial_commit",
+      "status": "PASS",
+      "detail": "durable sequence after the stop is 2 (expected 2)"
+    },
+    {
+      "id": "F02.no_receipt_for_stopped_command",
+      "status": "PASS",
+      "detail": "the interrupted command has no durable receipt"
+    },
+    {
+      "id": "F02.converged_receipts",
+      "status": "PASS",
+      "detail": "retry returned one committed buy receipt with executions ['fx1/3/1', 'fx1/3/2']"
+    },
+    {
+      "id": "F02.retried_prefix_is_idempotent",
+      "status": "PASS",
+      "detail": "outcomes [('sell-s1-0001', 'DUPLICATE'), ('sell-s2-0001', 'DUPLICATE'), ('buy-0001', 'ACCEPTED')]"
+    },
+    {
+      "id": "F02.economics_match_oracle",
+      "status": "PASS",
+      "detail": "final book hash and two unique fills match the independent oracle"
+    },
+    {
+      "id": "F02.independent_verifier",
+      "status": "PASS",
+      "detail": "verifier verdict PASS for the retried run"
+    },
+    {
+      "id": "F04.concurrent_identical_converge",
+      "status": "PASS",
+      "detail": "concurrent identical calls returned ['ACCEPTED', 'DUPLICATE']"
+    },
+    {
+      "id": "F04.single_logical_command",
+      "status": "PASS",
+      "detail": "journal holds 1 command(s) for two identical calls"
+    },
+    {
+      "id": "F04.changed_payload_conflicts",
+      "status": "PASS",
+      "detail": "changed payload returned CONFLICT/IDEMPOTENCY_CONFLICT"
+    },
+    {
+      "id": "F04.conflict_changes_no_state",
+      "status": "PASS",
+      "detail": "idempotency conflict left the committed book and sequence unchanged"
+    },
+    {
+      "id": "F10.snapshot_fallback",
+      "status": "PASS",
+      "detail": "damaged snapshot 3 fell back to snapshot 2 and reproduced 3cf7fdb63b57df73..."
+    },
+    {
+      "id": "F10.snapshot_pair_created",
+      "status": "PASS",
+      "detail": "versioned snapshots exist at sequences 2 and 3"
+    },
+    {
+      "id": "F10.gap_blocks_readiness",
+      "status": "PASS",
+      "detail": "gap reported REPLAY_BLOCKED at sequence 3"
+    },
+    {
+      "id": "F11.clean_control",
+      "status": "PASS",
+      "detail": "clean run verdict PASS (exit 0)"
+    },
+    {
+      "id": "F11.missing_fill_detected",
+      "status": "PASS",
+      "detail": "exit 1, observed turnover 3300000 cents (expected mismatch 3300000)"
+    },
+    {
+      "id": "F11.double_count_detected",
+      "status": "PASS",
+      "detail": "exit 1, observed turnover 9900000 cents (expected mismatch 9900000)"
+    },
+    {
+      "id": "F11.swap_sellers_detected",
+      "status": "PASS",
+      "detail": "exit 1, identity checks failed 2 while turnover remained 6600000"
+    }
+  ],
+  "reproduction": "make chaos-test"
+}
