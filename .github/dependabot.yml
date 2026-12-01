@@ -17,8 +17,5 @@ updates:
     schedule:
       interval: weekly
     open-pull-requests-limit: 5
-  - package-ecosystem: docker
-    directory: "/deploy/compose"
-    schedule:
-      interval: weekly
-    open-pull-requests-limit: 5
+  # Docker Compose images are pinned by digest in the release manifest. The Docker ecosystem is
+  # added when service Dockerfiles exist (v1.0), because Dependabot does not parse Compose files.

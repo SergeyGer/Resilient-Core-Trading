@@ -19,7 +19,7 @@ limit utilization, exactly **one** 80 % warning and **zero** 100 % alerts.
 
 | Release | Scope | Status |
 | --- | --- | --- |
-| v0.1 Core | One book, durable journal, exact replay, minimal operator view, reference matcher and fixtures | Released |
+| v0.1 Core | One book, durable journal, exact replay, minimal operator view, reference matcher and fixtures | [Released](https://github.com/SergeyGer/Resilient-Core-Trading/releases/tag/v0.1.0) |
 | v0.2 Recovery | Client/gateway receipts, warm standby, fenced leadership, lost-reply recovery | Planned |
 | v1.0 Post trade | Kafka, Avro, ClickHouse, limit monitor, operator console, public release | Planned |
 | v1.1 Sentinel | Optional ML anomaly detection with held-out evaluation | Planned |
@@ -54,6 +54,15 @@ reviewable Markdown transcription is generated from it.
 See the [Wiki](https://github.com/SergeyGer/Resilient-Core-Trading/wiki) for the guides that
 accompany each release. The working slices are documented as GitHub issues and shipped as
 tagged releases; every release attaches its acceptance evidence to the tag.
+
+## Releases
+
+| Tag | Scope | Evidence |
+| --- | --- | --- |
+| [v0.1.0](https://github.com/SergeyGer/Resilient-Core-Trading/releases/tag/v0.1.0) | Core journal, replay, verification and operator view | Release manifest, checksums and evidence archive attached to the tag |
+
+Every release tags a commit whose quality gates pass and attaches its acceptance evidence,
+including the machine-readable failure-matrix result and independent verifier verdicts.
 
 ## Layout
 
