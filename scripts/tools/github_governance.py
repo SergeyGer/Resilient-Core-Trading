@@ -50,8 +50,10 @@ TOPICS = [
 ]
 
 BRANCH_PROTECTION = {
-    # Required status checks are added once the CI workflow exists (see the CI issue).
-    "required_status_checks": None,
+    "required_status_checks": {
+        "strict": True,
+        "contexts": ["build-and-test"],
+    },
     "enforce_admins": False,
     "required_pull_request_reviews": {
         "dismiss_stale_reviews": True,
@@ -160,6 +162,16 @@ def main() -> int:
         {"default_workflow_permissions": "read", "can_approve_pull_request_reviews": False},
     )
     report("default workflow permissions (read-only)", status, detail)
+
+    status, detail = client.call(
+        "PUT",
+        f"/repos/{args.repo}/actions/permissions",
+        {"enabled": True, "allowed_actions": "all", "sha_pinning_required": True},
+    )
+    report("actions must be pinned to commit SHAs", status, detail)
+
+    status, detail = client.call("PUT", f"/repos/{args.repo}/branches/main/protection", BRANCH_PROTECTION)
+    report("main branch protection", status, detail)
 
     status, detail = client.call("PUT", f"/repos/{args.repo}/private-vulnerability-reporting")
     report("private vulnerability reporting", status, detail)

@@ -30,7 +30,9 @@ declare -a SOURCES=(
 WORK="$(mktemp -d)"
 trap 'rm -rf "${WORK}"' EXIT
 
-git -c credential.helper='!f() { echo username=x-access-token; echo "password=$(cat '"${TOKEN_FILE}"')"; }; f' \
+CREDENTIAL_HELPER='!f() { echo username=x-access-token; echo "password=$(cat '"${TOKEN_FILE}"')"; }; f'
+
+git -c credential.helper="${CREDENTIAL_HELPER}" \
   clone --quiet "https://github.com/SergeyGer/Resilient-Core-Trading.wiki.git" "${WORK}/wiki"
 
 for mapping in "${SOURCES[@]}"; do
@@ -80,5 +82,5 @@ if git -C "${WORK}/wiki" diff --cached --quiet; then
 fi
 git -C "${WORK}/wiki" -c user.name="SergeyGer" -c user.email="SergeyGer@users.noreply.github.com" \
   commit --quiet -m "docs: sync wiki pages from docs/wiki"
-git -C "${WORK}/wiki" push --quiet origin master
+git -C "${WORK}/wiki" -c credential.helper="${CREDENTIAL_HELPER}" push --quiet origin master
 echo "wiki published: https://github.com/SergeyGer/Resilient-Core-Trading/wiki"

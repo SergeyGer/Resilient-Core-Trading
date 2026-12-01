@@ -93,6 +93,7 @@
         "command_sequence": 2
       }
     ],
-    "book_hash": "d4877f4e9ba030dbabde8ea842093c3a21978b26230f10b2039c90d1ba80fd21"
+    "book_hash": "d4877f4e9ba030dbabde8ea842093c3a21978b26230f10b2039c90d1ba80fd21",
+    "last_sequence": 2
   }
 }

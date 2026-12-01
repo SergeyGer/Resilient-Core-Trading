@@ -124,6 +124,7 @@
         "command_sequence": 3
       }
     ],
-    "book_hash": "6a073a87de5ac4c042e0858b45109fc73a02b1d393c23d243805b45a47dc1326"
+    "book_hash": "6a073a87de5ac4c042e0858b45109fc73a02b1d393c23d243805b45a47dc1326",
+    "last_sequence": 3
   }
 }

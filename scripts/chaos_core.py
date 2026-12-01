@@ -398,6 +398,10 @@ def main() -> int:
         "reproduction": "make chaos-test",
     }
     common.write_json(run_dir / "result.json", report)
+    latest = common.RUNS / "chaos-latest"
+    if latest.is_symlink() or latest.exists():
+        latest.unlink()
+    os.symlink(run_dir.name, latest)
     print(f"evidence: {run_dir / 'result.json'}")
     print(f"verdict: {verdict}")
     return 0 if verdict == "PASS" else 1

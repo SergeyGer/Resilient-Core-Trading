@@ -1,0 +1,172 @@
+#!/usr/bin/env python3
+"""Assemble the release manifest, committed evidence example and evidence archive.
+
+Reads the newest demo and failure-matrix runs, records their identities, copies a compact
+example into evidence/examples/<tag>/, writes releases/<tag>/manifest.json and SHA256SUMS and
+builds an evidence archive under artifacts/ for attachment to the GitHub release.
+"""
+from __future__ import annotations
+
+import argparse
+import hashlib
+import json
+import os
+import subprocess
+import sys
+import zipfile
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import common  # noqa: E402
+
+
+def sha256_file(path: Path) -> str:
+    digest = hashlib.sha256()
+    with path.open("rb") as handle:
+        for block in iter(lambda: handle.read(1 << 20), b""):
+            digest.update(block)
+    return digest.hexdigest()
+
+
+def tool_versions() -> dict:
+    def first_line(command: list[str]) -> str:
+        try:
+            result = subprocess.run(command, capture_output=True, text=True, check=False)
+            return (result.stdout or result.stderr).splitlines()[0].strip()
+        except Exception:
+            return "unknown"
+
+    postgres = "unknown"
+    try:
+        result = subprocess.run(
+            ["docker", "inspect", "postgres:16-alpine", "--format", "{{index .RepoDigests 0}}"],
+            capture_output=True, text=True, check=False)
+        if result.returncode == 0 and result.stdout.strip():
+            postgres = result.stdout.strip()
+    except Exception:
+        pass
+    return {
+        "java": first_line(["java", "-version"]),
+        "maven": first_line(["mvn", "-version"]),
+        "python": first_line(["python3", "--version"]),
+        "postgres_image": postgres,
+    }
+
+
+def latest_run(prefix: str) -> Path:
+    candidates = sorted(common.RUNS.glob(prefix + "-*"))
+    candidates = [path for path in candidates if path.is_dir() and not path.is_symlink()]
+    if not candidates:
+        raise SystemExit(f"no {prefix} run found under runs/")
+    return candidates[-1]
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--tag", required=True, help="release tag, for example v0.1.0")
+    parser.add_argument("--demo-run", default=None)
+    parser.add_argument("--chaos-run", default=None)
+    args = parser.parse_args()
+
+    demo_dir = Path(args.demo_run) if args.demo_run else latest_run("demo")
+    chaos_dir = Path(args.chaos_run) if args.chaos_run else latest_run("chaos")
+    demo = json.loads((demo_dir / "demo-manifest.json").read_text())
+    chaos = json.loads((chaos_dir / "result.json").read_text())
+
+    example_dir = common.ROOT / "evidence" / "examples" / args.tag
+    example_dir.mkdir(parents=True, exist_ok=True)
+    for fixture in demo["fixtures"]:
+        verdict_path = demo_dir / fixture["fixture_id"] / "verification" / "verdict.json"
+        if verdict_path.exists():
+            target = example_dir / f"{fixture['fixture_id']}-verdict.json"
+            target.write_text(verdict_path.read_text())
+    (example_dir / "demo-manifest.json").write_text(json.dumps(demo, indent=2) + "\n")
+    (example_dir / "chaos-result.json").write_text(json.dumps(chaos, indent=2) + "\n")
+    example_readme = example_dir / "README.md"
+    example_readme.write_text(
+        "# Committed acceptance example\n\n"
+        f"Compact copy of the acceptance evidence recorded for release `{args.tag}`.\n\n"
+        "| File | Content |\n| --- | --- |\n"
+        "| `demo-manifest.json` | Acceptance fixture runs, per-check status and evidence paths |\n"
+        "| `two-fill-verdict.json`, `one-fill-verdict.json` | Independent verifier verdicts |\n"
+        "| `chaos-result.json` | Core failure-matrix result (F01, F02, F04, F10, F11) |\n\n"
+        "Full run directories are produced by `make demo` and `make chaos-test` and are attached\n"
+        "to the GitHub release as an evidence archive with checksums.\n")
+
+    fixture_hashes = {
+        name: {
+            "sha256": sha256_file(common.FIXTURES / name),
+            "book_hash": json.loads((common.FIXTURES / name).read_text())["expected"]["book_hash"],
+        }
+        for name in ("two_fill.json", "one_fill.json")
+    }
+    evidence_files = sorted(example_dir.glob("*.json"))
+    evidence_hashes = {path.name: sha256_file(path) for path in evidence_files}
+
+    release_dir = common.ROOT / "releases" / args.tag
+    release_dir.mkdir(parents=True, exist_ok=True)
+    manifest = {
+        "release": args.tag,
+        "engine_version": "0.1.0",
+        "implementation_commit": common.git_sha(),
+        "git_sha_note": "commit that produced the acceptance evidence",
+        "tool_versions": tool_versions(),
+        "licence": {"name": "Apache-2.0", "status": "provisional until owner confirmation"},
+        "acceptance": {
+            "demo_run_id": demo["run_id"],
+            "demo_verdict": demo["verdict"],
+            "fixtures": [
+                {
+                    "fixture_id": fixture["fixture_id"],
+                    "fixture_file": fixture["fixture_file"],
+                    "status": fixture["status"],
+                    "verifier": fixture.get("verdict"),
+                    "receipts": len(fixture.get("receipts", [])),
+                    "book_hash": fixture.get("book_hash"),
+                    "verification": [check for check in fixture.get("checks", [])],
+                }
+                for fixture in demo["fixtures"]
+            ],
+            "failure_matrix": {
+                "run_id": chaos["run_id"],
+                "verdict": chaos["verdict"],
+                "matrix": chaos["matrix"],
+                "checks": chaos["checks"],
+            },
+        },
+        "fixtures": fixture_hashes,
+        "committed_evidence": evidence_hashes,
+        "reproduction": ["make up-core", "make demo", "make verify", "make chaos-test"],
+        "artifacts": f"artifacts/resilient-core-trading-{args.tag}-evidence.zip",
+    }
+    manifest_path = release_dir / "manifest.json"
+    manifest_path.write_text(json.dumps(manifest, indent=2) + "\n")
+
+    checksum_lines = []
+    for path in sorted(list(example_dir.rglob("*")) + [manifest_path] + list(release_dir.glob("*.md"))):
+        if path.is_file():
+            checksum_lines.append(f"{sha256_file(path)}  {path.relative_to(common.ROOT).as_posix()}")
+    (release_dir / "SHA256SUMS").write_text("\n".join(checksum_lines) + "\n")
+
+    artifacts = common.ROOT / "artifacts"
+    artifacts.mkdir(exist_ok=True)
+    archive_path = artifacts / f"resilient-core-trading-{args.tag}-evidence.zip"
+    with zipfile.ZipFile(archive_path, "w", zipfile.ZIP_DEFLATED) as archive:
+        for directory in (demo_dir, chaos_dir):
+            for path in sorted(directory.rglob("*")):
+                if path.is_file():
+                    archive.write(path, Path(directory.name) / path.relative_to(directory))
+        archive.write(manifest_path, f"{args.tag}/manifest.json")
+        archive.write(release_dir / "SHA256SUMS", f"{args.tag}/SHA256SUMS")
+    checksum = sha256_file(archive_path)
+    (archive_path.parent / (archive_path.name + ".sha256")).write_text(
+        f"{checksum}  {archive_path.name}\n")
+    print(f"manifest: {manifest_path.relative_to(common.ROOT)}")
+    print(f"example:  {example_dir.relative_to(common.ROOT)}")
+    print(f"archive:  {archive_path.relative_to(common.ROOT)} ({checksum})")
+    print(f"verdicts: demo {demo['verdict']}, chaos {chaos['verdict']}")
+    return 0 if demo["verdict"] == "PASS" and chaos["verdict"] == "PASS" else 1
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

@@ -23,6 +23,7 @@ venv/
 runs/
 evidence/*
 !evidence/examples/
+artifacts/
 
 # IDE / OS
 .idea/
