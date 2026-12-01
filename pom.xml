@@ -6,7 +6,7 @@
 
   <groupId>com.resilientcore</groupId>
   <artifactId>resilient-core-trading</artifactId>
-  <version>0.2.0</version>
+  <version>1.0.0</version>
   <packaging>pom</packaging>
   <name>Resilient Core Trading</name>
   <description>Synthetic EUR/USD execution venue with durable receipts, replay and reconciliation.</description>
@@ -30,6 +30,7 @@
     <maven.compiler.release>21</maven.compiler.release>
     <junit.version>5.10.2</junit.version>
     <postgresql.version>42.7.15</postgresql.version>
+    <hikari.version>5.1.0</hikari.version>
     <grpc.version>1.63.0</grpc.version>
     <protobuf.version>3.25.3</protobuf.version>
     <os-maven-plugin.version>1.7.1</os-maven-plugin.version>
@@ -51,6 +52,11 @@
         <groupId>org.postgresql</groupId>
         <artifactId>postgresql</artifactId>
         <version>${postgresql.version}</version>
+      </dependency>
+      <dependency>
+        <groupId>com.zaxxer</groupId>
+        <artifactId>HikariCP</artifactId>
+        <version>${hikari.version}</version>
       </dependency>
     </dependencies>
   </dependencyManagement>

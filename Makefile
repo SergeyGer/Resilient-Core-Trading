@@ -42,6 +42,18 @@ verify: ## Verify the current run (or RUN_ID=<id>) and print the verdict
 chaos-test: up-core ## Run the v0.1 core failure matrix (F01, F02, F04, F10, F11)
 	$(PYTHON) scripts/chaos_core.py
 
+demo-v1: up-v1 ## Run the v1.0 acceptance trade through the gateway into ClickHouse
+	$(PYTHON) scripts/demo_v1.py
+
+chaos-v1: up-v1 ## Run the v1.0 failure matrix (F06, F07, F08, F09 Kafka/ingress)
+	$(PYTHON) scripts/chaos_v1.py
+
+bench-v1: up-v1 ## Record durable-reply throughput and latency actuals on this host
+	$(PYTHON) scripts/bench.py
+
+console-v1: ## Print the operator console URL (start the stack with make up-v1)
+	@echo "http://127.0.0.1:18080/"
+
 demo-recovery: up-core ## Run the v0.2 lost-reply acceptance trade and RTO trials
 	$(PYTHON) scripts/demo_v02.py
 

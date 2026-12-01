@@ -83,9 +83,9 @@ retries and analytical rebuilds.
 | --- | --- |
 | Committed journal | `book_id`, `session_id`, `command_seq`, `event_index`, `event_id`, `schema_version`, `committed_at`, immutable payload |
 | Order events | Place and cancel outcomes plus `OrderAccepted`, `TradeExecuted`, `OrderCancelled`, `OrderRejected`; a trade carries `execution_id`, maker/taker order IDs, buyer/seller IDs, price ticks and quantity lots |
-| `executions.raw.v1` (planned v1.0) | Avro envelope, book key, original `event_id` and `execution_id`; topic, partition, offset and attempt stay outside the business payload digest |
-| `executions.canonical.v1` (planned v1.0) | One logical execution per `execution_id`, with source event identity and canonical payload |
-| `turnover.v1` / `alerts.v1` (planned v1.0) | Aggregate key is session and buyer; include limit version, turnover in cents, triggering execution ID and sequence; alert identity also includes the threshold |
+| `executions.raw.v1` | Avro raw execution delivery, book key, original `event_id` and `execution_id`; topic, partition, offset and attempt stay outside the business payload digest |
+| `executions.canonical.v1` | One logical execution per `execution_id`, with source event identity and canonical payload |
+| `turnover.v1` / `alerts.v1` | Aggregate key is session and buyer; include limit version, turnover in cents, triggering execution ID and sequence; alert identity also includes the threshold |
 
 Publication is single-active-relay per book: read outbox records in committed order, retry broker
 errors, record the cursor only after broker acknowledgement. A crash between acknowledgement and
@@ -204,22 +204,35 @@ is to retry with the same command ID.
 `OrderRejected` is a committed business rejection recorded in the journal. A rejection at the API
 boundary before the journal — invalid principal, malformed field — is not a journal event.
 
-## Planned Kafka, Avro and ClickHouse contracts
+## Kafka, Avro and ClickHouse contracts (v1.0)
 
-v1.0 adds the analytical path. The contracts below are acceptance criteria for that release and
-are not implemented in v0.1.
+The analytical path is implemented from v1.0. Schemas live in `contracts/avro`, are registered
+with BACKWARD compatibility in Schema Registry and are documented by the table below. The wire
+format is the documented magic byte plus four-byte schema ID followed by Avro binary.
 
-| Contract | Key | Compatibility rule |
+| Contract | Key | Contents |
 | --- | --- | --- |
-| `executions.raw.v1` | Book | Avro envelope with original `event_id` and `execution_id`; delivery metadata outside the payload |
-| `executions.canonical.v1` | `execution_id` | One logical execution per ID; source event identity and canonical payload |
-| `turnover.v1` | Session and buyer | Limit version, turnover cents, triggering execution ID and sequence |
-| `alerts.v1` | Session, buyer and threshold | Threshold identity plus limit version and triggering sequence |
+| `executions.raw.v1` | Execution ID | Raw delivery with the original `event_id` and `execution_id`; delivery metadata stays outside the business payload digest |
+| `executions.canonical.v1` | Execution ID | One logical execution per ID; source topic, partition and offset plus the canonical payload |
+| `orders.events.v1` | Order ID | Placement, cancellation and rejection events from the committed journal |
+| `turnover.v1` | Session and buyer | Limit version, turnover in cents, utilization in basis points, last execution and sequence |
+| `alerts.v1` | Session, buyer and threshold | Threshold identity, limit version, turnover and triggering execution and sequence |
+| `integrity.alerts.v1` | Execution ID | Quarantine record for a conflicting payload under an already canonicalized execution ID |
+| `data_quality.v1` | Event ID | Deterministic data-quality event; a missing limit marks the projection incomplete and blocks the verdict |
+| `reference.limits.v1` | Session and buyer | Seeded limit for the synthetic session; consumed as a global table by the monitor |
+| `run.markers.v1` | Run and stage | Terminal marker with the processing counters at the declared cut |
 
-Schema compatibility is configured per subject, and each release tests an additive optional
-field against the prior release's schema. Changing an existing field's meaning, type or required
-status requires a new subject version and an architecture decision record; it is never done in
-place.
+The outbox relay publishes committed outbox rows in order and persists its cursor only after the
+broker acknowledges the record; a crash between acknowledgement and cursor storage repeats the
+publication, which the business deduplication absorbs. Kafka Streams runs with
+`exactly_once_v2`, retains the first digest per execution ID, counts and suppresses identical
+duplicates and quarantines conflicting payloads. The official ClickHouse Kafka Connect Sink runs
+with `exactlyOnce=true` and KeeperMap state; ClickHouse tables are ReplacingMergeTree with
+deduplicated read views, so a repeated insert cannot add turnover or a second alert.
+
+Schema compatibility is configured per subject, and each release tests an additive optional field
+against the prior release's schema. Changing an existing field's meaning, type or required status
+requires a new subject version and an architecture decision record; it is never done in place.
 
 ## Related documents
 

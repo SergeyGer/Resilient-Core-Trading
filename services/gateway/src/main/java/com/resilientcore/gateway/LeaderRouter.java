@@ -7,6 +7,8 @@ import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.nio.charset.StandardCharsets;
+import com.zaxxer.hikari.HikariConfig;
+import com.zaxxer.hikari.HikariDataSource;
 import java.sql.Connection;
 import java.sql.DriverManager;
 import java.sql.PreparedStatement;
@@ -28,6 +30,7 @@ import java.util.concurrent.ThreadLocalRandom;
 final class LeaderRouter {
     private final GatewayConfig config;
     private final HttpClient http;
+    private final HikariDataSource pool;
 
     LeaderRouter(GatewayConfig config) {
         this.config = config;
@@ -35,6 +38,17 @@ final class LeaderRouter {
                 .connectTimeout(Duration.ofMillis(400))
                 .version(HttpClient.Version.HTTP_1_1)
                 .build();
+        HikariConfig pooled = new HikariConfig();
+        pooled.setJdbcUrl(config.jdbcUrl());
+        pooled.setUsername(config.jdbcUser());
+        pooled.setPassword(config.jdbcPassword());
+        pooled.setMaximumPoolSize(8);
+        pooled.setMinimumIdle(1);
+        pooled.setAutoCommit(true);
+        pooled.setConnectionTimeout(10_000);
+        pooled.setInitializationFailTimeout(-1);
+        pooled.setPoolName("gateway-discovery");
+        this.pool = new HikariDataSource(pooled);
     }
 
     record Discovery(String owner, long epoch, boolean leaseExpired, long lastSequence, String bookHash) {
@@ -62,8 +76,7 @@ final class LeaderRouter {
     Discovery discover() {
         String sql = "select owner, epoch, (lease_expiry is null or lease_expiry < now()) as lease_expired, "
                 + "last_sequence, last_book_hash from journal_book where book_id = ? and session_id = ?";
-        try (Connection connection = DriverManager.getConnection(
-                config.jdbcUrl(), config.jdbcUser(), config.jdbcPassword());
+        try (Connection connection = pool.getConnection();
              PreparedStatement statement = connection.prepareStatement(sql)) {
             statement.setString(1, config.bookId());
             statement.setString(2, config.sessionId());

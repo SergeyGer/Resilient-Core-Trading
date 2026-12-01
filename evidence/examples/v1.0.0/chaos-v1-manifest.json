@@ -1,0 +1,288 @@
+{
+  "schema_version": 1,
+  "run_id": "v1-chaos-20261201T202007Z-b43c6b",
+  "verdict": "PASS",
+  "git_sha": "cbaa2598cdb3602f3fef3f52be4300d5f651f155",
+  "engine_version": "1.0.0",
+  "release_scope": "v1.0 Post-Trade",
+  "matrix": [
+    "F06",
+    "F07",
+    "F08",
+    "F09-kafka-and-ingress"
+  ],
+  "checks": [
+    {
+      "id": "F06a.barrier_witnessed",
+      "status": "PASS",
+      "detail": "relay halted before publishing the buy executions",
+      "expected": null,
+      "observed": null
+    },
+    {
+      "id": "F06a.backlog_visible",
+      "status": "PASS",
+      "detail": "unpublished outbox rows: 2",
+      "expected": null,
+      "observed": null
+    },
+    {
+      "id": "F06a.backlog_drained",
+      "status": "PASS",
+      "detail": "relay backlog after restart: 0",
+      "expected": null,
+      "observed": null
+    },
+    {
+      "id": "F06a.projection_converged",
+      "status": "PASS",
+      "detail": "projection {'canonical': 2, 'raw': 2, 'turnover': 6600000, 'utilization': 8250, 'alerts': [80], 'markers': ['streams']}",
+      "expected": null,
+      "observed": null
+    },
+    {
+      "id": "F06a.verification",
+      "status": "PASS",
+      "detail": "core PASS, analytics PASS",
+      "expected": null,
+      "observed": null
+    },
+    {
+      "id": "F06b.barrier_witnessed",
+      "status": "PASS",
+      "detail": "relay halted after the broker acknowledgement and before the cursor write",
+      "expected": null,
+      "observed": null
+    },
+    {
+      "id": "F06b.backlog_drained",
+      "status": "PASS",
+      "detail": "relay backlog after restart: 0",
+      "expected": null,
+      "observed": null
+    },
+    {
+      "id": "F06b.duplicate_absorbed",
+      "status": "PASS",
+      "detail": "projection {'canonical': 2, 'raw': 3, 'turnover': 6600000, 'utilization': 8250, 'alerts': [80], 'markers': ['streams']}",
+      "expected": null,
+      "observed": null
+    },
+    {
+      "id": "F06b.verification",
+      "status": "PASS",
+      "detail": "core PASS, analytics PASS",
+      "expected": null,
+      "observed": null
+    },
+    {
+      "id": "F07.relay_drained",
+      "status": "PASS",
+      "detail": "outbox drained before the sink fault",
+      "expected": null,
+      "observed": null
+    },
+    {
+      "id": "F07.canonical_stream_produced",
+      "status": "PASS",
+      "detail": "canonical topic offsets executions.canonical.v1:0:0\nexecutions.canonical.v1:1:0\nexecutions.canonical.v1:2:3",
+      "expected": null,
+      "observed": null
+    },
+    {
+      "id": "F07.sink_stopped",
+      "status": "PASS",
+      "detail": "sink killed mid-stream; canonical rows before the stop: 2",
+      "expected": null,
+      "observed": null
+    },
+    {
+      "id": "F07.sink_restarted",
+      "status": "PASS",
+      "detail": "connector states ['RUNNING']",
+      "expected": null,
+      "observed": null
+    },
+    {
+      "id": "F07.no_duplicate_business_fills",
+      "status": "PASS",
+      "detail": "projection {'canonical': 2, 'raw': 2, 'turnover': 6600000, 'utilization': 8250, 'alerts': [80], 'markers': ['streams']}",
+      "expected": null,
+      "observed": null
+    },
+    {
+      "id": "F07.repeated_delivery_does_not_double_count",
+      "status": "PASS",
+      "detail": "projection after the repeated delivery {'canonical': 2, 'raw': 3, 'turnover': 6600000, 'utilization': 8250, 'alerts': [80], 'markers': ['streams']}",
+      "expected": null,
+      "observed": null
+    },
+    {
+      "id": "F07.verification",
+      "status": "PASS",
+      "detail": "core PASS, analytics PASS",
+      "expected": null,
+      "observed": null
+    },
+    {
+      "id": "F08.quarantine_recorded",
+      "status": "PASS",
+      "detail": "integrity alerts in ClickHouse: 1",
+      "expected": null,
+      "observed": null
+    },
+    {
+      "id": "F08.conflict_identity",
+      "status": "PASS",
+      "detail": "quarantine records [{'execution_id': 'fx1/3/2', 'expected_digest': '198b973d720f2695d6881d5b740aa81239410bc3f0652f1d1efbf92cb6f5705e', 'observed_digest': 'd1d30f08b5fe78579ab9ee916a60905902f649ddf1ea7d71d7c9d4d3b3c67711'}]",
+      "expected": null,
+      "observed": null
+    },
+    {
+      "id": "F08.stream_reports_conflict",
+      "status": "PASS",
+      "detail": "streams integrity conflicts: 1",
+      "expected": null,
+      "observed": null
+    },
+    {
+      "id": "F08.projection_still_consistent",
+      "status": "PASS",
+      "detail": "projection {'canonical': 2, 'raw': 3, 'turnover': 6600000, 'utilization': 8250, 'alerts': [80], 'markers': ['streams']}",
+      "expected": null,
+      "observed": null
+    },
+    {
+      "id": "F08.certification_blocked",
+      "status": "PASS",
+      "detail": "analytics verifier verdict FAIL (integrity conflicts must fail the run)",
+      "expected": null,
+      "observed": null
+    },
+    {
+      "id": "F08.quarantine_blocked_canonicalization",
+      "status": "PASS",
+      "detail": "canonical fills 2, journal verifier PASS",
+      "expected": null,
+      "observed": null
+    },
+    {
+      "id": "F09.explicit_load_rejection",
+      "status": "PASS",
+      "detail": "5 of 6 concurrent calls were refused with RESOURCE_EXHAUSTED",
+      "expected": null,
+      "observed": null
+    },
+    {
+      "id": "F09.durable_ack_during_kafka_outage",
+      "status": "PASS",
+      "detail": "journal committed while Kafka was paused: ACCEPTED",
+      "expected": null,
+      "observed": null
+    },
+    {
+      "id": "F09.backlog_visible",
+      "status": "PASS",
+      "detail": "relay backlog while Kafka is paused: 1",
+      "expected": null,
+      "observed": null
+    },
+    {
+      "id": "F09.backlog_drained",
+      "status": "PASS",
+      "detail": "relay backlog after the broker returned: 0",
+      "expected": null,
+      "observed": null
+    },
+    {
+      "id": "F09.projection_caught_up",
+      "status": "PASS",
+      "detail": "projected order events 5, journal sequence before 4",
+      "expected": null,
+      "observed": null
+    },
+    {
+      "id": "F09.business_totals_unchanged",
+      "status": "PASS",
+      "detail": "projection {'canonical': 2, 'raw': 2, 'turnover': 6600000, 'utilization': 8250, 'alerts': [80], 'markers': ['streams']}",
+      "expected": null,
+      "observed": null
+    },
+    {
+      "id": "F09.verification",
+      "status": "PASS",
+      "detail": "replay OK, analytics PASS",
+      "expected": null,
+      "observed": null
+    }
+  ],
+  "positions": {
+    "relay": {
+      "backlog_rows": 0,
+      "oldest_backlog_age_ms": 0,
+      "max_outbox_id": 0,
+      "cursor": 9727,
+      "published": 9415,
+      "last_topic": "orders.events.v1",
+      "last_partition": 0,
+      "last_offset": 0,
+      "cursor_updated_at_epoch_ms": 1796156935382,
+      "event": "relay_status",
+      "state": "RUNNING",
+      "book_id": "EURUSD",
+      "session_id": "fx1",
+      "relay_owner": "relay-local",
+      "published_this_process": 7
+    },
+    "streams": {
+      "event": "streams_status",
+      "state": "RUNNING",
+      "stats": {
+        "unique_executions": 2,
+        "canonical_executions": 2,
+        "duplicate_deliveries": 0,
+        "integrity_conflicts": 0,
+        "missing_limits": 0,
+        "alerts": 1,
+        "state": "RUNNING"
+      }
+    },
+    "connector": {
+      "name": "analytics-sink",
+      "connector": {
+        "state": "RUNNING",
+        "worker_id": "connect:8083"
+      },
+      "tasks": [
+        {
+          "id": 0,
+          "state": "RUNNING",
+          "worker_id": "connect:8083"
+        }
+      ],
+      "type": "sink"
+    },
+    "kafka": {
+      "canonical": "executions.canonical.v1:0:0\nexecutions.canonical.v1:1:0\nexecutions.canonical.v1:2:4",
+      "raw": "executions.raw.v1:0:0\nexecutions.raw.v1:1:0\nexecutions.raw.v1:2:2"
+    },
+    "journal": {
+      "backlog_rows": 0,
+      "oldest_backlog_age_ms": 0,
+      "max_outbox_id": 0,
+      "cursor": 9727,
+      "published": 9415,
+      "last_topic": "orders.events.v1",
+      "last_partition": 0,
+      "last_offset": 0,
+      "cursor_updated_at_epoch_ms": 1796156935382,
+      "event": "relay_status",
+      "state": "RUNNING",
+      "book_id": "EURUSD",
+      "session_id": "fx1",
+      "relay_owner": "relay-local",
+      "published_this_process": 7
+    }
+  },
+  "reproduction": "make up-v1 && make chaos-v1"
+}

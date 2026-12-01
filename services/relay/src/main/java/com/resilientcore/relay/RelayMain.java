@@ -59,6 +59,8 @@ public final class RelayMain {
                 case "emit-marker" -> emitMarker(config, options);
                 case "status" -> status(config);
                 case "drain" -> drain(config, options);
+                case "republish-execution" -> republishExecution(config, options, false);
+                case "inject-conflict" -> republishExecution(config, options, true);
                 default -> {
                     System.out.println(usage());
                     yield 1;
@@ -111,9 +113,9 @@ public final class RelayMain {
                 }
                 for (OutboxStore.OutboxRow row : batch) {
                     RelaySerializer.Publish publish = serializer.build(row);
-                    barrier.hit(FaultPoint.BEFORE_PUBLISH, row.commandSeq());
+                    barrier.hit(FaultPoint.BEFORE_PUBLISH, row.commandSeq(), row.eventType());
                     RecordMetadata metadata = send(producer, serializer.schemaId(publish.topic()), publish);
-                    barrier.hit(FaultPoint.AFTER_ACK_BEFORE_CURSOR, row.commandSeq());
+                    barrier.hit(FaultPoint.AFTER_ACK_BEFORE_CURSOR, row.commandSeq(), row.eventType());
                     store.markPublished(lockConnection, row.outboxId(), publish.topic(),
                             metadata.partition(), metadata.offset());
                     cursor = row.outboxId();
@@ -240,6 +242,59 @@ public final class RelayMain {
         failure.put("timeout_ms", timeoutMillis);
         print(failure);
         return 1;
+    }
+
+    /**
+     * Replays an already committed execution as a new raw delivery at a new Kafka offset, or
+     * injects a conflicting payload under the same execution ID for the F08 quarantine gate.
+     */
+    private static int republishExecution(RelayConfig config, Map<String, String> options,
+                                          boolean conflicting) {
+        String executionId = required(options, "execution-id");
+        SchemaRegistryClient registry = new SchemaRegistryClient(config.schemaRegistryUrl());
+        registry.awaitReady(60, 500);
+        RelaySerializer serializer = new RelaySerializer(registry, config);
+        KafkaProducer<String, byte[]> producer = producer(config);
+        OutboxStore store = new OutboxStore(config);
+        int published = 0;
+        try (Connection connection = store.connect()) {
+            List<OutboxStore.OutboxRow> rows = store.readExecutionEvents(connection, executionId);
+            if (rows.isEmpty()) {
+                throw new AnalyticsException("execution not found in the journal: " + executionId);
+            }
+            for (OutboxStore.OutboxRow row : rows) {
+                Map<String, Object> payload = Json.asObject(Json.parse(row.payloadJson()));
+                if (conflicting) {
+                    long delta = Long.parseLong(options.getOrDefault("quantity-delta", "1"));
+                    long quantity = Json.asLong(payload.get("quantity_lots")) + delta;
+                    long price = Json.asLong(payload.get("price_ticks"));
+                    payload.put("quantity_lots", quantity);
+                    payload.put("notional_usd_cents", price * quantity);
+                    payload.put("detail", "conflicting economic terms injected for the F08 gate");
+                }
+                OutboxStore.OutboxRow candidate = new OutboxStore.OutboxRow(row.outboxId(),
+                        row.commandSeq(), row.eventIndex(), row.eventId(), row.eventType(),
+                        row.topic(), Json.write(payload), row.committedAtEpochMs());
+                RelaySerializer.Publish publish = serializer.build(candidate);
+                RecordMetadata metadata = send(producer, serializer.schemaId(publish.topic()), publish);
+                published++;
+                Map<String, Object> event = Json.object();
+                event.put("event", conflicting ? "conflict_injected" : "execution_republished");
+                event.put("execution_id", executionId);
+                event.put("topic", metadata.topic());
+                event.put("partition", metadata.partition());
+                event.put("offset", metadata.offset());
+                print(event);
+            }
+        } catch (java.sql.SQLException exception) {
+            throw new AnalyticsException("cannot replay the execution: " + exception.getMessage(), exception);
+        }
+        Map<String, Object> report = Json.object();
+        report.put("event", conflicting ? "conflict_injected_summary" : "republish_summary");
+        report.put("published", published);
+        report.put("execution_id", executionId);
+        print(report);
+        return 0;
     }
 
     // ---------------------------------------------------------------- infrastructure
@@ -403,6 +458,10 @@ public final class RelayMain {
                   emit-marker --run-id --stage [--kind --command-seq --unique --duplicates --conflicts]
                   status                       print backlog, cursor and source positions
                   drain [--timeout-ms]         wait until the outbox backlog is published
+                  republish-execution --execution-id ID
+                                               replay a committed fill as a new raw delivery
+                  inject-conflict --execution-id ID [--quantity-delta N]
+                                               publish conflicting economic terms under the same ID
 
                 Environment: KAFKA_BOOTSTRAP_SERVERS, SCHEMA_REGISTRY_URL, JOURNAL_URL/JOURNAL_USER/
                 JOURNAL_PASSWORD, BOOK_ID, SESSION_ID, RELAY_STATUS_PORT, KAFKA_PARTITIONS,

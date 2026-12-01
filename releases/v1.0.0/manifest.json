@@ -1,0 +1,503 @@
+{
+  "release": "v1.0.0",
+  "scope": "analytics",
+  "engine_version": "1.0.0",
+  "implementation_commit": "cbaa2598cdb3602f3fef3f52be4300d5f651f155",
+  "git_sha_note": "commit that produced the acceptance evidence",
+  "tool_versions": {
+    "java": "openjdk version \"21.0.13.1\" 2026-11-17",
+    "maven": "\u001b[1mApache Maven 3.8.7\u001b[m",
+    "python": "Python 3.12.3",
+    "postgres_image": "postgres@sha256:f2f98726820d0342055351c6e9d36e705f5bfffb3dd53ff556325114b08afb6d"
+  },
+  "licence": {
+    "name": "Apache-2.0",
+    "status": "provisional until owner confirmation"
+  },
+  "acceptance": {
+    "demo_run_id": "v1-demo-20261201T201910Z-027069",
+    "demo_verdict": "PASS",
+    "acceptance_trade": {
+      "receipts": [
+        {
+          "schema_version": 1,
+          "operation": "PlaceLimit",
+          "command_id": "sell-s1-0001",
+          "command_seq": 1,
+          "outcome": "ACCEPTED",
+          "book_id": "EURUSD",
+          "session_id": "fx1",
+          "client_id": "S1",
+          "order_id": "fx1/1",
+          "executed_lots": 0,
+          "remaining_lots": 300,
+          "cancelled_lots": 0,
+          "execution_ids": [],
+          "reason": null,
+          "request_digest": "b87269fd8840eb18b2fd86858ff2b0d72dd1462c2a47ce650030ed09ec4def64",
+          "epoch": 1,
+          "served_by": "engine-b",
+          "_client_attempts": [
+            {
+              "attempt": 1,
+              "at_epoch_ms": 1796156388407,
+              "status": "OK"
+            }
+          ],
+          "_client_started_epoch_ms": 1796156387733,
+          "_client_ack_epoch_ms": 1796156388408
+        },
+        {
+          "schema_version": 1,
+          "operation": "PlaceLimit",
+          "command_id": "sell-s2-0001",
+          "command_seq": 2,
+          "outcome": "ACCEPTED",
+          "book_id": "EURUSD",
+          "session_id": "fx1",
+          "client_id": "S2",
+          "order_id": "fx1/2",
+          "executed_lots": 0,
+          "remaining_lots": 700,
+          "cancelled_lots": 0,
+          "execution_ids": [],
+          "reason": null,
+          "request_digest": "648d24aea9112d606f033da233ac12b878053b1263a6161a67b3e2d0e3b6d531",
+          "epoch": 1,
+          "served_by": "engine-b",
+          "_client_attempts": [
+            {
+              "attempt": 1,
+              "at_epoch_ms": 1796156389662,
+              "status": "OK"
+            }
+          ],
+          "_client_started_epoch_ms": 1796156389325,
+          "_client_ack_epoch_ms": 1796156389664
+        },
+        {
+          "schema_version": 1,
+          "operation": "PlaceLimit",
+          "command_id": "buy-0001",
+          "command_seq": 3,
+          "outcome": "ACCEPTED",
+          "book_id": "EURUSD",
+          "session_id": "fx1",
+          "client_id": "B",
+          "order_id": "fx1/3",
+          "executed_lots": 600,
+          "remaining_lots": 0,
+          "cancelled_lots": 0,
+          "execution_ids": [
+            "fx1/3/1",
+            "fx1/3/2"
+          ],
+          "reason": null,
+          "request_digest": "e7b228a56ae7bb58a58bd891fe2779f152e54431a2de1c75f898b064d802cb44",
+          "epoch": 1,
+          "served_by": "engine-b",
+          "_client_attempts": [
+            {
+              "attempt": 1,
+              "at_epoch_ms": 1796156390932,
+              "status": "OK"
+            }
+          ],
+          "_client_started_epoch_ms": 1796156390582,
+          "_client_ack_epoch_ms": 1796156390933
+        }
+      ],
+      "buy_receipt": {
+        "schema_version": 1,
+        "operation": "PlaceLimit",
+        "command_id": "buy-0001",
+        "command_seq": 3,
+        "outcome": "ACCEPTED",
+        "book_id": "EURUSD",
+        "session_id": "fx1",
+        "client_id": "B",
+        "order_id": "fx1/3",
+        "executed_lots": 600,
+        "remaining_lots": 0,
+        "cancelled_lots": 0,
+        "execution_ids": [
+          "fx1/3/1",
+          "fx1/3/2"
+        ],
+        "reason": null,
+        "request_digest": "e7b228a56ae7bb58a58bd891fe2779f152e54431a2de1c75f898b064d802cb44",
+        "epoch": 1,
+        "served_by": "engine-b",
+        "_client_attempts": [
+          {
+            "attempt": 1,
+            "at_epoch_ms": 1796156390932,
+            "status": "OK"
+          }
+        ],
+        "_client_started_epoch_ms": 1796156390582,
+        "_client_ack_epoch_ms": 1796156390933
+      },
+      "execution_ids": [
+        "fx1/3/1",
+        "fx1/3/2"
+      ]
+    },
+    "repeated_delivery": {
+      "event": "republish_summary",
+      "published": 1,
+      "execution_id": "fx1/3/2"
+    },
+    "projection": {
+      "canonical": 2,
+      "raw": 3,
+      "turnover": 6600000,
+      "utilization": 8250,
+      "alerts": [
+        80
+      ],
+      "markers": [
+        "streams"
+      ]
+    },
+    "checks": [
+      {
+        "id": "trade.buy_filled",
+        "status": "PASS",
+        "detail": "buy receipt fx1/3 executions ['fx1/3/1', 'fx1/3/2']",
+        "expected": null,
+        "observed": null
+      },
+      {
+        "id": "delivery.repeated_at_new_offset",
+        "status": "PASS",
+        "detail": "replayed F2 at offset {'event': 'republish_summary', 'published': 1, 'execution_id': 'fx1/3/2'}",
+        "expected": null,
+        "observed": null
+      },
+      {
+        "id": "cut.projection_reached",
+        "status": "PASS",
+        "detail": "projection {'canonical': 2, 'raw': 3, 'turnover': 6600000, 'utilization': 8250, 'alerts': [80], 'markers': ['streams']}",
+        "expected": null,
+        "observed": null
+      },
+      {
+        "id": "verify.core",
+        "status": "PASS",
+        "detail": "core verifier verdict PASS",
+        "expected": null,
+        "observed": null
+      },
+      {
+        "id": "verify.analytics",
+        "status": "PASS",
+        "detail": "analytics verifier verdict PASS: []",
+        "expected": null,
+        "observed": null
+      },
+      {
+        "id": "journal.replay_ready",
+        "status": "PASS",
+        "detail": "replay status OK",
+        "expected": null,
+        "observed": null
+      },
+      {
+        "id": "positions.relay_drained",
+        "status": "PASS",
+        "detail": "relay backlog 0",
+        "expected": null,
+        "observed": null
+      }
+    ],
+    "analytics_verdict": "PASS",
+    "failure_matrix": {
+      "run_id": "v1-chaos-20261201T202007Z-b43c6b",
+      "verdict": "PASS",
+      "matrix": [
+        "F06",
+        "F07",
+        "F08",
+        "F09-kafka-and-ingress"
+      ],
+      "checks": [
+        {
+          "id": "F06a.barrier_witnessed",
+          "status": "PASS",
+          "detail": "relay halted before publishing the buy executions",
+          "expected": null,
+          "observed": null
+        },
+        {
+          "id": "F06a.backlog_visible",
+          "status": "PASS",
+          "detail": "unpublished outbox rows: 2",
+          "expected": null,
+          "observed": null
+        },
+        {
+          "id": "F06a.backlog_drained",
+          "status": "PASS",
+          "detail": "relay backlog after restart: 0",
+          "expected": null,
+          "observed": null
+        },
+        {
+          "id": "F06a.projection_converged",
+          "status": "PASS",
+          "detail": "projection {'canonical': 2, 'raw': 2, 'turnover': 6600000, 'utilization': 8250, 'alerts': [80], 'markers': ['streams']}",
+          "expected": null,
+          "observed": null
+        },
+        {
+          "id": "F06a.verification",
+          "status": "PASS",
+          "detail": "core PASS, analytics PASS",
+          "expected": null,
+          "observed": null
+        },
+        {
+          "id": "F06b.barrier_witnessed",
+          "status": "PASS",
+          "detail": "relay halted after the broker acknowledgement and before the cursor write",
+          "expected": null,
+          "observed": null
+        },
+        {
+          "id": "F06b.backlog_drained",
+          "status": "PASS",
+          "detail": "relay backlog after restart: 0",
+          "expected": null,
+          "observed": null
+        },
+        {
+          "id": "F06b.duplicate_absorbed",
+          "status": "PASS",
+          "detail": "projection {'canonical': 2, 'raw': 3, 'turnover': 6600000, 'utilization': 8250, 'alerts': [80], 'markers': ['streams']}",
+          "expected": null,
+          "observed": null
+        },
+        {
+          "id": "F06b.verification",
+          "status": "PASS",
+          "detail": "core PASS, analytics PASS",
+          "expected": null,
+          "observed": null
+        },
+        {
+          "id": "F07.relay_drained",
+          "status": "PASS",
+          "detail": "outbox drained before the sink fault",
+          "expected": null,
+          "observed": null
+        },
+        {
+          "id": "F07.canonical_stream_produced",
+          "status": "PASS",
+          "detail": "canonical topic offsets executions.canonical.v1:0:0\nexecutions.canonical.v1:1:0\nexecutions.canonical.v1:2:3",
+          "expected": null,
+          "observed": null
+        },
+        {
+          "id": "F07.sink_stopped",
+          "status": "PASS",
+          "detail": "sink killed mid-stream; canonical rows before the stop: 2",
+          "expected": null,
+          "observed": null
+        },
+        {
+          "id": "F07.sink_restarted",
+          "status": "PASS",
+          "detail": "connector states ['RUNNING']",
+          "expected": null,
+          "observed": null
+        },
+        {
+          "id": "F07.no_duplicate_business_fills",
+          "status": "PASS",
+          "detail": "projection {'canonical': 2, 'raw': 2, 'turnover': 6600000, 'utilization': 8250, 'alerts': [80], 'markers': ['streams']}",
+          "expected": null,
+          "observed": null
+        },
+        {
+          "id": "F07.repeated_delivery_does_not_double_count",
+          "status": "PASS",
+          "detail": "projection after the repeated delivery {'canonical': 2, 'raw': 3, 'turnover': 6600000, 'utilization': 8250, 'alerts': [80], 'markers': ['streams']}",
+          "expected": null,
+          "observed": null
+        },
+        {
+          "id": "F07.verification",
+          "status": "PASS",
+          "detail": "core PASS, analytics PASS",
+          "expected": null,
+          "observed": null
+        },
+        {
+          "id": "F08.quarantine_recorded",
+          "status": "PASS",
+          "detail": "integrity alerts in ClickHouse: 1",
+          "expected": null,
+          "observed": null
+        },
+        {
+          "id": "F08.conflict_identity",
+          "status": "PASS",
+          "detail": "quarantine records [{'execution_id': 'fx1/3/2', 'expected_digest': '198b973d720f2695d6881d5b740aa81239410bc3f0652f1d1efbf92cb6f5705e', 'observed_digest': 'd1d30f08b5fe78579ab9ee916a60905902f649ddf1ea7d71d7c9d4d3b3c67711'}]",
+          "expected": null,
+          "observed": null
+        },
+        {
+          "id": "F08.stream_reports_conflict",
+          "status": "PASS",
+          "detail": "streams integrity conflicts: 1",
+          "expected": null,
+          "observed": null
+        },
+        {
+          "id": "F08.projection_still_consistent",
+          "status": "PASS",
+          "detail": "projection {'canonical': 2, 'raw': 3, 'turnover': 6600000, 'utilization': 8250, 'alerts': [80], 'markers': ['streams']}",
+          "expected": null,
+          "observed": null
+        },
+        {
+          "id": "F08.certification_blocked",
+          "status": "PASS",
+          "detail": "analytics verifier verdict FAIL (integrity conflicts must fail the run)",
+          "expected": null,
+          "observed": null
+        },
+        {
+          "id": "F08.quarantine_blocked_canonicalization",
+          "status": "PASS",
+          "detail": "canonical fills 2, journal verifier PASS",
+          "expected": null,
+          "observed": null
+        },
+        {
+          "id": "F09.explicit_load_rejection",
+          "status": "PASS",
+          "detail": "5 of 6 concurrent calls were refused with RESOURCE_EXHAUSTED",
+          "expected": null,
+          "observed": null
+        },
+        {
+          "id": "F09.durable_ack_during_kafka_outage",
+          "status": "PASS",
+          "detail": "journal committed while Kafka was paused: ACCEPTED",
+          "expected": null,
+          "observed": null
+        },
+        {
+          "id": "F09.backlog_visible",
+          "status": "PASS",
+          "detail": "relay backlog while Kafka is paused: 1",
+          "expected": null,
+          "observed": null
+        },
+        {
+          "id": "F09.backlog_drained",
+          "status": "PASS",
+          "detail": "relay backlog after the broker returned: 0",
+          "expected": null,
+          "observed": null
+        },
+        {
+          "id": "F09.projection_caught_up",
+          "status": "PASS",
+          "detail": "projected order events 5, journal sequence before 4",
+          "expected": null,
+          "observed": null
+        },
+        {
+          "id": "F09.business_totals_unchanged",
+          "status": "PASS",
+          "detail": "projection {'canonical': 2, 'raw': 2, 'turnover': 6600000, 'utilization': 8250, 'alerts': [80], 'markers': ['streams']}",
+          "expected": null,
+          "observed": null
+        },
+        {
+          "id": "F09.verification",
+          "status": "PASS",
+          "detail": "replay OK, analytics PASS",
+          "expected": null,
+          "observed": null
+        }
+      ]
+    },
+    "benchmark": {
+      "run_id": "bench-20261201T203036Z-0af922",
+      "comparisons": {
+        "steady_accepted_per_second": {
+          "target": 5000,
+          "actual": 92.42,
+          "status": "BELOW_TARGET"
+        },
+        "internal_matching_p99_ms": {
+          "target": 5.0,
+          "actual": null,
+          "status": "NOT_MEASURED"
+        },
+        "durable_client_reply_p99_ms": {
+          "target": 10.0,
+          "actual": 498.136,
+          "status": "BELOW_TARGET"
+        },
+        "gateway_to_kafka_p99_ms": {
+          "target": 15.0,
+          "actual": null,
+          "status": "NOT_MEASURED"
+        },
+        "failover_rto_ms": {
+          "target": 3000,
+          "actual": null,
+          "status": "NOT_MEASURED"
+        }
+      },
+      "environment": {
+        "host_cpu_model": "Intel Xeon Processor (Skylake, IBRS, no TSX)",
+        "host_cores": 8,
+        "host_memory_bytes": 16372264960,
+        "host_os": "Linux-6.8.0-147-generic-x86_64-with-glibc2.39",
+        "disk": "/dev/sda1       150G   97G   48G  68% /",
+        "java": [
+          "openjdk version \"21.0.13.1\" 2026-11-17"
+        ],
+        "images": {
+          "rct-journal": "",
+          "rct-kafka": "",
+          "rct-clickhouse": "",
+          "rct-connect": ""
+        },
+        "journal_durability": "synchronous_commit=on, fsync=on (compose command flags)",
+        "acceptance_host_certified_as_reference": false,
+        "reference_host_note": "the specification requires a separately declared reference host; these are actuals on the available acceptance host"
+      }
+    }
+  },
+  "fixtures": {
+    "two_fill.json": {
+      "sha256": "0607515121bb7944c73024c9f0566b9314d1c7419ff77adc7a352034c3e58069",
+      "book_hash": "6a073a87de5ac4c042e0858b45109fc73a02b1d393c23d243805b45a47dc1326"
+    },
+    "one_fill.json": {
+      "sha256": "f7329e1dd9de06eedb3796a2c79096a1544d8e7ea15a6dba5476c009d8819bd5",
+      "book_hash": "d4877f4e9ba030dbabde8ea842093c3a21978b26230f10b2039c90d1ba80fd21"
+    }
+  },
+  "committed_evidence": {
+    "analytics-verdict.json": "3fe8a43c1e36f1fe63834d02afe3de35514a85e9c351da1d39cb7bba91c0d993",
+    "bench-manifest.json": "1aa2fa65e0640df74a95c4593bea4266e9eb96d7b22b80375b0e4a46f4b87d8b",
+    "chaos-v1-manifest.json": "e56a39e2012201a5dcf4bc0eadbe7d17dc7d2a203213098f998b595fc834edb4",
+    "demo-v1-manifest.json": "c53bb6e10aac6ce07eb9622fccfcbccf85a587cd4ed0cc581a10d0ead0538134"
+  },
+  "reproduction": [
+    "make up-core",
+    "make demo",
+    "make verify",
+    "make chaos-test"
+  ],
+  "artifacts": "artifacts/resilient-core-trading-v1.0.0-evidence.zip"
+}

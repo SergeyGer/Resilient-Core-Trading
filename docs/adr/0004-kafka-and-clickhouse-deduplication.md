@@ -1,6 +1,6 @@
 # ADR 0004: Kafka and ClickHouse deduplication
 
-- **Status:** Proposed — v1.0 decision
+- **Status:** Accepted — implemented and gated in v1.0.0
 - **Applies to:** v1.0 and later
 - **Supersedes:** none
 - **Related:** [ADR 0002](0002-ack-and-fenced-leadership.md), [ADR 0005](0005-post-trade-limits-and-ml-evaluation.md)

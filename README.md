@@ -21,7 +21,7 @@ limit utilization, exactly **one** 80 % warning and **zero** 100 % alerts.
 | --- | --- | --- |
 | v0.1 Core | One book, durable journal, exact replay, minimal operator view, reference matcher and fixtures | [Released](https://github.com/SergeyGer/Resilient-Core-Trading/releases/tag/v0.1.0) |
 | v0.2 Recovery | Client/gateway receipts, warm standby, fenced leadership, lost-reply recovery | [Released](https://github.com/SergeyGer/Resilient-Core-Trading/releases/tag/v0.2.0) |
-| v1.0 Post trade | Kafka, Avro, ClickHouse, limit monitor, operator console, public release | Planned |
+| v1.0 Post trade | Kafka, Avro, ClickHouse, limit monitor, operator console, public release | [Released](https://github.com/SergeyGer/Resilient-Core-Trading/releases/tag/v1.0.0) |
 | v1.1 Sentinel | Optional ML anomaly detection with held-out evaluation | Planned |
 | v2.0 Assistant | Local read-only incident investigation assistant | Planned |
 
@@ -64,6 +64,18 @@ reviewable Markdown transcription is generated from it.
 - Lost-reply acceptance trial and three witnessed failover RTO trials; F03, F05 and the database
   part of F09 pass with evidence attached to the release.
 
+### v1.0 Post-Trade additions
+
+- Versioned Avro contracts registered with Schema Registry and a single active outbox relay with
+  broker-acknowledged cursors, backlog visibility, limit seeding and terminal markers.
+- Kafka Streams job with `exactly_once_v2`, execution-ID deduplication, conflicting-payload
+  quarantine, canonical executions and the post-trade limit monitor (turnover, utilization and
+  threshold alerts at the frozen limit version).
+- Official ClickHouse Kafka Connect Sink with exactly-once state in ClickHouse Keeper, an
+  idempotent ReplacingMergeTree schema and deduplicated read views.
+- Independent analytical verifier, v1.0 operator console, F06-F09 failure matrix and the
+  benchmark protocol driver; the analytical end-to-end gate is a scheduled workflow.
+
 See the [Wiki](https://github.com/SergeyGer/Resilient-Core-Trading/wiki) for the guides that
 accompany each release. The working slices are documented as GitHub issues and shipped as
 tagged releases; every release attaches its acceptance evidence to the tag.
@@ -74,6 +86,7 @@ tagged releases; every release attaches its acceptance evidence to the tag.
 | --- | --- | --- |
 | [v0.1.0](https://github.com/SergeyGer/Resilient-Core-Trading/releases/tag/v0.1.0) | Core journal, replay, verification and operator view | Release manifest, checksums and evidence archive attached to the tag |
 | [v0.2.0](https://github.com/SergeyGer/Resilient-Core-Trading/releases/tag/v0.2.0) | Fenced leadership, gRPC gateway receipts and lost-reply recovery | Release manifest, checksums, lost-reply verdict, recovery matrix and evidence archive |
+| [v1.0.0](https://github.com/SergeyGer/Resilient-Core-Trading/releases/tag/v1.0.0) | Kafka, ClickHouse, post-trade limit monitor, operator console and public release | Acceptance trade with repeated delivery, independent analytical verdict, F06-F09 matrix, benchmark actuals and evidence archive |
 
 Every release tags a commit whose quality gates pass and attaches its acceptance evidence,
 including the machine-readable failure-matrix result and independent verifier verdicts.
@@ -83,10 +96,10 @@ including the machine-readable failure-matrix result and independent verifier ve
 | Path | Contents |
 | --- | --- |
 | `services/` | Domain, engine and daemons, client gateway, sample client, console and optional extensions |
-| `contracts/` | Versioned Protobuf contract module (Avro schemas arrive with v1.0) |
+| `contracts/` | Versioned Protobuf contract module and Avro analytical schemas with compatibility fixtures |
 | `fixtures/` | Golden inputs and expected outputs for the acceptance and regression cases |
 | `tests/` | Independent oracle, Python verifier, integration and negative-control suites |
-| `deploy/` | Compose profiles for core, analytics and optional AI environments |
+| `deploy/` | Compose profiles for core, analytics and optional AI environments; ClickHouse schema and connector configurations |
 | `scripts/` | Fixture drivers, verification entry points, diagnostics and load tools |
 | `docs/` | Specification, wiki sources, architecture decision records and runbooks |
 | `releases/` | Release manifests, checksums and indexed evidence |
@@ -105,6 +118,17 @@ make chaos-test  # run the core failure matrix (F01, F02, F04, F10, F11)
 make demo-recovery  # v0.2: lost reply, promotion, recovery and RTO trials
 make chaos-recovery # v0.2: F03, F05 and the database part of F09
 make down        # stop services and preserve evidence and volumes
+```
+
+v1.0 adds the analytical profile:
+
+```bash
+make up-v1        # Kafka, Schema Registry, ClickHouse, Kafka Connect, relay, streams, console
+make demo-v1      # acceptance trade, repeated delivery, common cut and independent verification
+make chaos-v1     # F06-F09 failure matrix
+make bench-v1     # durable-reply throughput and latency actuals on this host
+make console-v1   # print the operator console URL (http://127.0.0.1:18080/)
+make down-v1      # stop the analytical profile
 ```
 
 `make demo` prints the evidence directory and a PASS/FAIL/BLOCKED verdict. A passing v0.1 run

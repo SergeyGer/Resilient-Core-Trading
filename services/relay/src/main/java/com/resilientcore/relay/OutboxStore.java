@@ -203,6 +203,33 @@ final class OutboxStore {
         return result;
     }
 
+    /** Reads committed execution events for one execution ID (used to replay a delivery). */
+    List<OutboxRow> readExecutionEvents(Connection connection, String executionId) {
+        List<OutboxRow> rows = new ArrayList<>();
+        String sql = "select e.command_seq, e.event_index, e.event_id, e.event_type, e.payload::text, "
+                + "extract(epoch from e.committed_at) * 1000 as committed_ms, o.id "
+                + "from journal_event e left join journal_outbox o "
+                + "on o.book_id = e.book_id and o.session_id = e.session_id "
+                + "and o.command_seq = e.command_seq and o.event_index = e.event_index "
+                + "where e.book_id = ? and e.session_id = ? and e.event_type = 'TradeExecuted' "
+                + "and e.payload ->> 'execution_id' = ? order by e.command_seq, e.event_index";
+        try (PreparedStatement statement = connection.prepareStatement(sql)) {
+            statement.setString(1, config.bookId());
+            statement.setString(2, config.sessionId());
+            statement.setString(3, executionId);
+            try (ResultSet result = statement.executeQuery()) {
+                while (result.next()) {
+                    rows.add(new OutboxRow(result.getLong(7), result.getLong(1), result.getInt(2),
+                            result.getString(3), result.getString(4), "executions.raw.v1",
+                            result.getString(5), (long) result.getDouble(6)));
+                }
+            }
+        } catch (SQLException exception) {
+            throw new AnalyticsException("cannot read the execution event: " + exception.getMessage(), exception);
+        }
+        return rows;
+    }
+
     List<LimitRow> readLimits(Connection connection) {
         List<LimitRow> rows = new ArrayList<>();
         try (PreparedStatement statement = connection.prepareStatement(

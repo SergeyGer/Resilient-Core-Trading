@@ -1,0 +1,139 @@
+{
+  "schema_version": 1,
+  "run_id": "bench-20261201T203036Z-0af922",
+  "git_sha": "cbaa2598cdb3602f3fef3f52be4300d5f651f155",
+  "engine_version": "1.0.0",
+  "release_scope": "v1.0 Post-Trade",
+  "profiles": {
+    "steady": {
+      "rate": 2000,
+      "warmup": 10,
+      "duration": 60,
+      "threads": 16
+    },
+    "burst": {
+      "rate": 5000,
+      "warmup": 2,
+      "duration": 10,
+      "threads": 24
+    }
+  },
+  "measurement_boundaries": {
+    "steady_accepted_per_second": "unique accepted PlaceLimit receipts divided by the measured interval; retries, rejections and errors counted separately",
+    "durable_client_reply_p99_ms": "from the client send until the committed receipt is received",
+    "internal_matching_p99_ms": "not instrumented in this run (requires engine-side histograms)",
+    "gateway_to_kafka_p99_ms": "not instrumented in this run (requires trace sampling)",
+    "failover_rto_ms": "measured by the v0.2 recovery trials, not by this protocol"
+  },
+  "measurements": {
+    "steady": {
+      "event": "bench_result",
+      "offered_per_second": 2000,
+      "threads": 16,
+      "warmup_seconds": 10,
+      "duration_seconds": 60,
+      "sent": 5545,
+      "accepted": 5545,
+      "rejected": 0,
+      "errors": 0,
+      "error_codes": {},
+      "accepted_per_second": 92.42,
+      "latency": {
+        "samples": 4465,
+        "p50_ms": 196.2,
+        "p95_ms": 399.628,
+        "p99_ms": 498.136,
+        "max_ms": 684.756165
+      },
+      "driver_elapsed_seconds": 71.14
+    },
+    "burst": {
+      "event": "bench_result",
+      "offered_per_second": 5000,
+      "threads": 24,
+      "warmup_seconds": 2,
+      "duration_seconds": 10,
+      "sent": 626,
+      "accepted": 626,
+      "rejected": 0,
+      "errors": 0,
+      "error_codes": {},
+      "accepted_per_second": 62.6,
+      "latency": {
+        "samples": 515,
+        "p50_ms": 442.706,
+        "p95_ms": 717.436,
+        "p99_ms": 818.359,
+        "max_ms": 928.80538
+      },
+      "driver_elapsed_seconds": 13.54
+    }
+  },
+  "relay_drain": {
+    "elapsed_seconds": 0.79,
+    "backlog_rows": 0,
+    "oldest_backlog_age_ms": 0,
+    "max_outbox_id": 0,
+    "cursor": 15898,
+    "published": 15586,
+    "last_topic": "orders.events.v1",
+    "last_partition": 0,
+    "last_offset": 2049,
+    "cursor_updated_at_epoch_ms": 1796157124681,
+    "event": "relay_drained",
+    "positions": {
+      "executions.raw.v1-2": 1,
+      "orders.events.v1-0": 2049,
+      "orders.events.v1-1": 2053,
+      "orders.events.v1-2": 2071
+    }
+  },
+  "environment": {
+    "host_cpu_model": "Intel Xeon Processor (Skylake, IBRS, no TSX)",
+    "host_cores": 8,
+    "host_memory_bytes": 16372264960,
+    "host_os": "Linux-6.8.0-147-generic-x86_64-with-glibc2.39",
+    "disk": "/dev/sda1       150G   97G   48G  68% /",
+    "java": [
+      "openjdk version \"21.0.13.1\" 2026-11-17"
+    ],
+    "images": {
+      "rct-journal": "",
+      "rct-kafka": "",
+      "rct-clickhouse": "",
+      "rct-connect": ""
+    },
+    "journal_durability": "synchronous_commit=on, fsync=on (compose command flags)",
+    "acceptance_host_certified_as_reference": false,
+    "reference_host_note": "the specification requires a separately declared reference host; these are actuals on the available acceptance host"
+  },
+  "comparisons": {
+    "steady_accepted_per_second": {
+      "target": 5000,
+      "actual": 92.42,
+      "status": "BELOW_TARGET"
+    },
+    "internal_matching_p99_ms": {
+      "target": 5.0,
+      "actual": null,
+      "status": "NOT_MEASURED"
+    },
+    "durable_client_reply_p99_ms": {
+      "target": 10.0,
+      "actual": 498.136,
+      "status": "BELOW_TARGET"
+    },
+    "gateway_to_kafka_p99_ms": {
+      "target": 15.0,
+      "actual": null,
+      "status": "NOT_MEASURED"
+    },
+    "failover_rto_ms": {
+      "target": 3000,
+      "actual": null,
+      "status": "NOT_MEASURED"
+    }
+  },
+  "reproduction": "make bench-v1",
+  "verdict": "MEASURED"
+}

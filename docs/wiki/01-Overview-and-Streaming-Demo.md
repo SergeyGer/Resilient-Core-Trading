@@ -121,10 +121,13 @@ make offline-verify # run a local incident while outbound access is blocked
 ```
 
 Under v0.1, `make demo` drives the core profile and matches the two-fill acceptance case in
-memory and from durable storage. Under v0.2, `make demo-recovery` starts two engine daemons and the
-gRPC gateway, runs step 4 (stop after commit, retry after promotion), exports and verifies the
-journal and performs three witnessed RTO trials; `make chaos-recovery` re-runs F03, F05 and the
-database part of F09. Step 5 needs the v1.0 relay, canonical stream and ClickHouse projection.
+memory and from durable storage. Under v0.2, `make demo-recovery` runs step 4 (stop after commit,
+retry after promotion), exports and verifies the journal and performs three witnessed RTO trials.
+Under v1.0, `make demo-v1` runs steps 3-5 end to end: the trade goes through the gRPC gateway, the
+second fill is delivered again at a new Kafka offset, a terminal marker closes the run at the
+declared cut, and the independent analytical verifier confirms two unique fills, three raw
+deliveries, USD 66,000 turnover, 8,250 bps utilization, one 80% warning and zero 100% alerts in
+ClickHouse. `make chaos-v1` re-runs F06-F09.
 
 Reproduction is expected to work from a fresh clone on the declared prerequisites: Docker with
 Compose, Java 21, Maven and Python 3.12. The Python verifier uses the standard library only, so

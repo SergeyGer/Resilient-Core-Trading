@@ -64,13 +64,25 @@ def latest_run(prefix: str) -> Path:
 def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("--tag", required=True, help="release tag, for example v0.2.0")
-    parser.add_argument("--scope", default="core", choices=["core", "recovery"])
+    parser.add_argument("--scope", default="core", choices=["core", "recovery", "analytics"])
     parser.add_argument("--demo-run", default=None)
     parser.add_argument("--chaos-run", default=None)
     args = parser.parse_args()
 
     recovery = args.scope == "recovery"
-    if recovery:
+    if args.scope == "analytics":
+        demo_dir = Path(args.demo_run) if args.demo_run else latest_run("v1-demo")
+        chaos_dir = Path(args.chaos_run) if args.chaos_run else latest_run("v1-chaos")
+        demo = json.loads((demo_dir / "demo-v1-manifest.json").read_text())
+        chaos = json.loads((chaos_dir / "chaos-v1-manifest.json").read_text())
+        bench = None
+        try:
+            bench_dir = latest_run("bench")
+            bench = json.loads((bench_dir / "bench-manifest.json").read_text())
+        except SystemExit:
+            bench = None
+        recovery = False
+    elif recovery:
         demo_dir = Path(args.demo_run) if args.demo_run else latest_run("demo-v02")
         chaos_dir = Path(args.chaos_run) if args.chaos_run else latest_run("chaos-v02")
         demo = json.loads((demo_dir / "demo-v02-manifest.json").read_text())
@@ -83,7 +95,15 @@ def main() -> int:
 
     example_dir = common.ROOT / "evidence" / "examples" / args.tag
     example_dir.mkdir(parents=True, exist_ok=True)
-    if recovery:
+    if args.scope == "analytics":
+        (example_dir / "demo-v1-manifest.json").write_text(json.dumps(demo, indent=2) + "\n")
+        (example_dir / "chaos-v1-manifest.json").write_text(json.dumps(chaos, indent=2) + "\n")
+        analytics_verdict = demo_dir / "verification-analytics" / "analytics-verdict.json"
+        if analytics_verdict.exists():
+            (example_dir / "analytics-verdict.json").write_text(analytics_verdict.read_text())
+        if bench is not None:
+            (example_dir / "bench-manifest.json").write_text(json.dumps(bench, indent=2) + "\n")
+    elif recovery:
         verdict_path = demo_dir / "verification" / "verdict.json"
         if verdict_path.exists():
             (example_dir / "lost-reply-verdict.json").write_text(verdict_path.read_text())
@@ -98,7 +118,18 @@ def main() -> int:
         (example_dir / "demo-manifest.json").write_text(json.dumps(demo, indent=2) + "\n")
         (example_dir / "chaos-result.json").write_text(json.dumps(chaos, indent=2) + "\n")
     example_readme = example_dir / "README.md"
-    if recovery:
+    if args.scope == "analytics":
+        example_readme.write_text(
+            "# Committed acceptance example\n\n"
+            f"Compact copy of the v1.0 analytical acceptance evidence for release `{args.tag}`.\n\n"
+            "| File | Content |\n| --- | --- |\n"
+            "| `demo-v1-manifest.json` | Acceptance trade, repeated delivery, common cut and checks |\n"
+            "| `chaos-v1-manifest.json` | Failure-matrix result (F06-F09) |\n"
+            "| `analytics-verdict.json` | Independent analytical verifier verdict at the cut |\n"
+            "| `bench-manifest.json` | Measured durable-reply actuals and environment |\n\n"
+            "Full run directories are produced by `make demo-v1`, `make chaos-v1` and `make bench-v1`\n"
+            "and are attached to the GitHub release as an evidence archive with checksums.\n")
+    elif recovery:
         example_readme.write_text(
             "# Committed acceptance example\n\n"
             f"Compact copy of the recovery acceptance evidence recorded for release `{args.tag}`.\n\n"
@@ -131,7 +162,28 @@ def main() -> int:
 
     release_dir = common.ROOT / "releases" / args.tag
     release_dir.mkdir(parents=True, exist_ok=True)
-    if recovery:
+    if args.scope == "analytics":
+        acceptance = {
+            "demo_run_id": demo["run_id"],
+            "demo_verdict": demo["verdict"],
+            "acceptance_trade": demo.get("acceptance_trade"),
+            "repeated_delivery": demo.get("repeated_delivery"),
+            "projection": demo.get("projection"),
+            "checks": demo.get("checks"),
+            "analytics_verdict": demo.get("analytics_verdict", {}).get("verdict"),
+            "failure_matrix": {
+                "run_id": chaos["run_id"],
+                "verdict": chaos["verdict"],
+                "matrix": chaos["matrix"],
+                "checks": chaos["checks"],
+            },
+            "benchmark": None if bench is None else {
+                "run_id": bench["run_id"],
+                "comparisons": bench.get("comparisons"),
+                "environment": bench.get("environment"),
+            },
+        }
+    elif recovery:
         acceptance = {
             "demo_run_id": demo["run_id"],
             "demo_verdict": demo["verdict"],

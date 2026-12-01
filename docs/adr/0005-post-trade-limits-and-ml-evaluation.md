@@ -1,6 +1,6 @@
 # ADR 0005: Post-trade limits and ML evaluation
 
-- **Status:** Proposed — v1.0 and v1.1 decision
+- **Status:** Accepted for post-trade limits in v1.0.0; the ML evaluation part remains proposed for v1.1
 - **Applies to:** v1.0 and v1.1
 - **Supersedes:** none
 - **Related:** [ADR 0001](0001-scope-and-numeric-units.md), [ADR 0004](0004-kafka-and-clickhouse-deduplication.md)

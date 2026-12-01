@@ -22,36 +22,48 @@ public final class FaultPoint {
 
     private final String armed;
     private final Long armedSequence;
+    private final String armedEventType;
     private final Path markerDir;
 
-    private FaultPoint(String armed, Long armedSequence, Path markerDir) {
+    private FaultPoint(String armed, Long armedSequence, String armedEventType, Path markerDir) {
         this.armed = armed;
         this.armedSequence = armedSequence;
+        this.armedEventType = armedEventType;
         this.markerDir = markerDir;
     }
 
     public static FaultPoint fromEnvironment() {
         String armed = System.getenv("FAULT_BARRIER");
         if (armed == null || armed.isBlank() || "none".equalsIgnoreCase(armed)) {
-            return new FaultPoint(null, null, null);
+            return new FaultPoint(null, null, null, null);
         }
         String sequence = System.getenv("FAULT_BARRIER_SEQUENCE");
         Long armedSequence = sequence == null || sequence.isBlank() ? null : Long.parseLong(sequence.trim());
+        String eventType = System.getenv("FAULT_BARRIER_EVENT_TYPE");
         String marker = System.getenv("FAULT_MARKER_DIR");
         return new FaultPoint(armed.trim(), armedSequence,
+                eventType == null || eventType.isBlank() ? null : eventType.trim(),
                 marker == null || marker.isBlank() ? null : Path.of(marker));
     }
 
     public void hit(String boundary, long sequence) {
+        hit(boundary, sequence, null);
+    }
+
+    public void hit(String boundary, long sequence, String eventType) {
         if (armed == null || !armed.equals(boundary)) {
             return;
         }
         if (armedSequence != null && armedSequence != sequence) {
             return;
         }
+        if (armedEventType != null && !armedEventType.equalsIgnoreCase(eventType)) {
+            return;
+        }
         String line = String.format(Locale.ROOT,
-                "{\"fault_barrier_reached\":\"%s\",\"sequence\":%d,\"observed_at\":\"%s\"}%n",
-                boundary, sequence, Instant.now());
+                "{\"fault_barrier_reached\":\"%s\",\"sequence\":%d,\"event_type\":\"%s\","
+                        + "\"observed_at\":\"%s\"}%n",
+                boundary, sequence, eventType == null ? "" : eventType, Instant.now());
         System.out.print(line);
         System.out.flush();
         if (markerDir != null) {

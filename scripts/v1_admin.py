@@ -159,6 +159,21 @@ def stop_process(name: str) -> None:
     path.unlink(missing_ok=True)
 
 
+def kill_port(port: int) -> None:
+    """Kills any process listening on the given loopback port (stale stack instances)."""
+    for _ in range(3):
+        result = run(["bash", "-c", f"ss -tlnp 2>/dev/null | grep ':{port} ' | "
+                                    "grep -oP 'pid=\\K[0-9]+' | head -1"], check=False)
+        pid_text = result.stdout.strip()
+        if not pid_text:
+            return
+        try:
+            os.kill(int(pid_text), signal.SIGKILL)
+        except (ProcessLookupError, ValueError):
+            pass
+        time.sleep(0.5)
+
+
 def host_env(extra: dict[str, str] | None = None) -> dict[str, str]:
     env = common.engine_env()
     env.setdefault("KAFKA_BOOTSTRAP_SERVERS", "127.0.0.1:9092")
@@ -174,7 +189,7 @@ def host_env(extra: dict[str, str] | None = None) -> dict[str, str]:
 def wait_infra(timeout: float = 300.0) -> None:
     deadline = time.monotonic() + timeout
     checks = {
-        "kafka": lambda: "Healthy" in compose_ps("rct-kafka"),
+        "kafka": lambda: "healthy" in compose_ps("rct-kafka"),
         "schema-registry": lambda: wait_http("http://127.0.0.1:8081/subjects", 1),
         "clickhouse": lambda: wait_http(f"{CH_URL}/ping", 1),
         "connect": lambda: wait_http(f"{CONNECT_URL}/", 1),
@@ -210,7 +225,10 @@ def up() -> int:
     core = ROOT / "deploy" / "compose" / "docker-compose.core.yml"
     run(["docker", "compose", "-f", str(core), "down"], check=False, timeout=180)
     prepare_connect_plugin()
-    compose("up", "-d", "--build", "--wait")
+    image = run(["docker", "image", "inspect", "resilient-v1-connect"], check=False)
+    if image.returncode != 0:
+        compose("build", "connect")
+    compose("up", "-d", "--wait")
     wait_infra()
     apply_clickhouse_schema()
     env = host_env()
@@ -221,6 +239,7 @@ def up() -> int:
     start_streams(env)
     wait_http(f"http://127.0.0.1:{STREAMS_STATUS_PORT}/status", 90)
     start_engines_and_gateway(env)
+    start_console(env)
     run(["python3", str(ROOT / "scripts" / "connectors.py"), "register", "--wait"], env=env,
         timeout=240)
     print(json.dumps(status(), indent=2))
@@ -231,11 +250,17 @@ def start_relay(env: dict[str, str]) -> None:
     start_process("relay", ["java", "-jar", str(RELAY_JAR), "run"], env)
 
 
-def start_streams(env: dict[str, str]) -> None:
-    start_process("streams", ["java", "-jar", str(STREAMS_JAR)], env)
+def start_streams(env: dict[str, str], application_id: str | None = None) -> None:
+    process_env = dict(env)
+    if application_id:
+        process_env["STREAMS_APPLICATION_ID"] = application_id
+    start_process("streams", ["java", "-jar", str(STREAMS_JAR)], process_env)
 
 
 def start_engines_and_gateway(env: dict[str, str]) -> None:
+    if servers.tcp_open(ENGINE_A_PORT) and servers.tcp_open(ENGINE_B_PORT) and servers.tcp_open(GATEWAY_PORT):
+        servers.wait_any_leader([ENGINE_A_PORT, ENGINE_B_PORT])
+        return
     start_process("engine-a", ["java", "-cp", str(common.ENGINE_JAR),
                                "com.resilientcore.engine.daemon.EngineDaemon",
                                "--owner", "engine-a", "--port", str(ENGINE_A_PORT),
@@ -258,8 +283,16 @@ def start_engines_and_gateway(env: dict[str, str]) -> None:
     servers.wait_port(GATEWAY_PORT, timeout=60)
 
 
+def start_console(env: dict[str, str]) -> None:
+    if servers.tcp_open(18080):
+        return
+    kill_port(18080)
+    start_process("console", ["java", "-jar", str(common.CONSOLE_JAR), "--port", "18080"], env)
+    servers.wait_port(18080, timeout=60)
+
+
 def stop_host_processes() -> None:
-    for name in ("gateway", "engine-b", "engine-a", "streams", "relay"):
+    for name in ("console", "gateway", "engine-b", "engine-a", "streams", "relay"):
         stop_process(name)
 
 
@@ -294,7 +327,7 @@ def delete_topics(prefixes: list[str], timeout: float = 90.0) -> int:
     targets = [topic for topic in topics if any(topic.startswith(prefix) for prefix in prefixes)]
     if targets:
         kafka(["kafka-topics --bootstrap-server localhost:29092 --delete --topic "
-               + " --topic ".join(targets)])
+               + ",".join(targets)])
         deadline = time.monotonic() + timeout
         while time.monotonic() < deadline:
             remaining = set(kafka(["kafka-topics --bootstrap-server localhost:29092 --list"]).split())
@@ -309,28 +342,35 @@ def delete_consumer_groups(groups: list[str]) -> None:
         kafka(["kafka-consumer-groups --bootstrap-server localhost:29092 --delete --group " + group])
 
 
-def reset_analytics() -> int:
+def reset_analytics(application_id: str | None = None) -> int:
     """Recreates the analytical namespace so an acceptance run starts from zero."""
     steps: list[str] = []
     stop_process("streams")
     stop_process("relay")
+    kill_port(RELAY_STATUS_PORT)
+    kill_port(STREAMS_STATUS_PORT)
+    steps.append("stale stack processes stopped")
     delete_connector()
     steps.append("connector deleted")
     delete_consumer_groups(["rct-analytics", "connect-analytics-sink"])
     steps.append("consumer groups deleted")
     deleted = delete_topics(USER_TOPICS + [STREAMS_INTERNAL_PREFIX])
     steps.append(f"{deleted} kafka topics deleted")
-    # Kafka Connect keeps its own state topics; recreate the worker so they are rebuilt cleanly.
-    run(["docker", "compose", "-f", str(COMPOSE_V1), "stop", "connect"], check=False, timeout=180)
-    kafka(["kafka-topics --bootstrap-server localhost:29092 --delete --topic " + " --topic ".join(CONNECT_TOPICS)])
-    delete_topics(CONNECT_TOPICS)
-    steps.append("connect state topics deleted")
-    run(["docker", "compose", "-f", str(COMPOSE_V1), "up", "-d", "--force-recreate", "connect"], timeout=600)
-    wait_http(f"{CONNECT_URL}/", 180)
-    steps.append("connect restarted")
+    # The connector is stopped through its REST API; its exactly-once offsets live in a KeeperMap
+    # table that is truncated while no connector task is running. The Connect worker itself is
+    # left running so a reset stays quick and independent of container restarts.
+    if not wait_http(f"{CONNECT_URL}/", 60):
+        run(["docker", "compose", "-f", str(COMPOSE_V1), "up", "-d", "connect"], timeout=600)
+        wait_http(f"{CONNECT_URL}/", 240)
+    time.sleep(1)
+    try:
+        ch_query("TRUNCATE TABLE rct.connect_state")
+    except Exception:  # noqa: BLE001 - table appears only after the connector's first start
+        pass
+    steps.append("exactly-once connector state cleared")
     apply_clickhouse_schema()
     for table in ("executions_raw", "executions_canonical", "order_events", "turnover", "alerts",
-                  "integrity_alerts", "data_quality", "run_markers"):
+                  "integrity_alerts", "data_quality", "run_markers", "connect_state"):
         print(f"truncating rct.{table}", flush=True)
         ch_query(f"TRUNCATE TABLE rct.{table}")
     steps.append("clickhouse tables truncated")
@@ -344,14 +384,72 @@ def reset_analytics() -> int:
     wait_http(f"http://127.0.0.1:{RELAY_STATUS_PORT}/status", 120)
     run(["java", "-jar", str(RELAY_JAR), "seed-limits"], env=env, timeout=120)
     steps.append("relay restarted and limits seeded")
-    start_streams(env)
+    start_streams(env, application_id)
     wait_http(f"http://127.0.0.1:{STREAMS_STATUS_PORT}/status", 120)
     run(["python3", str(ROOT / "scripts" / "connectors.py"), "register", "--wait"], env=env,
         timeout=240)
-    steps.append("streams and connector running")
+    raw_offsets = kafka(["kafka-run-class kafka.tools.GetOffsetShell --bootstrap-server "
+                         "localhost:29092 --topic executions.raw.v1"]).strip()
+    leftovers = [item for item in raw_offsets.split() if item.rsplit(":", 1)[-1] != "0"]
+    if leftovers:
+        raise RuntimeError(f"raw topic still has records after the reset: {raw_offsets}")
+    steps.append(f"streams and connector running ({application_id or 'rct-analytics'})")
+    steps.append(f"raw topic offsets: {raw_offsets}")
     result = {"status": "reset", "steps": steps}
     print(json.dumps(result, indent=2))
     return 0
+
+
+def infra_ready() -> bool:
+    try:
+        wait_infra(240)
+        return True
+    except Exception:
+        return False
+
+
+def ensure_up() -> None:
+    """Idempotently starts the v1 infrastructure and host services."""
+    ensure_built()
+    if not infra_ready():
+        up()
+        return
+    env = host_env()
+    if not wait_http(f"http://127.0.0.1:{RELAY_STATUS_PORT}/status", 1):
+        start_relay(env)
+        wait_http(f"http://127.0.0.1:{RELAY_STATUS_PORT}/status", 120)
+        run(["java", "-jar", str(RELAY_JAR), "seed-limits"], env=env, timeout=120)
+    if not wait_http(f"http://127.0.0.1:{STREAMS_STATUS_PORT}/status", 1):
+        start_streams(env)
+        wait_http(f"http://127.0.0.1:{STREAMS_STATUS_PORT}/status", 120)
+    if not servers.tcp_open(ENGINE_A_PORT) or not servers.tcp_open(ENGINE_B_PORT):
+        start_process("engine-a", ["java", "-cp", str(common.ENGINE_JAR),
+                                   "com.resilientcore.engine.daemon.EngineDaemon",
+                                   "--owner", "engine-a", "--port", str(ENGINE_A_PORT),
+                                   "--lease-seconds", "2", "--tick-ms", "150"],
+                      host_env({"ENGINE_OWNER": "engine-a"}))
+        start_process("engine-b", ["java", "-cp", str(common.ENGINE_JAR),
+                                   "com.resilientcore.engine.daemon.EngineDaemon",
+                                   "--owner", "engine-b", "--port", str(ENGINE_B_PORT),
+                                   "--lease-seconds", "2", "--tick-ms", "150"],
+                      host_env({"ENGINE_OWNER": "engine-b"}))
+        servers.wait_port(ENGINE_A_PORT, timeout=60)
+        servers.wait_port(ENGINE_B_PORT, timeout=60)
+    if not servers.tcp_open(GATEWAY_PORT):
+        start_process("gateway", ["java", "-jar", str(common.GATEWAY_JAR), "--port", str(GATEWAY_PORT)],
+                      host_env({
+                          "ENGINE_ENDPOINTS": f"engine-a=http://127.0.0.1:{ENGINE_A_PORT},"
+                                              f"engine-b=http://127.0.0.1:{ENGINE_B_PORT}",
+                          "GATEWAY_PORT": str(GATEWAY_PORT),
+                      }))
+        servers.wait_port(GATEWAY_PORT, timeout=60)
+    servers.wait_any_leader([ENGINE_A_PORT, ENGINE_B_PORT])
+    start_console(env)
+    try:
+        http_json(f"{CONNECT_URL}/connectors/analytics-sink/status")
+    except Exception:
+        run(["python3", str(ROOT / "scripts" / "connectors.py"), "register", "--wait"], env=env,
+            timeout=240)
 
 
 def status() -> dict:
@@ -371,6 +469,7 @@ def status() -> dict:
         "streams": safe(lambda: http_json(f"http://127.0.0.1:{STREAMS_STATUS_PORT}/status")),
         "gateway": safe(lambda: servers.engine_status(ENGINE_A_PORT)),
         "connectors": safe(lambda: http_json(f"{CONNECT_URL}/connectors")),
+        "console_url": "http://127.0.0.1:18080/",
         "clickhouse": safe(lambda: ch_query("SELECT count() FROM rct.executions_canonical").strip()),
     }
 

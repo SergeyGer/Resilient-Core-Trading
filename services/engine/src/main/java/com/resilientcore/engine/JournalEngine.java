@@ -251,7 +251,7 @@ public final class JournalEngine implements AutoCloseable {
     // ---------------------------------------------------------------- commands
 
     /** Commits one command and returns its durable receipt. */
-    public Map<String, Object> submit(Command command) {
+    public synchronized Map<String, Object> submit(Command command) {
         String digest = command.requestDigest();
         try (Connection connection = db.connect()) {
             try {
@@ -854,7 +854,7 @@ public final class JournalEngine implements AutoCloseable {
     public Map<String, Object> snapshot() {
         try (Connection connection = db.connect()) {
             BookRow row = lockBookRow(connection);
-            long epoch = acquireOwnership(connection, row);
+            // A snapshot is a storage write: it must not compete for the engine write lease.
             Recovery recovery = rebuild(connection, row.lastSequence(), row.lastBookHash());
             String document = recovery.book().canonicalDocument();
             String checksum = Hashing.sha256Hex(document);
@@ -872,24 +872,12 @@ public final class JournalEngine implements AutoCloseable {
                 statement.setString(6, document);
                 statement.executeUpdate();
             }
-            try (PreparedStatement statement = connection.prepareStatement(
-                    "update journal_book set epoch = ?, owner = ?, lease_expiry = now() + (? * interval '1 second'), "
-                            + "updated_at = now() where book_id = ? and session_id = ? and epoch = ?")) {
-                statement.setLong(1, epoch);
-                statement.setString(2, config.ownerId());
-                statement.setLong(3, config.leaseSeconds());
-                statement.setString(4, config.bookId());
-                statement.setString(5, config.sessionId());
-                statement.setLong(6, epoch);
-                statement.executeUpdate();
-            }
             connection.commit();
             Map<String, Object> report = Json.object();
             report.put("snapshot_seq", recovery.book().lastSequence());
             report.put("checksum", checksum);
             report.put("canonical_hash", hash);
             report.put("order_count", recovery.book().orders().size());
-            report.put("epoch", epoch);
             return report;
         } catch (SQLException exception) {
             throw new EngineException("snapshot failed: " + exception.getMessage(), exception);

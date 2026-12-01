@@ -89,6 +89,7 @@ public final class ClientMain {
                 case "get-command" -> getCommand(stub, options);
                 case "get-order" -> getOrder(stub, options);
                 case "status" -> status(stub, options);
+                case "bench" -> bench(stub, options);
                 default -> {
                     System.err.println(Json.write(error("UNKNOWN_COMMAND", command)));
                     System.out.println(usage());
@@ -206,6 +207,141 @@ public final class ClientMain {
         output.put("journal_state", status.getJournalState());
         System.out.println(Json.write(output));
         return 0;
+    }
+
+    // ---------------------------------------------------------------- load driver
+
+    /**
+     * Rate-controlled durable-reply benchmark. Each thread offers its share of the configured
+     * rate, records the end-to-end latency of committed receipts and reports percentiles.
+     */
+    private static int bench(TradingGatewayGrpc.TradingGatewayBlockingStub stub, Options options) {
+        int threads = options.intValue("threads", 8);
+        long warmupSeconds = options.intValue("warmup", 10);
+        long durationSeconds = options.intValue("duration", 60);
+        double ratePerSecond = Double.parseDouble(options.get("rate", "500"));
+        long priceTicks = Long.parseLong(options.get("price-ticks", "12000"));
+        long lots = Long.parseLong(options.get("lots", "100"));
+        String session = options.get("session", "bench");
+        String prefix = options.get("command-prefix", "bench");
+        Side side = "BUY".equalsIgnoreCase(options.get("side", "SELL")) ? Side.SIDE_BUY : Side.SIDE_SELL;
+        long deadlineMillis = options.intValue("deadline-ms", 8000);
+        long perThreadRate = Math.max(1L, Math.round(ratePerSecond / threads));
+        long intervalNanos = Math.max(1L, 1_000_000_000L / perThreadRate);
+        java.util.concurrent.atomic.AtomicLong sent = new java.util.concurrent.atomic.AtomicLong();
+        java.util.concurrent.atomic.AtomicLong accepted = new java.util.concurrent.atomic.AtomicLong();
+        java.util.concurrent.atomic.AtomicLong rejected = new java.util.concurrent.atomic.AtomicLong();
+        java.util.concurrent.atomic.AtomicLong errors = new java.util.concurrent.atomic.AtomicLong();
+        java.util.concurrent.ConcurrentHashMap<String, java.util.concurrent.atomic.AtomicLong> errorCodes =
+                new java.util.concurrent.ConcurrentHashMap<>();
+        java.util.List<long[]> latencyLists = java.util.Collections.synchronizedList(new java.util.ArrayList<>());
+        java.util.concurrent.ExecutorService executor =
+                java.util.concurrent.Executors.newFixedThreadPool(threads);
+        long measureStart = System.nanoTime() + warmupSeconds * 1_000_000_000L;
+        long measureEnd = measureStart + durationSeconds * 1_000_000_000L;
+        for (int threadIndex = 0; threadIndex < threads; threadIndex++) {
+            final int index = threadIndex;
+            executor.submit(() -> {
+                java.util.List<Long> samples = new java.util.ArrayList<>();
+                long next = System.nanoTime();
+                int counter = 0;
+                while (System.nanoTime() < measureEnd) {
+                    long now = System.nanoTime();
+                    if (now < next) {
+                        try {
+                            Thread.sleep(Math.max(0L, (next - now) / 1_000_000L));
+                        } catch (InterruptedException interrupted) {
+                            Thread.currentThread().interrupt();
+                            return;
+                        }
+                    }
+                    next += intervalNanos;
+                    counter++;
+                    boolean measuring = System.nanoTime() >= measureStart;
+                    String commandId = prefix + "-" + index + "-" + counter;
+                    sent.incrementAndGet();
+                    long started = System.nanoTime();
+                    try {
+                        PlaceLimitRequest request = PlaceLimitRequest.newBuilder()
+                                .setCommandId(commandId)
+                                .setSessionId(session)
+                                .setSymbol("EURUSD")
+                                .setSide(side)
+                                .setPriceTicks(priceTicks)
+                                .setQuantityLots(lots)
+                                .build();
+                        CommandReceipt receipt = stub.withDeadlineAfter(deadlineMillis,
+                                TimeUnit.MILLISECONDS).placeLimit(request);
+                        if (receipt.getOutcome() == CommandOutcome.COMMAND_OUTCOME_ACCEPTED) {
+                            accepted.incrementAndGet();
+                        } else {
+                            rejected.incrementAndGet();
+                        }
+                        if (measuring) {
+                            samples.add(System.nanoTime() - started);
+                        }
+                    } catch (StatusRuntimeException failure) {
+                        errors.incrementAndGet();
+                        errorCodes.computeIfAbsent(failure.getStatus().getCode().name(),
+                                ignored -> new java.util.concurrent.atomic.AtomicLong()).incrementAndGet();
+                    }
+                }
+                long[] values = new long[samples.size()];
+                for (int sample = 0; sample < values.length; sample++) {
+                    values[sample] = samples.get(sample);
+                }
+                latencyLists.add(values);
+            });
+        }
+        executor.shutdown();
+        try {
+            executor.awaitTermination(durationSeconds + warmupSeconds + 120, TimeUnit.SECONDS);
+        } catch (InterruptedException interrupted) {
+            Thread.currentThread().interrupt();
+        }
+        long totalSamples = latencyLists.stream().mapToLong(values -> values.length).sum();
+        long[] merged = new long[(int) totalSamples];
+        int offset = 0;
+        for (long[] values : latencyLists) {
+            System.arraycopy(values, 0, merged, offset, values.length);
+            offset += values.length;
+        }
+        java.util.Arrays.sort(merged);
+        java.util.Map<String, Object> output = Json.object();
+        output.put("event", "bench_result");
+        output.put("offered_per_second", ratePerSecond);
+        output.put("threads", threads);
+        output.put("warmup_seconds", warmupSeconds);
+        output.put("duration_seconds", durationSeconds);
+        output.put("sent", sent.get());
+        output.put("accepted", accepted.get());
+        output.put("rejected", rejected.get());
+        output.put("errors", errors.get());
+        java.util.Map<String, Object> codes = Json.object();
+        for (java.util.Map.Entry<String, java.util.concurrent.atomic.AtomicLong> entry : errorCodes.entrySet()) {
+            codes.put(entry.getKey(), entry.getValue().get());
+        }
+        output.put("error_codes", codes);
+        output.put("accepted_per_second", durationSeconds <= 0 ? 0
+                : Math.round(accepted.get() * 100.0 / durationSeconds) / 100.0);
+        java.util.Map<String, Object> latency = Json.object();
+        latency.put("samples", merged.length);
+        latency.put("p50_ms", percentileMillis(merged, 0.50));
+        latency.put("p95_ms", percentileMillis(merged, 0.95));
+        latency.put("p99_ms", percentileMillis(merged, 0.99));
+        latency.put("max_ms", merged.length == 0 ? 0 : merged[merged.length - 1] / 1_000_000.0);
+        output.put("latency", latency);
+        System.out.println(Json.write(output));
+        return 0;
+    }
+
+    private static double percentileMillis(long[] sorted, double percentile) {
+        if (sorted.length == 0) {
+            return 0.0;
+        }
+        int index = (int) Math.ceil(percentile * sorted.length) - 1;
+        index = Math.max(0, Math.min(index, sorted.length - 1));
+        return Math.round(sorted[index] / 1_000.0) / 1_000.0;
     }
 
     // ---------------------------------------------------------------- retries and state
