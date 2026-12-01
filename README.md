@@ -22,6 +22,7 @@ limit utilization, exactly **one** 80 % warning and **zero** 100 % alerts.
 | v0.1 Core | One book, durable journal, exact replay, minimal operator view, reference matcher and fixtures | [Released](https://github.com/SergeyGer/Resilient-Core-Trading/releases/tag/v0.1.0) |
 | v0.2 Recovery | Client/gateway receipts, warm standby, fenced leadership, lost-reply recovery | [Released](https://github.com/SergeyGer/Resilient-Core-Trading/releases/tag/v0.2.0) |
 | v1.0 Post trade | Kafka, Avro, ClickHouse, limit monitor, operator console, public release | [Released](https://github.com/SergeyGer/Resilient-Core-Trading/releases/tag/v1.0.0) |
+| v1.1 Sentinel | ML anomaly detector for unusual utilization velocity, rule baseline, determinism and held-out evaluation | [Released](https://github.com/SergeyGer/Resilient-Core-Trading/releases/tag/v1.1.0) |
 | v1.1 Sentinel | Optional ML anomaly detection with held-out evaluation | Planned |
 | v2.0 Assistant | Local read-only incident investigation assistant | Planned |
 
@@ -76,6 +77,20 @@ reviewable Markdown transcription is generated from it.
 - Independent analytical verifier, v1.0 operator console, F06-F09 failure matrix and the
   benchmark protocol driver; the analytical end-to-end gate is a scheduled workflow.
 
+### v1.1 Sentinel additions
+
+- Optional Sentinel service that consumes canonical executions and reference limits, computes
+  versioned rolling features over event timestamps, and publishes review signals to
+  `sentinel.alerts.v1`. It never blocks execution or post-trade notifications and keeps running as
+  the rule baseline when the model is disabled or offline.
+- One online Half-Space Trees candidate plus the calibrated rolling-rate rule baseline; both are
+  compared at a matched false-alert budget. Sibling fills of the same parent order are grouped in
+  the split-order feature, and deterministic data-quality checks cover missing fields, schema
+  inconsistency and null-rate shifts.
+- Deterministic corpus generator with separate training, calibration and holdout seeds, an
+  independent evaluator that freezes thresholds before the holdout, per-episode results and the
+  ML01/ML02 release evidence; the v1 regression is repeated with the model enabled and disabled.
+
 See the [Wiki](https://github.com/SergeyGer/Resilient-Core-Trading/wiki) for the guides that
 accompany each release. The working slices are documented as GitHub issues and shipped as
 tagged releases; every release attaches its acceptance evidence to the tag.
@@ -87,6 +102,7 @@ tagged releases; every release attaches its acceptance evidence to the tag.
 | [v0.1.0](https://github.com/SergeyGer/Resilient-Core-Trading/releases/tag/v0.1.0) | Core journal, replay, verification and operator view | Release manifest, checksums and evidence archive attached to the tag |
 | [v0.2.0](https://github.com/SergeyGer/Resilient-Core-Trading/releases/tag/v0.2.0) | Fenced leadership, gRPC gateway receipts and lost-reply recovery | Release manifest, checksums, lost-reply verdict, recovery matrix and evidence archive |
 | [v1.0.0](https://github.com/SergeyGer/Resilient-Core-Trading/releases/tag/v1.0.0) | Kafka, ClickHouse, post-trade limit monitor, operator console and public release | Acceptance trade with repeated delivery, independent analytical verdict, F06-F09 matrix, benchmark actuals and evidence archive |
+| [v1.1.0](https://github.com/SergeyGer/Resilient-Core-Trading/releases/tag/v1.1.0) | ML Sentinel anomaly detector with a rule baseline and held-out evaluation | ML01/ML02 evidence with the committed corpus manifest, per-episode results, data-quality checks, and the v1 regression with the model enabled and disabled |
 
 Every release tags a commit whose quality gates pass and attaches its acceptance evidence,
 including the machine-readable failure-matrix result and independent verifier verdicts.
@@ -128,6 +144,7 @@ make demo-v1      # acceptance trade, repeated delivery, common cut and independ
 make chaos-v1     # F06-F09 failure matrix
 make bench-v1     # durable-reply throughput and latency actuals on this host
 make console-v1   # print the operator console URL (http://127.0.0.1:18080/)
+make ml-v1        # v1.1: corpus, ML01/ML02 evaluation and the v1 regression in both modes
 make down-v1      # stop the analytical profile
 ```
 

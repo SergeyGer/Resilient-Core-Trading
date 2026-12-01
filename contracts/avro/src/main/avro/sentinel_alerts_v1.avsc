@@ -1,0 +1,30 @@
+{
+  "type": "record",
+  "name": "SentinelAlertsV1",
+  "namespace": "com.resilientcore.contracts.avro.v1",
+  "doc": "Review signal raised by the ML Sentinel. It is not a trading or post-trade block; operators decide what to do from the console or the evidence.",
+  "fields": [
+    {"name": "schema_version", "type": "int"},
+    {"name": "alert_id", "type": "string"},
+    {"name": "alert_kind", "type": "string", "doc": "REVIEW_SIGNAL"},
+    {"name": "signal", "type": "string", "doc": "MODEL or RULE"},
+    {"name": "model_version", "type": "string"},
+    {"name": "feature_version", "type": "string"},
+    {"name": "session_id", "type": "string"},
+    {"name": "buyer_id", "type": "string"},
+    {"name": "event_ts_ms", "type": "long", "doc": "Event timestamp of the observation that produced the alert"},
+    {"name": "window_start_ms", "type": "long"},
+    {"name": "window_end_ms", "type": "long"},
+    {"name": "score", "type": "double"},
+    {"name": "threshold", "type": "double"},
+    {"name": "turnover_rate_cents_per_sec", "type": "long"},
+    {"name": "turnover_rate_ratio", "type": "double"},
+    {"name": "distinct_orders", "type": "int"},
+    {"name": "utilization_bps", "type": "long"},
+    {"name": "utilization_change_bps", "type": "long"},
+    {"name": "split_order_score", "type": "double"},
+    {"name": "sibling_grouped", "type": "boolean"},
+    {"name": "data_quality_ok", "type": "boolean"},
+    {"name": "supporting_execution_ids", "type": {"type": "array", "items": "string"}}
+  ]
+}

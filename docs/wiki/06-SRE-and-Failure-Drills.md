@@ -4,6 +4,15 @@ The demonstrator is operated, not just demonstrated. Every claimed property is e
 named failure drill on the same services and the same durable settings as the release, and every
 drill writes an immutable run directory with a verdict.
 
+## ML Sentinel gates (v1.1)
+
+The Sentinel gates run outside the failure matrix: `make ml-v1` generates the labelled corpus,
+runs the independent evaluator (ML01 recall/improvement/false-alert budget, ML02 scoring latency,
+cold start, warm-up and RAM) and repeats the v1.0 acceptance trade with the model enabled and
+disabled. ML01 compares the candidate and the rule baseline at a matched false-alert budget on
+identical holdout streams; thresholds are frozen before the holdout and the corpus manifest, the
+evaluator and the per-episode results are committed with the release evidence.
+
 ## Failure matrix
 
 The drills are fixed. F01–F04 apply as soon as the corresponding capability exists; F05 is

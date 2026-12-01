@@ -189,7 +189,8 @@ def relay(*args: str) -> dict:
 def collect_positions(run_dir: Path) -> dict:
     positions: dict = {}
     for name, url in (("relay", "http://127.0.0.1:7301/status"),
-                      ("streams", "http://127.0.0.1:7302/status")):
+                      ("streams", "http://127.0.0.1:7302/status"),
+                      ("sentinel", "http://127.0.0.1:7401/status")):
         try:
             positions[name] = v1_admin.http_json(url)
         except Exception as error:  # noqa: BLE001

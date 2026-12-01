@@ -67,6 +67,9 @@ jobs:
       - name: Record benchmark actuals
         run: python3 scripts/bench.py
 
+      - name: v1.1 Sentinel gate (ML01, ML02 and both regression modes)
+        run: python3 scripts/ml_v1.py
+
       - name: Upload analytical evidence
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

@@ -34,6 +34,7 @@ ROOT = common.ROOT
 COMPOSE_V1 = ROOT / "deploy" / "compose" / "docker-compose.v1.yml"
 RELAY_JAR = ROOT / "services" / "relay" / "target" / "resilient-relay.jar"
 STREAMS_JAR = ROOT / "services" / "streams" / "target" / "resilient-streams.jar"
+SENTINEL_JAR = ROOT / "services" / "sentinel" / "target" / "resilient-sentinel.jar"
 STACK_DIR = ROOT / "runs" / "v1-stack"
 LOG_DIR = STACK_DIR / "logs"
 PID_DIR = STACK_DIR / "pids"
@@ -46,6 +47,7 @@ ENGINE_B_PORT = 7102
 GATEWAY_PORT = 7200
 RELAY_STATUS_PORT = 7301
 STREAMS_STATUS_PORT = 7302
+SENTINEL_STATUS_PORT = 7401
 
 USER_TOPICS = [
     "executions.raw.v1", "executions.canonical.v1", "orders.events.v1", "turnover.v1",
@@ -239,6 +241,7 @@ def up() -> int:
     start_streams(env)
     wait_http(f"http://127.0.0.1:{STREAMS_STATUS_PORT}/status", 90)
     start_engines_and_gateway(env)
+    start_sentinel(env)
     start_console(env)
     run(["python3", str(ROOT / "scripts" / "connectors.py"), "register", "--wait"], env=env,
         timeout=240)
@@ -283,6 +286,19 @@ def start_engines_and_gateway(env: dict[str, str]) -> None:
     servers.wait_port(GATEWAY_PORT, timeout=60)
 
 
+def start_sentinel(env: dict[str, str], model_enabled: bool | None = None) -> None:
+    if servers.tcp_open(SENTINEL_STATUS_PORT):
+        return
+    kill_port(SENTINEL_STATUS_PORT)
+    process_env = dict(env)
+    if model_enabled is not None:
+        process_env["SENTINEL_MODEL_ENABLED"] = "true" if model_enabled else "false"
+    else:
+        process_env.setdefault("SENTINEL_MODEL_ENABLED", "true")
+    start_process("sentinel", ["java", "-jar", str(SENTINEL_JAR), "run"], process_env)
+    wait_http(f"http://127.0.0.1:{SENTINEL_STATUS_PORT}/status", 120)
+
+
 def start_console(env: dict[str, str]) -> None:
     if servers.tcp_open(18080):
         return
@@ -292,7 +308,7 @@ def start_console(env: dict[str, str]) -> None:
 
 
 def stop_host_processes() -> None:
-    for name in ("console", "gateway", "engine-b", "engine-a", "streams", "relay"):
+    for name in ("console", "gateway", "engine-b", "engine-a", "sentinel", "streams", "relay"):
         stop_process(name)
 
 
@@ -337,6 +353,17 @@ def delete_topics(prefixes: list[str], timeout: float = 90.0) -> int:
     return len(targets)
 
 
+def delete_consumer_groups_matching(prefix: str) -> None:
+    try:
+        listing = kafka(["kafka-consumer-groups --bootstrap-server localhost:29092 --list"])
+    except Exception:  # noqa: BLE001 - the optional group may not exist
+        return
+    groups = [line.strip() for line in listing.splitlines()
+              if line.strip().startswith(prefix)]
+    if groups:
+        delete_consumer_groups(groups)
+
+
 def delete_consumer_groups(groups: list[str]) -> None:
     for group in groups:
         kafka(["kafka-consumer-groups --bootstrap-server localhost:29092 --delete --group " + group])
@@ -345,14 +372,17 @@ def delete_consumer_groups(groups: list[str]) -> None:
 def reset_analytics(application_id: str | None = None) -> int:
     """Recreates the analytical namespace so an acceptance run starts from zero."""
     steps: list[str] = []
+    stop_process("sentinel")
     stop_process("streams")
     stop_process("relay")
     kill_port(RELAY_STATUS_PORT)
     kill_port(STREAMS_STATUS_PORT)
+    kill_port(SENTINEL_STATUS_PORT)
     steps.append("stale stack processes stopped")
     delete_connector()
     steps.append("connector deleted")
     delete_consumer_groups(["rct-analytics", "connect-analytics-sink"])
+    delete_consumer_groups_matching("rct-sentinel-")
     steps.append("consumer groups deleted")
     deleted = delete_topics(USER_TOPICS + [STREAMS_INTERNAL_PREFIX])
     steps.append(f"{deleted} kafka topics deleted")
@@ -386,6 +416,7 @@ def reset_analytics(application_id: str | None = None) -> int:
     steps.append("relay restarted and limits seeded")
     start_streams(env, application_id)
     wait_http(f"http://127.0.0.1:{STREAMS_STATUS_PORT}/status", 120)
+    start_sentinel(env)
     run(["python3", str(ROOT / "scripts" / "connectors.py"), "register", "--wait"], env=env,
         timeout=240)
     raw_offsets = kafka(["kafka-run-class kafka.tools.GetOffsetShell --bootstrap-server "
@@ -435,6 +466,8 @@ def ensure_up() -> None:
                       host_env({"ENGINE_OWNER": "engine-b"}))
         servers.wait_port(ENGINE_A_PORT, timeout=60)
         servers.wait_port(ENGINE_B_PORT, timeout=60)
+    if not servers.tcp_open(SENTINEL_STATUS_PORT):
+        start_sentinel(env)
     if not servers.tcp_open(GATEWAY_PORT):
         start_process("gateway", ["java", "-jar", str(common.GATEWAY_JAR), "--port", str(GATEWAY_PORT)],
                       host_env({
@@ -470,6 +503,7 @@ def status() -> dict:
         "gateway": safe(lambda: servers.engine_status(ENGINE_A_PORT)),
         "connectors": safe(lambda: http_json(f"{CONNECT_URL}/connectors")),
         "console_url": "http://127.0.0.1:18080/",
+        "sentinel": safe(lambda: http_json(f"http://127.0.0.1:{SENTINEL_STATUS_PORT}/status")),
         "clickhouse": safe(lambda: ch_query("SELECT count() FROM rct.executions_canonical").strip()),
     }
 

@@ -51,6 +51,9 @@ chaos-v1: up-v1 ## Run the v1.0 failure matrix (F06, F07, F08, F09 Kafka/ingress
 bench-v1: up-v1 ## Record durable-reply throughput and latency actuals on this host
 	$(PYTHON) scripts/bench.py
 
+ml-v1: up-v1 ## Run the v1.1 Sentinel gate: ML01, ML02 and the v1 regression in both modes
+	$(PYTHON) scripts/ml_v1.py
+
 console-v1: ## Print the operator console URL (start the stack with make up-v1)
 	@echo "http://127.0.0.1:18080/"
 

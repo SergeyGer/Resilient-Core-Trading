@@ -221,6 +221,7 @@ format is the documented magic byte plus four-byte schema ID followed by Avro bi
 | `data_quality.v1` | Event ID | Deterministic data-quality event; a missing limit marks the projection incomplete and blocks the verdict |
 | `reference.limits.v1` | Session and buyer | Seeded limit for the synthetic session; consumed as a global table by the monitor |
 | `run.markers.v1` | Run and stage | Terminal marker with the processing counters at the declared cut |
+| `sentinel.alerts.v1` (v1.1) | Session and buyer | Review signal from the ML Sentinel with the signal kind, model and feature versions, score, frozen threshold, rolling features and the supporting execution IDs |
 
 The outbox relay publishes committed outbox rows in order and persists its cursor only after the
 broker acknowledges the record; a crash between acknowledgement and cursor storage repeats the

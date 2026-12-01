@@ -115,6 +115,7 @@ public final class ConsoleV1Main {
         state.put("relay", fetchJson(relayStatusUrl));
         state.put("streams", fetchJson(streamsStatusUrl));
         state.put("connector", fetchJson(connectUrl + "/connectors/analytics-sink/status"));
+        state.put("sentinel", fetchJson("http://127.0.0.1:7401/status"));
         state.put("evidence", evidence());
         return state;
     }
@@ -432,6 +433,18 @@ public final class ConsoleV1Main {
                     <div id="dataQuality"></div>
                     <p class="hint">Markers: <span id="markers">-</span></p>
                   </section>
+                  <section>
+                    <h2>ML Sentinel review signals</h2>
+                    <div class="kv"><span>model</span><span id="sentinelEnabled">-</span></div>
+                    <div class="kv"><span>model version</span><span id="sentinelModel">-</span></div>
+                    <div class="kv"><span>feature version</span><span id="sentinelFeatures">-</span></div>
+                    <div class="kv"><span>model alerts</span><span id="sentinelModelAlerts">-</span></div>
+                    <div class="kv"><span>rule alerts</span><span id="sentinelRuleAlerts">-</span></div>
+                    <div class="kv"><span>data-quality events</span><span id="sentinelDq">-</span></div>
+                    <p class="hint">A model alert is a review signal; it never blocks execution or
+                       post-trade notifications. When the model is disabled the rule baseline
+                       continues to signal.</p>
+                  </section>
                   <section class="wide">
                     <h2>Verification evidence</h2>
                     <div id="evidence"></div>
@@ -508,6 +521,15 @@ public final class ConsoleV1Main {
                       el("projected").textContent = ch.journal_events ?? "-";
                       el("markers").textContent = (ch.markers || []).map(m =>
                         m.run_id+"/"+m.stage).join(", ") || "none";
+                      const sentinel = state.sentinel || {};
+                      const sentinelStats = sentinel.stats || {};
+                      el("sentinelEnabled").textContent = sentinelStats.model_enabled === undefined
+                        ? "-" : (sentinelStats.model_enabled ? "enabled" : "disabled (rule baseline)");
+                      el("sentinelModel").textContent = sentinel.model_version ?? "-";
+                      el("sentinelFeatures").textContent = sentinel.feature_version ?? "-";
+                      el("sentinelModelAlerts").textContent = sentinelStats.model_alerts ?? "-";
+                      el("sentinelRuleAlerts").textContent = sentinelStats.rule_alerts ?? "-";
+                      el("sentinelDq").textContent = sentinelStats.data_quality_events ?? "-";
                       el("evidence").innerHTML = Object.entries(state.evidence || {}).map(([name, e]) =>
                         "<div class='kv'><span>"+esc(name)+"</span><span>"+esc(e.run_id)+
                         " - verdict <b>"+esc(e.verdict ?? "n/a")+"</b>"+

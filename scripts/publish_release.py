@@ -62,6 +62,8 @@ def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("--tag", required=True)
     parser.add_argument("--prerelease", action="store_true")
+    parser.add_argument("--with-media", action="store_true",
+                        help="attach the demonstration video and social preview")
     args = parser.parse_args()
     token = load_token()
     client = GitHub(token)
@@ -69,22 +71,23 @@ def main() -> int:
     if not notes_path.exists():
         raise SystemExit(f"release notes missing: {notes_path}")
     body = notes_path.read_text()
-    body += """
-
----
-
-## Release assets
-
-| Asset | Content |
-| --- | --- |
-| `resilient-core-trading-{tag}-evidence.zip` | Acceptance, failure-matrix and benchmark run directories |
-| `resilient-core-trading-{tag}-evidence.zip.sha256` | Checksum of the evidence archive |
-| `resilient-core-trading-{tag}-demo.mp4` | English-voiced 1080p demonstration video |
-| `social-preview-1280x640.png` | Social preview taken from a real run |
-
-Committed manifests, checksums and a compact evidence example live under
-`releases/{tag}/` and `evidence/examples/{tag}/` in the tagged commit.
-""".replace("{tag}", args.tag)
+    asset_rows = [
+        (f"`resilient-core-trading-{args.tag}-evidence.zip`",
+         "Acceptance and gate run directories with the independent verdicts"),
+        (f"`resilient-core-trading-{args.tag}-evidence.zip.sha256`",
+         "Checksum of the evidence archive"),
+    ]
+    if args.with_media and (ROOT / "artifacts" / f"resilient-core-trading-{args.tag}-demo.mp4").exists():
+        asset_rows.append((f"`resilient-core-trading-{args.tag}-demo.mp4`",
+                           "English-voiced 1080p demonstration video"))
+    if args.with_media and (ROOT / "artifacts" / "social-preview-1280x640.png").exists():
+        asset_rows.append(("`social-preview-1280x640.png`",
+                           "Social preview taken from a real run"))
+    body += "\n\n---\n\n## Release assets\n\n| Asset | Content |\n| --- | --- |\n"
+    for name, description in asset_rows:
+        body += f"| {name} | {description} |\n"
+    body += ("\nCommitted manifests, checksums and a compact evidence example live under\n"
+             f"`releases/{args.tag}/` and `evidence/examples/{args.tag}/` in the tagged commit.\n")
 
     status, release = client.call("POST", f"https://api.github.com/repos/{REPO}/releases",
                                   {"tag_name": args.tag, "target_commitish": "main",
@@ -108,9 +111,12 @@ Committed manifests, checksums and a compact evidence example live under
     assets = [
         (f"resilient-core-trading-{args.tag}-evidence.zip", "application/zip"),
         (f"resilient-core-trading-{args.tag}-evidence.zip.sha256", "text/plain"),
-        (f"resilient-core-trading-{args.tag}-demo.mp4", "video/mp4"),
-        ("social-preview-1280x640.png", "image/png"),
     ]
+    if args.with_media:
+        assets += [
+            (f"resilient-core-trading-{args.tag}-demo.mp4", "video/mp4"),
+            ("social-preview-1280x640.png", "image/png"),
+        ]
     for name, content_type in assets:
         path = ROOT / "artifacts" / name
         if not path.exists():

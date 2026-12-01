@@ -1,6 +1,6 @@
 # ADR 0005: Post-trade limits and ML evaluation
 
-- **Status:** Accepted for post-trade limits in v1.0.0; the ML evaluation part remains proposed for v1.1
+- **Status:** Accepted for post-trade limits in v1.0.0 and for the ML evaluation approach in v1.1.0 (rolling-rate baseline plus one online Half-Space Trees candidate, frozen thresholds, held-out corpus)
 - **Applies to:** v1.0 and v1.1
 - **Supersedes:** none
 - **Related:** [ADR 0001](0001-scope-and-numeric-units.md), [ADR 0004](0004-kafka-and-clickhouse-deduplication.md)

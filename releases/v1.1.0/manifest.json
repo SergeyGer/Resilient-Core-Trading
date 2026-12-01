@@ -1,0 +1,159 @@
+{
+  "release": "v1.1.0",
+  "scope": "sentinel",
+  "engine_version": "1.1.0",
+  "implementation_commit": "2707ae79050750541ca981a8b891ae1a58fcab82",
+  "git_sha_note": "commit that produced the acceptance evidence",
+  "tool_versions": {
+    "java": "openjdk version \"21.0.13.1\" 2026-11-17",
+    "maven": "\u001b[1mApache Maven 3.8.7\u001b[m",
+    "python": "Python 3.12.3",
+    "postgres_image": "postgres@sha256:f2f98726820d0342055351c6e9d36e705f5bfffb3dd53ff556325114b08afb6d"
+  },
+  "licence": {
+    "name": "Apache-2.0",
+    "status": "provisional until owner confirmation"
+  },
+  "acceptance": {
+    "ml_run_id": "ml-v1-20261201T205908Z-85fd80",
+    "verdict": "PASS",
+    "gate_summary": {
+      "ML01": {
+        "verdict": "PASS",
+        "recall": 1,
+        "improvement_over_baseline": 0.6667,
+        "false_alerts_per_10_normal_hours": 0.455,
+        "normal_session_hours": 44
+      },
+      "ML02": {
+        "verdict": "PASS",
+        "scoring_p99_ms": 0.0276,
+        "ram_mb": 284.11,
+        "cold_start_ms": 0.0001
+      },
+      "data_quality": true,
+      "v1_regression_enabled": "PASS",
+      "v1_regression_disabled": "PASS",
+      "sentinel_mode_switch_visible": true
+    },
+    "corpus": {
+      "corpus_version": 1,
+      "generator": "scripts/ml_corpus.py",
+      "seeds": {
+        "train": 1001,
+        "calibration": 2002,
+        "holdout": 3003
+      },
+      "window_boundaries": {
+        "short_ms": 10000,
+        "long_ms": 300000,
+        "bucket_ms": 5000,
+        "utilization_lookback_ms": 10000
+      },
+      "episodes": {
+        "train": {
+          "total": 60,
+          "positive": 30,
+          "normal": 30
+        },
+        "calibration": {
+          "total": 42,
+          "positive": 20,
+          "normal": 22
+        },
+        "holdout": {
+          "total": 89,
+          "positive": 45,
+          "normal": 44
+        },
+        "dq": {
+          "total": 3,
+          "scenarios": [
+            "missing_field",
+            "schema_inconsistent",
+            "null_rate_shift"
+          ]
+        }
+      },
+      "normal_hours": {
+        "train": 30,
+        "calibration": 22,
+        "holdout": 44
+      },
+      "files": {
+        "train.jsonl": "dad582ad0ac7a29321d1164ce3c849819662fbb2d990ca0d4d9a92d0739be68e",
+        "calibration.jsonl": "4227865e9efdc4760f275f280e8222c3f68636e8dd836e8df734488fa86d53d1",
+        "holdout.jsonl": "ea505c7584201409184e1f9890cf3b6fa13135f3784d41c15e5270be77990a54",
+        "dq.jsonl": "2d41e6650b0ce8584a78e5dd7c9a4e63040e8c500c6599fb24d9f0efe59ee89e"
+      },
+      "scenario_mix": {
+        "positive": [
+          "utilization_acceleration",
+          "repeated_small_distinct_orders",
+          "split_order_sweep"
+        ],
+        "normal": [
+          "legit_volume_burst",
+          "two_partial_fills",
+          "reconnect_replay",
+          "periodic_busy"
+        ],
+        "data_quality": [
+          "missing_field",
+          "schema_inconsistent",
+          "null_rate_shift"
+        ]
+      },
+      "normal_session_hours_holdout": 44
+    },
+    "model_version": "hst-ensemble-v1",
+    "feature_version": "sentinel-features-v1",
+    "environment": {
+      "cpu": "Intel Xeon Processor (Skylake, IBRS, no TSX)",
+      "cores": 8,
+      "memory_bytes": 16372264960,
+      "java": [
+        "openjdk version \"21.0.13.1\" 2026-11-17"
+      ],
+      "os": "Linux-6.8.0-147-generic-x86_64-with-glibc2.39"
+    },
+    "regression": {
+      "enabled": {
+        "run_id": "v1-regression-enabled-85fd80",
+        "verdict": "PASS",
+        "model_enabled": true
+      },
+      "disabled": {
+        "run_id": "v1-regression-disabled-85fd80",
+        "verdict": "PASS",
+        "model_enabled": false
+      }
+    }
+  },
+  "fixtures": {
+    "two_fill.json": {
+      "sha256": "0607515121bb7944c73024c9f0566b9314d1c7419ff77adc7a352034c3e58069",
+      "book_hash": "6a073a87de5ac4c042e0858b45109fc73a02b1d393c23d243805b45a47dc1326"
+    },
+    "one_fill.json": {
+      "sha256": "f7329e1dd9de06eedb3796a2c79096a1544d8e7ea15a6dba5476c009d8819bd5",
+      "book_hash": "d4877f4e9ba030dbabde8ea842093c3a21978b26230f10b2039c90d1ba80fd21"
+    }
+  },
+  "committed_evidence": {
+    "corpus-manifest.json": "7e585abcbead899c0641bb4ca3d4d981b5ea593353613f56875c0efa106b7b67",
+    "data-quality.json": "285d42c7603e1142fd18da057310928d4a503eef92b8c7651cf6aac64e83edb1",
+    "ml01.json": "daa6afd228185b7b72e50c65cb6117c01f13d9a124b3ace4507ecfd49d6af54d",
+    "ml02.json": "5dfe3b704fd6c4a727c33d23e194e2745855fe20c1c293eb14347a3e228ae4b2",
+    "per-episode.jsonl": "2a2b9451cf4f2b807374d022d028de8b2d89d5c9dc3244af84249338feac45bf",
+    "regression-summary.json": "070e22a90f90621d8488b107b273a5364e079c7a23cd0fb22007dbda9aea9fb4",
+    "thresholds-frozen.json": "e3a206e5e9e6a30e229d2d7dccfb210111e844b34c9007bea98fd2e172904ca4"
+  },
+  "reproduction": [
+    "make up-core",
+    "make demo",
+    "make verify",
+    "make chaos-test"
+  ],
+  "artifacts": "artifacts/resilient-core-trading-v1.1.0-evidence.zip"
+}

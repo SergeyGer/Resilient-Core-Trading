@@ -1,0 +1,1 @@
+{"model_threshold":0.277203,"rule_rate_multiplier":1000000000,"rule_utilization_change_bps":400,"rule_min_distinct_orders":5,"rule_min_turnover_rate_cents_per_sec":258500,"frozen_before_holdout":true,"normal_calibration_session_hours":22,"calibration_events_scored":11089}

@@ -1,0 +1,92 @@
+{
+  "enabled": {
+    "run_id": "v1-regression-enabled-85fd80",
+    "verdict": "PASS",
+    "model_enabled": true,
+    "checks": [
+      {
+        "id": "trade.buy_filled",
+        "status": "PASS"
+      },
+      {
+        "id": "delivery.repeated_at_new_offset",
+        "status": "PASS"
+      },
+      {
+        "id": "cut.projection_reached",
+        "status": "PASS"
+      },
+      {
+        "id": "verify.core",
+        "status": "PASS"
+      },
+      {
+        "id": "verify.analytics",
+        "status": "PASS"
+      },
+      {
+        "id": "journal.replay_ready",
+        "status": "PASS"
+      },
+      {
+        "id": "positions.relay_drained",
+        "status": "PASS"
+      }
+    ],
+    "sentinel": {
+      "model_version": "hst-ensemble-v1",
+      "feature_version": "sentinel-features-v1",
+      "model_enabled": true,
+      "alerts": {
+        "model": 0,
+        "rule": 0,
+        "published": 0
+      }
+    }
+  },
+  "disabled": {
+    "run_id": "v1-regression-disabled-85fd80",
+    "verdict": "PASS",
+    "model_enabled": false,
+    "checks": [
+      {
+        "id": "trade.buy_filled",
+        "status": "PASS"
+      },
+      {
+        "id": "delivery.repeated_at_new_offset",
+        "status": "PASS"
+      },
+      {
+        "id": "cut.projection_reached",
+        "status": "PASS"
+      },
+      {
+        "id": "verify.core",
+        "status": "PASS"
+      },
+      {
+        "id": "verify.analytics",
+        "status": "PASS"
+      },
+      {
+        "id": "journal.replay_ready",
+        "status": "PASS"
+      },
+      {
+        "id": "positions.relay_drained",
+        "status": "PASS"
+      }
+    ],
+    "sentinel": {
+      "model_version": "hst-ensemble-v1",
+      "feature_version": "sentinel-features-v1",
+      "model_enabled": false,
+      "alerts": {
+        "model": 0,
+        "rule": 0,
+        "published": 0
+      }
+    }
+  }
+}

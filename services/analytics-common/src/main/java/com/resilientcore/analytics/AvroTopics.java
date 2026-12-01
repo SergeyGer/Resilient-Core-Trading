@@ -17,6 +17,7 @@ public final class AvroTopics {
     public static final String RUN_MARKERS_STREAMS = "run.markers.streams.v1";
     public static final String INTEGRITY_ALERTS = "integrity.alerts.v1";
     public static final String DATA_QUALITY = "data_quality.v1";
+    public static final String SENTINEL_ALERTS = "sentinel.alerts.v1";
 
     private static final Map<String, Class<? extends SpecificRecord>> TYPES = new LinkedHashMap<>();
 
@@ -31,6 +32,7 @@ public final class AvroTopics {
         TYPES.put(RUN_MARKERS_STREAMS, com.resilientcore.contracts.avro.v1.RunMarkersV1.class);
         TYPES.put(INTEGRITY_ALERTS, com.resilientcore.contracts.avro.v1.IntegrityAlertsV1.class);
         TYPES.put(DATA_QUALITY, com.resilientcore.contracts.avro.v1.DataQualityV1.class);
+        TYPES.put(SENTINEL_ALERTS, com.resilientcore.contracts.avro.v1.SentinelAlertsV1.class);
     }
 
     private AvroTopics() {

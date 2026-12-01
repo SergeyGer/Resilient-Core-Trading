@@ -9,7 +9,7 @@ host. Both use the same versioned schemas and the same commit settings.
 | Profile | Command | Contents | Release | State |
 | --- | --- | --- | --- | --- |
 | `core` | `make up-core` | PostgreSQL journal with migrations on a persistent volume; the engine, fixture seeder and minimal operator view run from the built artifacts | v0.1 | Released |
-| `v1` | `make up-v1` | PostgreSQL journal, Kafka in KRaft mode, Schema Registry, ClickHouse with Keeper, the official ClickHouse Kafka Connect Sink, the outbox relay, the Kafka Streams job, the engine daemons, the gRPC gateway and the operator console | v1.0 | Released |
+| `v1` | `make up-v1` | PostgreSQL journal, Kafka in KRaft mode, Schema Registry, ClickHouse with Keeper, the official ClickHouse Kafka Connect Sink, the outbox relay, the Kafka Streams job, the engine daemons, the gRPC gateway, the ML Sentinel and the operator console | v1.0 / v1.1 | Released |
 | `v2` | `make up-v2` | The v1 profile plus the local model runtime, the embedding model, Alertmanager and the read-only query service used by the assistant | v2.0 | Planned |
 
 The authoritative service list and port map live in `deploy/compose`, which is the single
@@ -45,6 +45,7 @@ interface is:
 | `make up-v1` | Start the complete v1 profile with the same startup contract, including the relay, streams job, engine daemons, gateway and console. |
 | `make demo-v1` / `make chaos-v1` | Run the v1.0 acceptance trade with a repeated delivery, or the F06-F09 failure matrix, and write an immutable run directory. |
 | `make bench-v1` | Record durable-reply throughput and latency actuals with the exact measurement boundaries and environment. |
+| `make ml-v1` | Generate the labelled corpus, run ML01/ML02 evaluation and repeat the v1 regression with the Sentinel model enabled and disabled. |
 | `make demo` | Run the scripted trade in a fresh namespace. v0.1 supports the one-fill fixture without Kafka. |
 | `make verify` | Verify the current run or an explicit `RUN_ID`. Print the evidence path and the exit verdict. |
 | `make chaos-test` | Run the failure matrix, or a named subset of it, and write an immutable run directory. Requires the explicit local test profile. |
@@ -77,6 +78,7 @@ make demo-v1     # acceptance trade, repeated delivery, common cut and independe
 make chaos-v1    # F06-F09 failure matrix
 make bench-v1    # recorded durable-reply actuals on this host
 make console-v1  # operator console URL
+make ml-v1       # ML01/ML02 evidence and the v1 regression in both model modes
 make down-v1     # stop the analytical profile
 ```
 
@@ -133,6 +135,7 @@ written in English without dates, and the licence decision is recorded in the ma
 | `v0.1` | One book, durable journal, exact replay, minimal operator view, reference matcher and fixtures | F01, F02, F04, F10, F11 on core fields; single-fill regression; two-fill fixture matched in memory and from storage |
 | `v0.2.0` — released | Two engine processes sharing a fenced journal on one host; client retries after a lost reply | v0.1 checks plus F03, F05 and the database part of F09; RPO = 0 and the failover RTO trials |
 | `v1.0.0` — released | Kafka, Avro, ClickHouse, post-trade limit monitor, operator console and public release | F01-F11 end to end; both USD fixtures through the analytical projection; independent analytical verifier; benchmark actuals recorded |
+| `v1.1.0` — released | ML Sentinel anomaly detector: versioned rolling features, online Half-Space Trees candidate, calibrated rule baseline and held-out evaluation | ML01 and ML02 pass with the committed corpus manifest and per-episode results; deterministic data-quality checks pass; v1 regression passes with the model enabled and disabled |
 | `v1.0` | Kafka, ClickHouse, post-trade limit monitor, operator console and public release | F01–F11 end to end; all numerical v1 performance gates; both USD fixtures; offline runtime smoke; public quickstart |
 | `v1.1` | Optional ML anomaly detector | ML01 and ML02; v1 regression with the model enabled and disabled |
 | `v2.0` | Local read-only incident assistant | AI01–AI03 and the v1 regression; earlier components keep passing their existing gates |

@@ -1,0 +1,72 @@
+{
+  "corpus_version": 1,
+  "generator": "scripts/ml_corpus.py",
+  "seeds": {
+    "train": 1001,
+    "calibration": 2002,
+    "holdout": 3003
+  },
+  "window_boundaries": {
+    "short_ms": 10000,
+    "long_ms": 300000,
+    "bucket_ms": 5000,
+    "utilization_lookback_ms": 10000
+  },
+  "episodes": {
+    "train": {
+      "total": 60,
+      "positive": 30,
+      "normal": 30
+    },
+    "calibration": {
+      "total": 42,
+      "positive": 20,
+      "normal": 22
+    },
+    "holdout": {
+      "total": 89,
+      "positive": 45,
+      "normal": 44
+    },
+    "dq": {
+      "total": 3,
+      "scenarios": [
+        "missing_field",
+        "schema_inconsistent",
+        "null_rate_shift"
+      ]
+    }
+  },
+  "normal_hours": {
+    "train": 30,
+    "calibration": 22,
+    "holdout": 44
+  },
+  "files": {
+    "train.jsonl": "dad582ad0ac7a29321d1164ce3c849819662fbb2d990ca0d4d9a92d0739be68e",
+    "calibration.jsonl": "4227865e9efdc4760f275f280e8222c3f68636e8dd836e8df734488fa86d53d1",
+    "holdout.jsonl": "ea505c7584201409184e1f9890cf3b6fa13135f3784d41c15e5270be77990a54",
+    "dq.jsonl": "2d41e6650b0ce8584a78e5dd7c9a4e63040e8c500c6599fb24d9f0efe59ee89e"
+  },
+  "scenario_mix": {
+    "positive": [
+      "utilization_acceleration",
+      "repeated_small_distinct_orders",
+      "split_order_sweep"
+    ],
+    "normal": [
+      "legit_volume_burst",
+      "two_partial_fills",
+      "reconnect_replay",
+      "periodic_busy"
+    ],
+    "data_quality": [
+      "missing_field",
+      "schema_inconsistent",
+      "null_rate_shift"
+    ]
+  },
+  "normal_session_hours_holdout": 44,
+  "corpus_generator": "scripts/ml_corpus.py",
+  "raw_corpus_policy": "the raw corpus is regenerated deterministically from the committed generator and seeds; the committed manifest pins the file digests and episode plan"
+}

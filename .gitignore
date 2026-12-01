@@ -41,3 +41,6 @@ logs/
 
 # Maven wrapper downloads
 .mvn/wrapper/maven-wrapper.jar
+
+# Maven shade plugin working copy
+**/dependency-reduced-pom.xml

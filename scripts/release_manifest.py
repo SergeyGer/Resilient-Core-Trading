@@ -64,13 +64,21 @@ def latest_run(prefix: str) -> Path:
 def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("--tag", required=True, help="release tag, for example v0.2.0")
-    parser.add_argument("--scope", default="core", choices=["core", "recovery", "analytics"])
+    parser.add_argument("--scope", default="core",
+                        choices=["core", "recovery", "analytics", "sentinel"])
     parser.add_argument("--demo-run", default=None)
     parser.add_argument("--chaos-run", default=None)
     args = parser.parse_args()
 
     recovery = args.scope == "recovery"
-    if args.scope == "analytics":
+    ml_dir = None
+    if args.scope == "sentinel":
+        ml_dir = Path(args.demo_run) if args.demo_run else latest_run("ml-v1")
+        ml = json.loads((ml_dir / "ml-v1-manifest.json").read_text())
+        demo_dir = None
+        chaos_dir = None
+        recovery = False
+    elif args.scope == "analytics":
         demo_dir = Path(args.demo_run) if args.demo_run else latest_run("v1-demo")
         chaos_dir = Path(args.chaos_run) if args.chaos_run else latest_run("v1-chaos")
         demo = json.loads((demo_dir / "demo-v1-manifest.json").read_text())
@@ -95,7 +103,32 @@ def main() -> int:
 
     example_dir = common.ROOT / "evidence" / "examples" / args.tag
     example_dir.mkdir(parents=True, exist_ok=True)
-    if args.scope == "analytics":
+    if args.scope == "sentinel":
+        evaluation_dir = ml_dir / "evaluation"
+        for file_name in ("ml01.json", "ml02.json", "data-quality.json",
+                          "thresholds-frozen.json"):
+            source = evaluation_dir / file_name
+            if source.exists():
+                (example_dir / file_name).write_text(source.read_text())
+        per_episode = evaluation_dir / "per-episode.jsonl"
+        if per_episode.exists():
+            (example_dir / "per-episode.jsonl").write_text(per_episode.read_text())
+        corpus_manifest = ml_dir / "corpus" / "manifest.json"
+        if corpus_manifest.exists():
+            (example_dir / "corpus-manifest.json").write_text(corpus_manifest.read_text())
+        regression = {
+            mode: {
+                "run_id": run.get("run_id"),
+                "verdict": run.get("verdict"),
+                "model_enabled": run.get("model_enabled"),
+                "checks": run.get("checks"),
+                "sentinel": run.get("sentinel"),
+            }
+            for mode, run in ml.get("regression", {}).items()
+        }
+        (example_dir / "regression-summary.json").write_text(
+            json.dumps(regression, indent=2) + "\n")
+    elif args.scope == "analytics":
         (example_dir / "demo-v1-manifest.json").write_text(json.dumps(demo, indent=2) + "\n")
         (example_dir / "chaos-v1-manifest.json").write_text(json.dumps(chaos, indent=2) + "\n")
         analytics_verdict = demo_dir / "verification-analytics" / "analytics-verdict.json"
@@ -118,7 +151,21 @@ def main() -> int:
         (example_dir / "demo-manifest.json").write_text(json.dumps(demo, indent=2) + "\n")
         (example_dir / "chaos-result.json").write_text(json.dumps(chaos, indent=2) + "\n")
     example_readme = example_dir / "README.md"
-    if args.scope == "analytics":
+    if args.scope == "sentinel":
+        example_readme.write_text(
+            "# Committed acceptance example\n\n"
+            f"Compact copy of the v1.1 Sentinel evidence for release `{args.tag}`.\n\n"
+            "| File | Content |\n| --- | --- |\n"
+            "| `ml01.json` | Held-out recall, improvement over the matched-budget rule baseline and false-alert rate |\n"
+            "| `ml02.json` | Feature-ready scoring latency, cold start, warm-up, RAM and baseline results |\n"
+            "| `data-quality.json` | Deterministic missing-field, schema-inconsistency and null-rate-shift checks |\n"
+            "| `thresholds-frozen.json` | Thresholds frozen before the holdout |\n"
+            "| `corpus-manifest.json` | Seeds, episode counts, normal session-hours and file digests |\n"
+            "| `per-episode.jsonl` | Per-episode detections, missed/late/repeated alerts |\n"
+            "| `regression-summary.json` | v1 regression with the model enabled and disabled |\n\n"
+            "Full run directories are produced by `make ml-v1` and are attached to the GitHub release\n"
+            "as an evidence archive with checksums.\n")
+    elif args.scope == "analytics":
         example_readme.write_text(
             "# Committed acceptance example\n\n"
             f"Compact copy of the v1.0 analytical acceptance evidence for release `{args.tag}`.\n\n"
@@ -157,12 +204,27 @@ def main() -> int:
         }
         for name in ("two_fill.json", "one_fill.json")
     }
-    evidence_files = sorted(example_dir.glob("*.json"))
+    evidence_files = sorted(list(example_dir.glob("*.json")) + list(example_dir.glob("*.jsonl")))
     evidence_hashes = {path.name: sha256_file(path) for path in evidence_files}
 
     release_dir = common.ROOT / "releases" / args.tag
     release_dir.mkdir(parents=True, exist_ok=True)
-    if args.scope == "analytics":
+    if args.scope == "sentinel":
+        acceptance = {
+            "ml_run_id": ml["run_id"],
+            "verdict": ml["verdict"],
+            "gate_summary": ml.get("gate_summary"),
+            "corpus": ml.get("corpus"),
+            "model_version": ml.get("model_version"),
+            "feature_version": ml.get("feature_version"),
+            "environment": ml.get("environment"),
+            "regression": {
+                mode: {"run_id": run.get("run_id"), "verdict": run.get("verdict"),
+                       "model_enabled": run.get("model_enabled")}
+                for mode, run in ml.get("regression", {}).items()
+            },
+        }
+    elif args.scope == "analytics":
         acceptance = {
             "demo_run_id": demo["run_id"],
             "demo_verdict": demo["verdict"],
@@ -247,8 +309,14 @@ def main() -> int:
     artifacts = common.ROOT / "artifacts"
     artifacts.mkdir(exist_ok=True)
     archive_path = artifacts / f"resilient-core-trading-{args.tag}-evidence.zip"
+    archive_dirs = [ml_dir] if args.scope == "sentinel" else [demo_dir, chaos_dir]
+    if args.scope == "sentinel":
+        for run in ml.get("regression", {}).values():
+            run_path = common.RUNS / run.get("run_id", "")
+            if run.get("run_id") and run_path.is_dir():
+                archive_dirs.append(run_path)
     with zipfile.ZipFile(archive_path, "w", zipfile.ZIP_DEFLATED) as archive:
-        for directory in (demo_dir, chaos_dir):
+        for directory in archive_dirs:
             for path in sorted(directory.rglob("*")):
                 if path.is_file():
                     archive.write(path, Path(directory.name) / path.relative_to(directory))
@@ -260,6 +328,9 @@ def main() -> int:
     print(f"manifest: {manifest_path.relative_to(common.ROOT)}")
     print(f"example:  {example_dir.relative_to(common.ROOT)}")
     print(f"archive:  {archive_path.relative_to(common.ROOT)} ({checksum})")
+    if args.scope == "sentinel":
+        print(f"verdicts: sentinel {ml['verdict']}, gates {ml.get('gate_summary')}")
+        return 0 if ml["verdict"] == "PASS" else 1
     print(f"verdicts: demo {demo['verdict']}, chaos {chaos['verdict']}")
     return 0 if demo["verdict"] == "PASS" and chaos["verdict"] == "PASS" else 1
 

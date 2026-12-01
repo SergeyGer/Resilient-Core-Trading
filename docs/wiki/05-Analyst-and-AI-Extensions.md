@@ -6,7 +6,7 @@ when the model is offline or when the assistant is unavailable.
 
 | Release | Extension | Purpose | Status |
 | --- | --- | --- | --- |
-| v1.1 Sentinel | ML anomaly detector | Report unusual utilization velocity from canonical executions | Planned |
+| v1.1 Sentinel | ML anomaly detector | Report unusual utilization velocity from canonical executions | Released in v1.1.0 |
 | v2.0 Assistant | Local incident investigation assistant | Read local telemetry, propose a cause and cite evidence | Planned |
 
 Both are separate extensions to v1.0, released only when their own gates pass and only after the
@@ -17,6 +17,17 @@ v1 regression still passes with the extension enabled and disabled.
 The Sentinel reads canonical executions and reports unusual utilization velocity. It never
 blocks an order, never changes a receipt and never writes to the journal. A model alert is a
 review signal for a human analyst.
+
+The implemented service (`services/sentinel`) consumes `executions.canonical.v1` and
+`reference.limits.v1`, computes the versioned rolling features from event timestamps (10 second
+short window, 30 second order-pattern window, five minute baseline window, five second buckets for
+the baseline median, ten second utilization lookback) and publishes review signals to
+`sentinel.alerts.v1`. The status endpoint exposes the model and feature versions, the frozen
+thresholds, counters and the deterministic data-quality counts. Setting
+`SENTINEL_MODEL_ENABLED=false` keeps the rule baseline and disables the model signal without
+touching the rest of the stack. The feature definition, the model, the corpus generator, the
+evaluator and the per-episode evidence are all versioned in the repository; `make ml-v1`
+reproduces the release evidence.
 
 ### Signals and baseline
 
