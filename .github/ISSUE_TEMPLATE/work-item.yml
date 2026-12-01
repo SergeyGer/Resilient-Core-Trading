@@ -1,0 +1,38 @@
+name: Work item
+description: A planned implementation slice with a contract, tests and expected evidence
+title: "[work] "
+labels: ["work-item"]
+body:
+  - type: textarea
+    id: scope
+    attributes:
+      label: Scope
+      description: What this work item delivers and what it deliberately excludes.
+    validations:
+      required: true
+  - type: textarea
+    id: contracts
+    attributes:
+      label: Affected contracts
+      description: APIs, storage schema, event schemas, fixtures or UI surfaces this item changes.
+    validations:
+      required: true
+  - type: textarea
+    id: tests
+    attributes:
+      label: Tests and failure IDs
+      description: Failing tests written first and the failure-matrix IDs (F01..F11) covered.
+    validations:
+      required: true
+  - type: textarea
+    id: evidence
+    attributes:
+      label: Expected evidence
+      description: What a reviewer can inspect to accept the item (run directory, verdict, report).
+    validations:
+      required: true
+  - type: textarea
+    id: dependencies
+    attributes:
+      label: Dependencies
+      description: Issues that must complete first, and external prerequisites.

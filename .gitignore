@@ -1,0 +1,40 @@
+# Secrets — never commit or sync
+.git-token
+*.token
+.env
+.env.*
+!.env.example
+
+# Build outputs
+target/
+build/
+out/
+node_modules/
+dist/
+
+# Python
+__pycache__/
+*.pyc
+.pytest_cache/
+.venv/
+venv/
+
+# Run evidence (generated) except committed examples
+runs/
+evidence/*
+!evidence/examples/
+
+# IDE / OS
+.idea/
+*.iml
+.vscode/
+.DS_Store
+Thumbs.db
+
+# Local runtime data
+.local/
+data/
+logs/
+
+# Maven wrapper downloads
+.mvn/wrapper/maven-wrapper.jar
