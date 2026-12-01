@@ -1,0 +1,25 @@
+{
+  "name": "analytics-sink",
+  "config": {
+    "connector.class": "com.clickhouse.kafka.connect.ClickHouseSinkConnector",
+    "tasks.max": "1",
+    "topics": "executions.raw.v1,executions.canonical.v1,orders.events.v1,turnover.v1,alerts.v1,integrity.alerts.v1,run.markers.streams.v1,data_quality.v1",
+    "topic2TableMap": "executions.raw.v1=executions_raw,executions.canonical.v1=executions_canonical,orders.events.v1=order_events,turnover.v1=turnover,alerts.v1=alerts,integrity.alerts.v1=integrity_alerts,run.markers.streams.v1=run_markers,data_quality.v1=data_quality",
+    "hostname": "clickhouse",
+    "port": "8123",
+    "ssl": "false",
+    "database": "rct",
+    "username": "default",
+    "password": "",
+    "exactlyOnce": "true",
+    "bufferCount": "0",
+    "bufferFlushTime": "0",
+    "ignorePartitionsWhenBatching": "false",
+    "value.converter": "io.confluent.connect.avro.AvroConverter",
+    "value.converter.schema.registry.url": "http://schema-registry:8081",
+    "value.converter.schemas.enable": "true",
+    "value.converter.flatten.singleton.unions": "true",
+    "consumer.override.auto.offset.reset": "earliest",
+    "consumer.override.isolation.level": "read_committed"
+  }
+}

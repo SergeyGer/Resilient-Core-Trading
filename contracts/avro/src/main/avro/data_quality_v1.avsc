@@ -1,0 +1,17 @@
+{
+  "type": "record",
+  "name": "DataQualityV1",
+  "namespace": "com.resilientcore.contracts.avro.v1",
+  "doc": "Deterministic data-quality event. An incomplete projection blocks the run verdict.",
+  "fields": [
+    {"name": "schema_version", "type": "int"},
+    {"name": "event_id", "type": "string"},
+    {"name": "book_id", "type": "string"},
+    {"name": "session_id", "type": "string"},
+    {"name": "buyer_id", "type": ["null", "string"], "default": null},
+    {"name": "kind", "type": "string"},
+    {"name": "detail", "type": "string"},
+    {"name": "execution_id", "type": ["null", "string"], "default": null},
+    {"name": "observed_at_epoch_ms", "type": "long"}
+  ]
+}

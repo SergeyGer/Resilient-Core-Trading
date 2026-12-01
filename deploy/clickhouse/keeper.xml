@@ -1,0 +1,14 @@
+<clickhouse>
+  <!-- ClickHouse Keeper endpoint used by the official Kafka Connect Sink exactly-once state. -->
+  <zookeeper>
+    <node>
+      <host>clickhouse-keeper</host>
+      <port>9181</port>
+    </node>
+  </zookeeper>
+  <!-- Enables the KeeperMap engine used by the official connector for exactly-once state. -->
+  <keeper_map_path_prefix>/keeper_map</keeper_map_path_prefix>
+  <distributed_ddl>
+    <path>/clickhouse/task_queue/ddl</path>
+  </distributed_ddl>
+</clickhouse>

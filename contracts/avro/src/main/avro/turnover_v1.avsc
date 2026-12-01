@@ -1,0 +1,18 @@
+{
+  "type": "record",
+  "name": "TurnoverV1",
+  "namespace": "com.resilientcore.contracts.avro.v1",
+  "doc": "Cumulative gross buy-side notional for one buyer and one session. Aggregate key is session and buyer; the limit version is frozen for the session.",
+  "fields": [
+    {"name": "schema_version", "type": "int"},
+    {"name": "book_id", "type": "string"},
+    {"name": "session_id", "type": "string"},
+    {"name": "buyer_id", "type": "string"},
+    {"name": "limit_version", "type": "long"},
+    {"name": "limit_usd_cents", "type": "long"},
+    {"name": "turnover_usd_cents", "type": "long"},
+    {"name": "utilization_bps", "type": "long"},
+    {"name": "last_execution_id", "type": "string"},
+    {"name": "command_sequence", "type": "long"}
+  ]
+}

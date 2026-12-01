@@ -1,0 +1,14 @@
+{
+  "type": "record",
+  "name": "ReferenceLimitsV1",
+  "namespace": "com.resilientcore.contracts.avro.v1",
+  "doc": "Seeded buyer limit for a synthetic session. Loaded by the limit monitor as a global table.",
+  "fields": [
+    {"name": "schema_version", "type": "int"},
+    {"name": "book_id", "type": "string"},
+    {"name": "session_id", "type": "string"},
+    {"name": "buyer_id", "type": "string"},
+    {"name": "limit_usd_cents", "type": "long"},
+    {"name": "limit_version", "type": "long"}
+  ]
+}

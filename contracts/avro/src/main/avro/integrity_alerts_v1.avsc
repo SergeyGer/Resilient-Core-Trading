@@ -1,0 +1,17 @@
+{
+  "type": "record",
+  "name": "IntegrityAlertsV1",
+  "namespace": "com.resilientcore.contracts.avro.v1",
+  "doc": "Quarantine record for a conflicting payload under an already-seen execution ID. Presence blocks certification.",
+  "fields": [
+    {"name": "schema_version", "type": "int"},
+    {"name": "alert_id", "type": "string"},
+    {"name": "execution_id", "type": "string"},
+    {"name": "expected_digest", "type": "string"},
+    {"name": "observed_digest", "type": "string"},
+    {"name": "source_topic", "type": "string"},
+    {"name": "source_partition", "type": "int"},
+    {"name": "source_offset", "type": "long"},
+    {"name": "detail", "type": "string"}
+  ]
+}

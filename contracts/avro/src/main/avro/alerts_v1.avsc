@@ -1,0 +1,19 @@
+{
+  "type": "record",
+  "name": "AlertsV1",
+  "namespace": "com.resilientcore.contracts.avro.v1",
+  "doc": "Threshold notification emitted once per buyer, session and threshold. Alert identity includes the threshold.",
+  "fields": [
+    {"name": "schema_version", "type": "int"},
+    {"name": "alert_id", "type": "string"},
+    {"name": "book_id", "type": "string"},
+    {"name": "session_id", "type": "string"},
+    {"name": "buyer_id", "type": "string"},
+    {"name": "threshold_percent", "type": "long"},
+    {"name": "limit_version", "type": "long"},
+    {"name": "limit_usd_cents", "type": "long"},
+    {"name": "turnover_usd_cents", "type": "long"},
+    {"name": "trigger_execution_id", "type": "string"},
+    {"name": "command_sequence", "type": "long"}
+  ]
+}

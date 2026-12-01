@@ -1,0 +1,19 @@
+{
+  "type": "record",
+  "name": "RunMarkersV1",
+  "namespace": "com.resilientcore.contracts.avro.v1",
+  "doc": "Terminal marker recorded through each required stream. A missing marker makes a run visibly incomplete.",
+  "fields": [
+    {"name": "schema_version", "type": "int"},
+    {"name": "run_id", "type": "string"},
+    {"name": "book_id", "type": "string"},
+    {"name": "session_id", "type": "string"},
+    {"name": "stage", "type": "string"},
+    {"name": "marker_kind", "type": "string"},
+    {"name": "command_sequence", "type": "long"},
+    {"name": "unique_executions", "type": "long"},
+    {"name": "duplicate_deliveries", "type": "long"},
+    {"name": "integrity_conflicts", "type": "long"},
+    {"name": "emitted_at_epoch_ms", "type": "long"}
+  ]
+}

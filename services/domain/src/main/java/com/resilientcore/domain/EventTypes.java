@@ -7,7 +7,7 @@ public final class EventTypes {
     public static final String ORDER_CANCELLED = "OrderCancelled";
     public static final String ORDER_REJECTED = "OrderRejected";
 
-    public static final String TOPIC_ORDER_EVENTS = "journal.order-events.v1";
+    public static final String TOPIC_ORDER_EVENTS = "orders.events.v1";
     public static final String TOPIC_EXECUTIONS_RAW = "executions.raw.v1";
 
     private EventTypes() {

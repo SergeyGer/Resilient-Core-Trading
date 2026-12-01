@@ -1,0 +1,23 @@
+{
+  "type": "record",
+  "name": "OrderEventsV1",
+  "namespace": "com.resilientcore.contracts.avro.v1",
+  "doc": "Order lifecycle event from the committed journal (placement, cancellation, rejection).",
+  "fields": [
+    {"name": "schema_version", "type": "int"},
+    {"name": "book_id", "type": "string"},
+    {"name": "session_id", "type": "string"},
+    {"name": "command_seq", "type": "long"},
+    {"name": "event_index", "type": "int"},
+    {"name": "event_id", "type": "string"},
+    {"name": "event_type", "type": "string"},
+    {"name": "order_id", "type": ["null", "string"], "default": null},
+    {"name": "account_id", "type": ["null", "string"], "default": null},
+    {"name": "side", "type": ["null", "string"], "default": null},
+    {"name": "price_ticks", "type": ["null", "long"], "default": null},
+    {"name": "quantity_lots", "type": ["null", "long"], "default": null},
+    {"name": "reason", "type": ["null", "string"], "default": null},
+    {"name": "payload_digest", "type": "string"},
+    {"name": "committed_at_epoch_ms", "type": "long"}
+  ]
+}

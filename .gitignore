@@ -24,6 +24,8 @@ runs/
 evidence/*
 !evidence/examples/
 artifacts/
+deploy/connect/plugin/
+deploy/connect/*.zip
 
 # IDE / OS
 .idea/

@@ -1,0 +1,26 @@
+{
+  "type": "record",
+  "name": "ExecutionsCanonicalV1",
+  "namespace": "com.resilientcore.contracts.avro.v1",
+  "doc": "One logical execution per execution_id. Source event identity is retained for reconciliation; partial fills on the same order have distinct execution IDs.",
+  "fields": [
+    {"name": "schema_version", "type": "int"},
+    {"name": "book_id", "type": "string"},
+    {"name": "session_id", "type": "string"},
+    {"name": "execution_id", "type": "string"},
+    {"name": "order_id", "type": "string"},
+    {"name": "maker_order_id", "type": "string"},
+    {"name": "buyer_id", "type": "string"},
+    {"name": "seller_id", "type": "string"},
+    {"name": "price_ticks", "type": "long"},
+    {"name": "quantity_lots", "type": "long"},
+    {"name": "notional_usd_cents", "type": "long"},
+    {"name": "fill_ordinal", "type": "int"},
+    {"name": "command_seq", "type": "long"},
+    {"name": "source_event_id", "type": "string"},
+    {"name": "source_topic", "type": "string"},
+    {"name": "source_partition", "type": "int"},
+    {"name": "source_offset", "type": "long"},
+    {"name": "payload_digest", "type": "string"}
+  ]
+}

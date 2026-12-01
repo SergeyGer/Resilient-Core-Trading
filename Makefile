@@ -48,6 +48,18 @@ demo-recovery: up-core ## Run the v0.2 lost-reply acceptance trade and RTO trial
 chaos-recovery: up-core ## Run the v0.2 failure matrix (F03, F05, F09 database part)
 	$(PYTHON) scripts/chaos_v02.py
 
+up-v1: build ## Start the v1.0 analytical profile (Kafka, Schema Registry, ClickHouse, Connect, relay, streams)
+	$(PYTHON) scripts/v1_admin.py up
+
+down-v1: ## Stop the v1.0 host processes and Compose stack
+	$(PYTHON) scripts/v1_admin.py down
+
+status-v1: ## Print the v1.0 stack status
+	$(PYTHON) scripts/v1_admin.py status
+
+reset-v1: ## Recreate the analytical namespace for a fresh acceptance run
+	$(PYTHON) scripts/v1_admin.py reset
+
 console: build ## Serve the read-only operator view on loopback
 	java -jar $(CONSOLE_JAR) --session fx1 --port 8080
 

@@ -14,11 +14,15 @@
   <modules>
     <module>services/domain</module>
     <module>contracts/protobuf</module>
+    <module>contracts/avro</module>
+    <module>services/analytics-common</module>
     <module>tests/oracle</module>
     <module>services/engine</module>
     <module>services/console</module>
     <module>services/gateway</module>
     <module>services/client</module>
+    <module>services/relay</module>
+    <module>services/streams</module>
   </modules>
 
   <properties>
@@ -30,6 +34,8 @@
     <protobuf.version>3.25.3</protobuf.version>
     <os-maven-plugin.version>1.7.1</os-maven-plugin.version>
     <protobuf-maven-plugin.version>0.6.1</protobuf-maven-plugin.version>
+    <avro.version>1.11.3</avro.version>
+    <kafka.version>3.7.1</kafka.version>
   </properties>
 
   <dependencyManagement>
