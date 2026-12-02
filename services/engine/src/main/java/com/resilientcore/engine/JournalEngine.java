@@ -227,6 +227,36 @@ public final class JournalEngine implements AutoCloseable {
         return new Recovery(book, hash, snapshotSequence, fallbacks);
     }
 
+    private void replayRange(Connection connection, OrderBook working, long fromSequence,
+                             long toSequence) throws SQLException {
+        List<EventRow> suffix = readEventsAfter(connection, fromSequence - 1);
+        Map<Long, List<EventRow>> grouped = new LinkedHashMap<>();
+        for (EventRow event : suffix) {
+            if (event.commandSeq() > toSequence) {
+                continue;
+            }
+            grouped.computeIfAbsent(event.commandSeq(), ignored -> new ArrayList<>()).add(event);
+        }
+        for (long sequence = fromSequence; sequence <= toSequence; sequence++) {
+            List<EventRow> events = grouped.get(sequence);
+            if (events == null || events.isEmpty()) {
+                throw new ReplayBlockedException(sequence,
+                        "missing committed events for sequence " + sequence);
+            }
+            int expectedIndex = 1;
+            for (EventRow event : events) {
+                if (event.eventIndex() != expectedIndex) {
+                    throw new ReplayBlockedException(sequence,
+                            "event index gap at sequence " + sequence + ": expected "
+                                    + expectedIndex + " but found " + event.eventIndex());
+                }
+                applyEvent(working, sequence, event);
+                expectedIndex++;
+            }
+            working.advanceTo(sequence);
+        }
+    }
+
     private void applyEvent(OrderBook book, long commandSequence, EventRow event) {
         Map<String, Object> payload = Json.asObject(Json.parse(event.payload()));
         switch (event.eventType()) {
@@ -1208,6 +1238,23 @@ public final class JournalEngine implements AutoCloseable {
                 return new ReconcileResult(false, lastSequence, lastSequence, committedHash);
             }
             long previous = lastSequence;
+            if (expected > lastSequence && expectedHash != null) {
+                // Reader catch-up is incremental: replay only the committed suffix that this replica
+                // has not observed yet and verify the resulting canonical hash against the fence row.
+                try {
+                    OrderBook working = committed.copy();
+                    replayRange(connection, working, lastSequence + 1, expected);
+                    String hash = working.bookHash();
+                    if (hash.equals(expectedHash)) {
+                        this.committed = working;
+                        this.committedHash = hash;
+                        this.lastSequence = expected;
+                        return new ReconcileResult(true, previous, expected, hash);
+                    }
+                } catch (RuntimeException incrementalFailure) {
+                    // fall through to the full rebuild, which produces a precise blocked diagnosis
+                }
+            }
             Recovery recovery = rebuild(connection, expected, row.lastBookHash());
             this.committed = recovery.book();
             this.committedHash = recovery.hash();

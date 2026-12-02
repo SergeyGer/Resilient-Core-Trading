@@ -136,10 +136,9 @@ public final class EngineDaemon {
                 long localSequence = engine.localSequence();
                 String localHash = engine.localBookHash();
                 boolean leaderReady = false;
-                if ("LEADER".equals(role)) {
-                    // Only the writer must stay reconciled with the committed boundary; a follower
-                    // catches up once, when it acquires the lease, instead of rebuilding its whole
-                    // history on every tick under load.
+                if ("LEADER".equals(role) || "FOLLOWER".equals(role)) {
+                    // Followers catch up incrementally as readers so an obsolete writer keeps a
+                    // visible, advanced replica watermark while remaining fenced from writes.
                     long reconcileStarted = System.nanoTime();
                     JournalEngine.ReconcileResult reconcile = engine.reconcileFromStorage();
                     long reconcileNanos = System.nanoTime() - reconcileStarted;
@@ -149,10 +148,12 @@ public final class EngineDaemon {
                     lastDbSequence.set(dbSequence);
                     localSequence = reconcile.lastSequence();
                     localHash = reconcile.bookHash();
-                    leaderReady = localSequence == dbSequence;
-                    detail = "leader epoch=" + epoch + " acquired=" + acquired
-                            + (leaderReady ? "" : " ready_false local=" + localSequence
-                            + " db=" + dbSequence);
+                    leaderReady = "LEADER".equals(role) && localSequence == dbSequence;
+                    detail = ("LEADER".equals(role) ? "leader epoch=" : "follower epoch=")
+                            + epoch + ("LEADER".equals(role)
+                            ? (leaderReady ? "" : " ready_false local=" + localSequence
+                            + " db=" + dbSequence)
+                            : " owner=" + owner);
                 } else if ("FOLLOWER".equals(role)) {
                     detail = "follower owner=" + owner + " epoch=" + epoch;
                 }
