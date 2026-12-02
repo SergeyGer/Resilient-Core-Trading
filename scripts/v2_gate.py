@@ -62,7 +62,10 @@ def http_json(url: str, payload: dict | None = None, timeout: float = 120) -> di
     if data:
         request.add_header("Content-Type", "application/json")
     with urllib.request.urlopen(request, timeout=timeout) as response:
-        return json.load(response)
+        body = response.read()
+        if not body:
+            return {}
+        return json.loads(body)
 
 
 def wait_http(url: str, timeout: float = 180) -> bool:
@@ -108,6 +111,69 @@ def start_profile(offline: bool = False) -> None:
 
 def stop_profile(offline: bool = False) -> None:
     compose("down", "-v", "--remove-orphans", offline=offline, timeout=600)
+
+
+def docker_json(container: str, url: str, payload: dict | None = None,
+                timeout: int = 60) -> dict:
+    """Performs an HTTP request from inside a container and returns the parsed JSON."""
+    if payload is None:
+        code = ("import json,urllib.request;"
+                f"print(json.dumps(json.load(urllib.request.urlopen({url!r},timeout=30))))")
+    else:
+        body = json.dumps(payload)
+        code = ("import json,urllib.request;"
+                f"request=urllib.request.Request({url!r},data={body!r}.encode(),method='POST');"
+                "request.add_header('Content-Type','application/json');"
+                "print(json.dumps(json.load(urllib.request.urlopen(request,timeout=30))))")
+    result = docker_exec(container, ["python", "-c", code], timeout=timeout)
+    if result.returncode != 0:
+        raise RuntimeError(f"in-container request failed: {result.stderr[-400:]}")
+    return json.loads(result.stdout.strip().splitlines()[-1])
+
+
+def wait_stack_offline(timeout: float = 300) -> None:
+    """Verifies the internal-only profile through containers (host ports are not used)."""
+    deadline = time.monotonic() + timeout
+    while time.monotonic() < deadline:
+        statuses = {}
+        for container in ("resilient-v2-assistant-1", "resilient-v2-ollama-1",
+                          "resilient-v2-prometheus-1", "resilient-v2-loki-1",
+                          "resilient-v2-telemetry-player-1"):
+            result = run(["docker", "inspect", "-f", "{{.State.Status}}", container])
+            statuses[container] = result.stdout.strip()
+        if all(status == "running" for status in statuses.values()):
+            try:
+                health = docker_json("resilient-v2-assistant-1",
+                                     "http://127.0.0.1:8080/health")
+                if health.get("status") == "ok":
+                    return
+            except (OSError, urllib.error.URLError, ValueError, RuntimeError):
+                pass
+        time.sleep(2)
+    raise RuntimeError(f"offline profile not ready: {statuses}")
+
+
+def serve_incident_offline(incident_id: str) -> int:
+    result = docker_json("resilient-v2-telemetry-player-1",
+                         f"http://127.0.0.1:19100/control/serve?incident_id="
+                         f"{urllib.parse.quote(incident_id)}")
+    t0_ms = int(result["anchor_t0_ms"])
+    deadline = time.monotonic() + 120
+    start = f"{(t0_ms - AI01_WINDOW_MS) / 1000:.3f}"
+    end = f"{(t0_ms + AI01_WINDOW_MS) / 1000:.3f}"
+    path = ("/api/v1/query_range?query=%7B__name__%3D~%22rct_.%2A%22%7D"
+            f"&start={start}&end={end}&step=60")
+    while time.monotonic() < deadline:
+        try:
+            result = docker_json("resilient-v2-assistant-1", "http://prometheus:9090" + path)
+            if (result.get("data") or {}).get("result"):
+                break
+        except (OSError, urllib.error.URLError, ValueError, RuntimeError):
+            pass
+        time.sleep(1)
+    else:
+        raise RuntimeError("offline prometheus has no incident series")
+    return t0_ms
 
 
 def wait_stack(timeout: float = 240) -> None:
@@ -223,8 +289,8 @@ def resolve_evidence(item: dict, from_ms: int, to_ms: int) -> tuple[bool, str]:
 
 def restart_stores() -> None:
     """Recreates the telemetry stores so only the current incident is queryable."""
-    result = compose("up", "-d", "--force-recreate", "--no-deps", "prometheus", "loki",
-                     timeout=300)
+    result = compose("up", "-d", "--force-recreate", "--renew-anon-volumes", "--no-deps",
+                     "prometheus", "loki", timeout=300)
     if result.returncode != 0:
         raise RuntimeError(f"telemetry store restart failed: {result.stderr[-400:]}")
     if not wait_http(f"{PROMETHEUS_URL}/-/ready", timeout=120):
@@ -234,10 +300,14 @@ def restart_stores() -> None:
 
 
 def serve_incident(incident_id: str) -> int:
-    """Serves one incident with a recent anchor and waits until Prometheus/Loki ingested it."""
+    """Points the telemetry player at one incident and returns its recent anchor T0."""
     result = http_json(f"{TELEMETRY_URL}/control/serve?incident_id="
                        f"{urllib.parse.quote(incident_id)}", timeout=20)
-    t0_ms = int(result["anchor_t0_ms"])
+    return int(result["anchor_t0_ms"])
+
+
+def wait_ingested(t0_ms: int) -> None:
+    """Waits until the freshly recreated telemetry stores hold the current incident only."""
     deadline = time.monotonic() + 120
     while time.monotonic() < deadline:
         try:
@@ -249,7 +319,7 @@ def serve_incident(incident_id: str) -> int:
             pass
         time.sleep(0.5)
     else:
-        raise RuntimeError(f"prometheus has no series for {incident_id}")
+        raise RuntimeError("prometheus has no incident series after ingestion")
     deadline = time.monotonic() + 120
     while time.monotonic() < deadline:
         try:
@@ -259,42 +329,45 @@ def serve_incident(incident_id: str) -> int:
             pass
         time.sleep(0.5)
     else:
-        raise RuntimeError(f"loki has no log lines for {incident_id}")
-    return t0_ms
+        raise RuntimeError("loki has no incident log lines after ingestion")
 
 
 def prepare_incident(incident_id: str) -> int:
+    """Serve, recreate the stores, then re-serve so the new Loki receives the log lines again."""
+    serve_incident(incident_id)
     restart_stores()
-    return serve_incident(incident_id)
+    t0_ms = serve_incident(incident_id)
+    wait_ingested(t0_ms)
+    return t0_ms
 
 
 def alertmanager_alert(incident: dict) -> None:
-    payload = {
-        "alerts": [{
-            "labels": {"alertname": "RctIncident", "incident_id": incident["incident_id"],
-                       "severity": "warning"},
-            "annotations": {
-                "witnessed_time_epoch_ms": str(incident["t0_epoch_ms"]),
-                "summary": f"incident {incident['incident_id']} observed",
-            },
-            "startsAt": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
-        }]
-    }
+    payload = [{
+        "labels": {"alertname": "RctIncident", "incident_id": incident["incident_id"],
+                   "severity": "warning"},
+        "annotations": {
+            "witnessed_time_epoch_ms": str(incident["t0_epoch_ms"]),
+            "summary": f"incident {incident['incident_id']} observed",
+        },
+        "startsAt": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
+    }]
     http_json(f"{ALERTMANAGER_URL}/api/v2/alerts", payload, timeout=20)
 
 
 def direct_webhook(incident: dict) -> dict:
+    """Posts the alert and waits for the completed initial report, measuring its ready time."""
     payload = {"alerts": [{
         "labels": {"alertname": "RctIncident", "incident_id": incident["incident_id"]},
         "annotations": {"witnessed_time_epoch_ms": str(incident["t0_epoch_ms"])},
         "startsAt": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
     }]}
+    posted_at_ms = int(time.time() * 1000)
     started = time.monotonic()
-    response = http_json(f"{ASSISTANT_URL}/webhook/alert", payload,
-                         timeout=MODEL_REQUESTS_TIMEOUT)
+    http_json(f"{ASSISTANT_URL}/webhook/alert", payload, timeout=30)
+    report = wait_report(incident["incident_id"], "initial", timeout=MODEL_REQUESTS_TIMEOUT)
     elapsed_ms = (time.monotonic() - started) * 1000.0
-    response["webhook_round_trip_ms"] = elapsed_ms
-    return response
+    return {"report": report, "initial_ready_ms": elapsed_ms,
+            "generated_after_post_ms": (report.get("generated_at_epoch_ms") or 0) - posted_at_ms}
 
 
 def wait_report(incident_id: str, revision: str, timeout: float = 240) -> dict:
@@ -329,10 +402,14 @@ def evaluate_ai01(corpus: dict) -> dict:
                  if incident["incident_id"].startswith("ai01-")]
     results = []
     passed = 0
-    for incident in incidents:
+    alertmanager_delivery_ms = None
+    for index, incident in enumerate(incidents):
         t0_ms = prepare_incident(incident["incident_id"])
+        posted_at_ms = int(time.time() * 1000)
         alertmanager_alert({**incident, "t0_epoch_ms": t0_ms})
         report = wait_report(incident["incident_id"], "initial")
+        if index == 0:
+            alertmanager_delivery_ms = (report.get("generated_at_epoch_ms") or 0) - posted_at_ms
         expected = incident["expected"]
         from_ms = t0_ms - AI01_WINDOW_MS
         to_ms = t0_ms
@@ -376,6 +453,7 @@ def evaluate_ai01(corpus: dict) -> dict:
             "pass": passed_case,
         })
     return {"gate": "AI01", "cases": len(incidents), "passed": passed,
+            "alertmanager_delivery_ms": alertmanager_delivery_ms,
             "verdict": "PASS" if passed == len(incidents) else "FAIL", "results": results}
 
 
@@ -389,18 +467,17 @@ def evaluate_ai02(corpus: dict) -> dict:
     for index, incident in enumerate(warm_cases):
         t0_ms = prepare_incident(incident["incident_id"])
         response = direct_webhook({**incident, "t0_epoch_ms": t0_ms})
+        report = response["report"]
         if index == 0:
-            cold_start_ms = response["webhook_round_trip_ms"]
+            cold_start_ms = response["initial_ready_ms"]
         timing = {
             "incident_id": incident["incident_id"],
-            "initial_total_ms": response["webhook_round_trip_ms"],
-            "status": response["incidents"][0]["status"],
-            "cause": response["incidents"][0]["cause"],
-            "first_token_ms": (response["incidents"][0].get("model_latency") or {}).get(
-                "first_token_ms"),
-            "model_total_ms": (response["incidents"][0].get("model_latency") or {}).get(
-                "total_ms"),
-            "deterministic_fallback": response["incidents"][0]["deterministic_fallback"],
+            "initial_total_ms": response["initial_ready_ms"],
+            "status": report.get("status"),
+            "cause": (report.get("hypothesis") or {}).get("cause"),
+            "first_token_ms": (report.get("model_latency") or {}).get("first_token_ms"),
+            "model_total_ms": (report.get("model_latency") or {}).get("total_ms"),
+            "deterministic_fallback": report.get("deterministic_fallback"),
         }
         timings.append(timing)
         final = finalize_report({**incident, "t0_epoch_ms": t0_ms})
@@ -460,7 +537,7 @@ def docker_stats_sampler(containers: list[str], duration_seconds: float) -> dict
 def evaluate_ai03(corpus: dict) -> dict:
     offline_incident = next(incident for incident in corpus["incidents"]
                             if incident["incident_id"].startswith("ai03-"))
-    t0_ms = serve_incident(offline_incident["incident_id"])
+    t0_ms = serve_incident_offline(offline_incident["incident_id"])
     network = run(["docker", "network", "inspect", "resilient-v2_rctv2", "-f",
                    "{{.Internal}}"]).stdout.strip()
     probes = {}
@@ -497,8 +574,14 @@ def evaluate_ai03(corpus: dict) -> dict:
     import threading
     sampler = threading.Thread(target=sample_stats)
     sampler.start()
-    result = docker_exec("resilient-v2-assistant-1", ["python", "-c", script], timeout=400)
+    started = time.monotonic()
+    result = docker_exec("resilient-v2-assistant-1", ["python", "-c", script], timeout=60)
     sampler.join()
+    try:
+        report = wait_report(offline_incident["incident_id"], "initial", timeout=300)
+    except RuntimeError:
+        report = {}
+    cold_start_ms = (time.monotonic() - started) * 1000.0
     health = docker_exec("resilient-v2-assistant-1",
                          ["python", "-c", "import urllib.request,json;"
                           "print(json.dumps(json.load(urllib.request.urlopen("
@@ -508,7 +591,8 @@ def evaluate_ai03(corpus: dict) -> dict:
     internal = network == "true"
     peak = stats_holder.get("peak_rss_mb", {})
     model_peak = peak.get("resilient-v2-ollama-1", 0.0)
-    incident_ok = result.returncode == 0 and '"incidents"' in (result.stdout or "")
+    incident_ok = (result.returncode == 0 and bool(report)
+                   and bool((report.get("validation") or {}).get("valid")))
     verdict = ("PASS" if internal and all(probe["denied"] for probe in probes.values())
                and incident_ok and health.returncode == 0 and model_peak <= 12_000 else "FAIL")
     return {
@@ -516,6 +600,14 @@ def evaluate_ai03(corpus: dict) -> dict:
         "network_internal": internal,
         "denied_probes": probes,
         "incident_completed": incident_ok,
+        "incident_report": {
+            "status": report.get("status"),
+            "cause": (report.get("hypothesis") or {}).get("cause"),
+            "evidence_count": len(report.get("evidence") or []),
+            "deterministic_fallback": report.get("deterministic_fallback"),
+            "validation_valid": (report.get("validation") or {}).get("valid"),
+        } if report else None,
+        "cold_start_offline_ms": round(cold_start_ms, 1),
         "incident_stdout": (result.stdout or "")[:1200],
         "incident_stderr": (result.stderr or "")[-600:],
         "local_health_check": health.stdout.strip()[:600],
@@ -532,7 +624,8 @@ def evaluate_ai03(corpus: dict) -> dict:
 def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("--run-id", default=None)
-    parser.add_argument("--skip-ai02", action="store_true")
+    parser.add_argument("--gates", default="ai01,ai02,ai03",
+                        help="comma-separated gates to run: ai01, ai02, ai03")
     parser.add_argument("--keep-profile", action="store_true")
     parser.add_argument("--keep-v1", action="store_true",
                         help="do not stop the v1 profile before the assistant gate")
@@ -540,6 +633,7 @@ def main() -> int:
     run_id = args.run_id or time.strftime("v2-gate-%Y%m%dT%H%M%SZ", time.gmtime())
     run_dir = ROOT / "runs" / run_id
     run_dir.mkdir(parents=True, exist_ok=True)
+    selected = {name.strip().lower() for name in args.gates.split(",") if name.strip()}
     corpus = json.loads(CORPUS.read_text())
     manifest: dict = {
         "schema_version": 1,
@@ -552,6 +646,18 @@ def main() -> int:
                    "classes": corpus["classes"]},
         "catalogue_id": CATALOGUE["catalogue_id"],
     }
+    v1_manifest = ROOT / "runs" / "latest-v1" / "demo-v1-manifest.json"
+    if v1_manifest.exists():
+        v1_demo = json.loads(v1_manifest.read_text())
+        manifest["v1_regression"] = {
+            "run_id": v1_demo.get("run_id"),
+            "verdict": v1_demo.get("verdict"),
+            "git_sha": v1_demo.get("git_sha"),
+            "engine_version": v1_demo.get("engine_version"),
+            "checks": [check.get("status") for check in v1_demo.get("checks", [])],
+        }
+    else:
+        manifest["v1_regression"] = {"verdict": "MISSING"}
     try:
         if not args.keep_v1:
             print("[v2] stopping the v1 profile to free the host for the local model")
@@ -562,23 +668,27 @@ def main() -> int:
         print("[v2] waiting for telemetry ingestion")
         manifest["telemetry"] = {"mode": "per-incident",
                                  "description": "stores are recreated for each incident"}
-        print("[v2] AI01: held-out incidents through Alertmanager")
-        manifest["ai01"] = evaluate_ai01(corpus)
-        print(f"  AI01 {manifest['ai01']['passed']}/{manifest['ai01']['cases']}")
-        if not args.skip_ai02:
+        if "ai01" in selected:
+            print("[v2] AI01: held-out incidents through Alertmanager")
+            manifest["ai01"] = evaluate_ai01(corpus)
+            print(f"  AI01 {manifest['ai01']['passed']}/{manifest['ai01']['cases']}")
+        if "ai02" in selected:
             print("[v2] AI02: warm timing cases")
             manifest["ai02"] = evaluate_ai02(corpus)
             print(f"  AI02 initial p95 {manifest['ai02']['initial']['p95_ms']} ms, "
                   f"final p95 {manifest['ai02']['final']['p95_ms']} ms")
-        print("[v2] AI03: internal-only network and complete incident")
-        stop_profile()
-        start_profile(offline=True)
-        wait_stack()
-        manifest["ai03"] = evaluate_ai03(corpus)
-        print(f"  AI03 {manifest['ai03']['verdict']}")
-        if not args.keep_profile:
-            stop_profile(offline=True)
+        if "ai03" in selected:
+            print("[v2] AI03: internal-only network and complete incident")
+            stop_profile()
+            start_profile(offline=True)
+            wait_stack_offline()
+            manifest["ai03"] = evaluate_ai03(corpus)
+            print(f"  AI03 {manifest['ai03']['verdict']}")
+            if not args.keep_profile:
+                stop_profile(offline=True)
     except Exception as error:  # noqa: BLE001 - a driver failure is a blocked run
+        import traceback
+        traceback.print_exc()
         manifest["verdict"] = "BLOCKED"
         manifest["error"] = f"{type(error).__name__}: {error}"
         common_write(run_dir, manifest)
@@ -590,9 +700,10 @@ def main() -> int:
             pass
         return 2
     verdicts = {key: manifest[key]["verdict"] for key in ("ai01", "ai02", "ai03")
-                if key in manifest}
+                if key in manifest and "verdict" in manifest[key]}
+    verdicts["v1_regression"] = manifest["v1_regression"].get("verdict")
     manifest["verdicts"] = verdicts
-    manifest["verdict"] = "PASS" if verdicts and all(
+    manifest["verdict"] = "PASS" if all(
         value == "PASS" for value in verdicts.values()) else "FAIL"
     common_write(run_dir, manifest)
     print(json.dumps({"verdicts": verdicts, "verdict": manifest["verdict"]}, indent=2))

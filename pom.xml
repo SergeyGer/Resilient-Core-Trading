@@ -6,7 +6,7 @@
 
   <groupId>com.resilientcore</groupId>
   <artifactId>resilient-core-trading</artifactId>
-  <version>1.1.0</version>
+  <version>2.0.0</version>
   <packaging>pom</packaging>
   <name>Resilient Core Trading</name>
   <description>Synthetic EUR/USD execution venue with durable receipts, replay and reconciliation.</description>

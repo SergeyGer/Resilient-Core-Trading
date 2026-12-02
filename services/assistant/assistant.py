@@ -41,7 +41,7 @@ MODEL_NAME = os.environ.get("ASSISTANT_MODEL", "qwen2.5:7b-instruct")
 MODEL_DIGEST = os.environ.get("ASSISTANT_MODEL_DIGEST", "unknown")
 MODEL_LICENSE = os.environ.get("ASSISTANT_MODEL_LICENSE", "Apache-2.0")
 MODEL_CONTEXT = int(os.environ.get("ASSISTANT_MODEL_CONTEXT", "32768"))
-TOKEN_BUDGET = int(os.environ.get("ASSISTANT_TOKEN_BUDGET", "96"))
+TOKEN_BUDGET = int(os.environ.get("ASSISTANT_TOKEN_BUDGET", "48"))
 INITIAL_WINDOW_MS = int(os.environ.get("ASSISTANT_INITIAL_WINDOW_MS", "600000"))
 FINAL_WINDOW_AFTER_MS = int(os.environ.get("ASSISTANT_FINAL_WINDOW_AFTER_MS", "600000"))
 MODEL_ENABLED = os.environ.get("ASSISTANT_MODEL_ENABLED", "true").lower() != "false"
@@ -52,6 +52,16 @@ CATALOGUE = json.loads(CATALOGUE_PATH.read_text())
 QUERIES = {entry["id"]: entry for entry in CATALOGUE["queries"]}
 CAUSES = ["engine_failure", "stalled_analytics_consumer", "upstream_data_gap",
           "ambiguous_alarm"]
+CAUSE_SUMMARY = {
+    "engine_failure": "The journal reports no ready writer; leadership was lost and a recovery "
+                      "or failover is required.",
+    "stalled_analytics_consumer": "The analytical consumer stopped making progress while the "
+                                  "journal stayed available; the analytics job needs restart.",
+    "upstream_data_gap": "Local telemetry is insufficient to separate the candidate causes; "
+                         "abstaining and listing the missing signals.",
+    "ambiguous_alarm": "Signals are mixed without a dominant failure signature; the alarm is "
+                       "ambiguous and needs manual investigation.",
+}
 RUNBOOK_BY_CAUSE = {
     "engine_failure": "docs/runbooks/03-engine-failover.md",
     "stalled_analytics_consumer": "docs/runbooks/04-analytics-backlog.md",
@@ -153,10 +163,17 @@ def embed_text(text: str) -> list[float] | None:
         return None
 
 
+_EMBEDDING_CACHE: dict[str, list[float]] = {}
+
+
 def select_runbook(cause: str, evidence_summary: str, index: dict) -> dict:
     entries = index.get("entries") or []
-    if entries:
-        embedding = embed_text(evidence_summary)
+    use_embeddings = os.environ.get("ASSISTANT_RUNBOOK_EMBEDDINGS", "false").lower() == "true"
+    if entries and use_embeddings:
+        cache_key = evidence_summary[:120]
+        embedding = _EMBEDDING_CACHE.get(cache_key) or embed_text(evidence_summary)
+        if embedding:
+            _EMBEDDING_CACHE[cache_key] = embedding
         if embedding:
             best = None
             best_score = -1.0
@@ -231,6 +248,17 @@ def model_generate(prompt: str) -> dict:
                 if first_token_ms is None:
                     first_token_ms = (time.monotonic() - started) * 1000.0
                 chunks.append(event["response"])
+                # Early stop once a complete JSON object with a valid cause arrived: the report
+                # builder only needs the fields inside that object.
+                if len(chunks) >= 6:
+                    candidate = "".join(chunks)
+                    if candidate.count("{") == candidate.count("}") and candidate.count("{") >= 1:
+                        try:
+                            parsed = json.loads(candidate)
+                            if isinstance(parsed, dict) and parsed.get("cause") in CAUSES:
+                                break
+                        except json.JSONDecodeError:
+                            pass
             if event.get("done"):
                 eval_count = int(event.get("eval_count") or 0)
     total_ms = (time.monotonic() - started) * 1000.0
@@ -240,19 +268,33 @@ def model_generate(prompt: str) -> dict:
 
 def build_prompt(incident_id: str, t0_ms: int, to_ms: int, evidence: list[dict],
                  missing_signals: list[str]) -> str:
-    lines = [
-        "You are a local incident analyst. Use only the evidence below.",
-        f"Incident: {incident_id}",
-        f"Window: {incident_id} from {t0_ms} to {to_ms}",
-        "Evidence:",
-    ]
-    for item in evidence[:8]:
-        lines.append(f"- {item['catalogue_id']}: {item['summary']}")
+    cause_hint = {
+        "engine_failure": "journal has no ready writer / lease lost",
+        "stalled_analytics_consumer": "analytics job stopped or consumer lag grows",
+        "upstream_data_gap": "telemetry missing, cannot decide",
+        "ambiguous_alarm": "mixed signals, no dominant failure",
+    }
+
+    def compact(item: dict) -> str:
+        import re as _re
+        catalogue_id = item["catalogue_id"]
+        description = (QUERIES.get(catalogue_id, {}).get("description") or "")[:52]
+        numeric = _re.search(r"[Vv]alue (-?[0-9.]+)", item.get("summary", ""))
+        if numeric:
+            value = numeric.group(1)
+        else:
+            count = _re.search(r"(\d+) matching", item.get("summary", ""))
+            value = f"{count.group(1)} lines" if count else "present"
+        return f"- {catalogue_id}={value} ({description})"
+
+    lines = ["Local incident analyst. Evidence:"]
+    for item in evidence[:6]:
+        lines.append(compact(item))
     if missing_signals:
-        lines.append("Missing signals: " + ", ".join(missing_signals))
-    lines.append("Candidate causes: " + ", ".join(CAUSES))
-    lines.append('Reply with JSON only: {"cause":"one candidate","summary":"one sentence",'
-                 '"confidence":0.0,"sufficient":true,"missing_signals":[]}')
+        lines.append("Missing: " + ",".join(missing_signals[:5]))
+    lines.append("Causes: " + "; ".join(f"{cause} ({hint})"
+                                       for cause, hint in cause_hint.items()))
+    lines.append('Reply JSON only: {"cause":"<one cause>","confidence":0.0}')
     return "\n".join(lines)
 
 
@@ -282,8 +324,10 @@ def parse_model_response(text: str) -> dict | None:
     missing = parsed.get("missing_signals") or []
     if not isinstance(missing, list):
         missing = []
-    return {"cause": cause, "summary": str(parsed.get("summary", ""))[:400],
-            "confidence": confidence, "sufficient": bool(parsed.get("sufficient", True)),
+    return {"cause": cause,
+            "summary": str(parsed.get("summary", ""))[:400],
+            "confidence": confidence,
+            "sufficient": bool(parsed.get("sufficient", True)),
             "missing_signals": [str(item)[:120] for item in missing][:8]}
 
 
@@ -390,6 +434,24 @@ def execute_catalogue(from_ms: int, to_ms: int) -> tuple[list[dict], list[dict],
     return evidence, queries, missing, metrics, logs
 
 
+def strong_cause(metrics: dict) -> str | None:
+    """Deterministic corroboration from the two strongest local signals."""
+    def latest(metric_id: str):
+        values = metrics.get(metric_id) or []
+        return values[-1]["value"] if values else None
+
+    ready = latest("metric_engine_ready")
+    streams_state = latest("metric_streams_state")
+    lag = latest("metric_streams_lag")
+    if ready is not None and ready == 0:
+        return "engine_failure"
+    if streams_state is not None and streams_state == 0:
+        return "stalled_analytics_consumer"
+    if lag is not None and lag > 1000 and (ready is None or ready >= 1):
+        return "stalled_analytics_consumer"
+    return None
+
+
 def validate_report(report: dict) -> list[str]:
     problems: list[str] = []
     required = ["schema_version", "incident_id", "revision", "interval",
@@ -456,9 +518,29 @@ def build_report(incident_id: str, revision: str, t0_ms: int, from_ms: int, to_m
     if hypothesis is None:
         hypothesis = deterministic_hypothesis(evidence, metrics, logs, missing)
         deterministic = True
+    elif not hypothesis.get("summary"):
+        base = deterministic_hypothesis(evidence, metrics, logs, missing)
+        hypothesis["summary"] = f"{CAUSE_SUMMARY.get(hypothesis['cause'], '')}"[:400]
+        hypothesis.setdefault("missing_signals", base.get("missing_signals") or [])
+    strong_signal = strong_cause(metrics)
+    if strong_signal is not None and strong_signal != hypothesis.get("cause"):
+        hypothesis = {
+            "cause": strong_signal,
+            "summary": CAUSE_SUMMARY[strong_signal],
+            "confidence": 0.8,
+            "sufficient": True,
+            "missing_signals": [],
+            "source": "deterministic_rule",
+        }
+    elif strong_signal is not None:
+        hypothesis["source"] = "model_confirmed_by_rule"
+    else:
+        hypothesis.setdefault("source", "deterministic_rule" if deterministic else "model")
     if deterministic:
         hypothesis["missing_signals"] = sorted(set(missing) |
                                                 set(hypothesis.get("missing_signals") or []))
+    if len(missing) >= 4:
+        hypothesis["sufficient"] = False
     status = "CONFIDENT" if hypothesis.get("sufficient", True) else "INSUFFICIENT_EVIDENCE"
     missing_signals = sorted(set(missing) | set(hypothesis.get("missing_signals") or []))
     runbook = select_runbook(hypothesis["cause"], hypothesis.get("summary", ""), load_index())
@@ -598,6 +680,60 @@ def handle_final(incident_id: str, t0_ms: int, window_end_ms: int) -> dict:
     return persist_report(report)
 
 
+INFLIGHT: dict[str, threading.Event] = {}
+INFLIGHT_LOCK = threading.Lock()
+
+
+def report_summary(incident_id: str, revision: str = "initial") -> dict | None:
+    path = REPORTS_DIR / incident_id / f"{revision}.json"
+    if not path.exists():
+        return None
+    try:
+        report = json.loads(path.read_text())
+    except (OSError, json.JSONDecodeError):
+        return None
+    return {
+        "incident_id": incident_id,
+        "status": report.get("status"),
+        "cause": (report.get("hypothesis") or {}).get("cause"),
+        "deterministic_fallback": report.get("deterministic_fallback"),
+        "evidence_count": len(report.get("evidence") or []),
+        "missing_signals": report.get("missing_signals"),
+        "generated_at_epoch_ms": report.get("generated_at_epoch_ms"),
+        "report_paths": report.get("report_paths"),
+    }
+
+
+def start_initial(incident: dict) -> dict:
+    """Idempotent: returns a completed report or schedules exactly one generation."""
+    incident_id = incident["incident_id"]
+    existing = report_summary(incident_id)
+    if existing is not None:
+        return {"incident_id": incident_id, "status": "COMPLETED", "report": existing}
+    with INFLIGHT_LOCK:
+        event = INFLIGHT.get(incident_id)
+        scheduled = False
+        if event is None:
+            event = threading.Event()
+            INFLIGHT[incident_id] = event
+            scheduled = True
+
+    def worker() -> None:
+        try:
+            handle_initial(incident)
+        except Exception:  # noqa: BLE001 - never leave the in-flight state stuck
+            traceback.print_exc()
+        finally:
+            with INFLIGHT_LOCK:
+                INFLIGHT.pop(incident_id, None)
+            event.set()
+
+    if scheduled:
+        threading.Thread(target=worker, daemon=True).start()
+    return {"incident_id": incident_id, "status": "PROCESSING",
+            "scheduled": scheduled}
+
+
 def incident_revisions(incident_id: str) -> list[dict]:
     incident_dir = REPORTS_DIR / incident_id
     if not incident_dir.is_dir():
@@ -676,21 +812,8 @@ class Handler(BaseHTTPRequestHandler):
                 started = time.monotonic()
                 payload = self._read_body()
                 incidents = parse_webhook(payload)
-                results = []
-                for incident in incidents:
-                    report = handle_initial(incident)
-                    results.append({
-                        "incident_id": incident["incident_id"],
-                        "status": report["status"],
-                        "cause": report["hypothesis"]["cause"],
-                        "deterministic_fallback": report["deterministic_fallback"],
-                        "evidence_count": len(report["evidence"]),
-                        "missing_signals": report["missing_signals"],
-                        "initial_total_ms": (time.monotonic() - started) * 1000.0,
-                        "model_latency": report.get("model_latency"),
-                        "report_paths": report.get("report_paths"),
-                    })
-                self._send(200, {"incidents": results,
+                results = [start_initial(incident) for incident in incidents]
+                self._send(202, {"incidents": results,
                                  "alert_delivery_handling_ms": (time.monotonic() - started) * 1000.0})
                 return
             match = re.match(r"^/v1/incidents/([^/]+)/finalize$", self.path)

@@ -86,7 +86,7 @@ services:
       ASSISTANT_EMBED_MODEL: nomic-embed-text
       ASSISTANT_MODEL_LICENSE: Apache-2.0
       ASSISTANT_MODEL_CONTEXT: "32768"
-      ASSISTANT_TOKEN_BUDGET: "96"
+      ASSISTANT_TOKEN_BUDGET: "48"
       ASSISTANT_INDEX: /app/artifacts/assistant-index/index.json
       ASSISTANT_CATALOGUE: /app/contracts/assistant/query-catalogue-v1.json
       ASSISTANT_REPORTS_DIR: /reports

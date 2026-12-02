@@ -199,11 +199,17 @@ def main() -> int:
         drain = drain_relay()
         print(f"[drain] relay drained in {drain.get('elapsed_seconds')} s")
     finally:
-        # Restore the gateway defaults and remove the load namespace from the journal.
-        v1_admin.stop_process("gateway")
-        v1_admin.kill_port(v1_admin.GATEWAY_PORT)
-        common.run_engine(["reset", "--session", SESSION], env, expected_exit=None)
-        v1_admin.ensure_up()
+        # Restore the gateway defaults and remove the load namespace from the journal. A stack
+        # that is unstable after an overload run must not hide the measured evidence.
+        restore_error = None
+        try:
+            v1_admin.stop_process("gateway")
+            v1_admin.kill_port(v1_admin.GATEWAY_PORT)
+            common.run_engine(["reset", "--session", SESSION], env, expected_exit=None)
+            v1_admin.ensure_up()
+        except Exception as error:  # noqa: BLE001 - recorded as part of the evidence
+            restore_error = f"{type(error).__name__}: {error}"
+            print(f"warning: post-run restore failed: {restore_error}")
 
     def worst_steady(key: str):
         steady = measurements["steady"]
@@ -246,6 +252,7 @@ def main() -> int:
         },
         "measurements": measurements,
         "relay_drain": drain,
+        "restore_warning": restore_error,
         "environment": environment(),
         "comparisons": comparisons,
         "reproduction": "make bench-v1" if not reference else "python3 scripts/bench.py --protocol reference",
