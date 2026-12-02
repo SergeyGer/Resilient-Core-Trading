@@ -79,7 +79,9 @@ public final class EngineDaemon {
     }
 
     private void start() throws IOException {
-        HttpServer server = HttpServer.create(new InetSocketAddress("127.0.0.1", port), 64);
+        int httpThreads = Math.max(8, Integer.parseInt(
+                System.getenv().getOrDefault("ENGINE_HTTP_THREADS", "256")));
+        HttpServer server = HttpServer.create(new InetSocketAddress("127.0.0.1", port), 512);
         server.createContext("/health", this::handleHealth);
         server.createContext("/ready", this::handleReady);
         server.createContext("/v1/status", this::handleStatus);
@@ -88,7 +90,11 @@ public final class EngineDaemon {
         server.createContext("/v1/orders", this::handleGetOrder);
         server.createContext("/v1/timings", this::handleTimings);
         server.createContext("/v1/timings/reset", this::handleTimingsReset);
-        server.setExecutor(Executors.newFixedThreadPool(8));
+        server.setExecutor(Executors.newFixedThreadPool(httpThreads, runnable -> {
+            Thread thread = new Thread(runnable, "engine-http-" + config.ownerId());
+            thread.setDaemon(true);
+            return thread;
+        }));
         server.start();
         Thread leadership = new Thread(this::leadershipLoop, "leadership-" + config.ownerId());
         leadership.setDaemon(true);
@@ -127,24 +133,31 @@ public final class EngineDaemon {
                 long epoch = Json.asLong(result.get("epoch"));
                 String owner = Json.stringOrNull(result.get("owner"));
                 boolean acquired = Boolean.TRUE.equals(result.get("acquired"));
-                long reconcileStarted = System.nanoTime();
-                JournalEngine.ReconcileResult reconcile = engine.reconcileFromStorage();
-                long reconcileNanos = System.nanoTime() - reconcileStarted;
-                recordReconcile(reconcileNanos);
-                reconciles.incrementAndGet();
-                long dbSequence = dbSequence();
-                lastDbSequence.set(dbSequence);
-                boolean leaderReady = "LEADER".equals(role) && reconcile.lastSequence() == dbSequence;
-                if ("LEADER".equals(role) && !leaderReady) {
-                    detail = "leader_ready_false local=" + reconcile.lastSequence()
-                            + " db=" + dbSequence;
+                long localSequence = engine.localSequence();
+                String localHash = engine.localBookHash();
+                boolean leaderReady = false;
+                if ("LEADER".equals(role)) {
+                    // Only the writer must stay reconciled with the committed boundary; a follower
+                    // catches up once, when it acquires the lease, instead of rebuilding its whole
+                    // history on every tick under load.
+                    long reconcileStarted = System.nanoTime();
+                    JournalEngine.ReconcileResult reconcile = engine.reconcileFromStorage();
+                    long reconcileNanos = System.nanoTime() - reconcileStarted;
+                    recordReconcile(reconcileNanos);
+                    reconciles.incrementAndGet();
+                    long dbSequence = dbSequence();
+                    lastDbSequence.set(dbSequence);
+                    localSequence = reconcile.lastSequence();
+                    localHash = reconcile.bookHash();
+                    leaderReady = localSequence == dbSequence;
+                    detail = "leader epoch=" + epoch + " acquired=" + acquired
+                            + (leaderReady ? "" : " ready_false local=" + localSequence
+                            + " db=" + dbSequence);
                 } else if ("FOLLOWER".equals(role)) {
                     detail = "follower owner=" + owner + " epoch=" + epoch;
-                } else if ("LEADER".equals(role)) {
-                    detail = "leader epoch=" + epoch + " acquired=" + acquired;
                 }
                 RoleState next = new RoleState(role, owner, epoch, leaderReady, true,
-                        reconcile.lastSequence(), reconcile.bookHash(), System.currentTimeMillis());
+                        localSequence, localHash, System.currentTimeMillis());
                 transition(next, detail);
             } catch (ReplayBlockedException blocked) {
                 blockedTransitions.incrementAndGet();
@@ -296,12 +309,6 @@ public final class EngineDaemon {
         }
         if (!"LEADER".equals(current.role())) {
             respondError(exchange, 503, "NOT_LEADER", "this process does not hold the write lease",
-                    current.owner(), current.epoch());
-            return;
-        }
-        if (!current.leaderReady()) {
-            respondError(exchange, 503, "NOT_READY",
-                    "leader replica is not reconciled with the committed boundary",
                     current.owner(), current.epoch());
             return;
         }

@@ -116,3 +116,50 @@ capacity and failover misses stay visible as `FAIL`. The blocking throughput gap
 per-command canonical book hash and per-command transaction; the bounded group-commit work package
 (WP03) and the remaining instrumentation (gateway-to-Kafka acknowledgement and report freshness) are
 the next slice. No numerical target is claimed yet.
+
+## Bounded durable group commit (WP03 first implementation)
+
+The single writer now commits a bounded batch of commands in one PostgreSQL transaction while every
+caller still waits for the committed receipt:
+
+- A bounded queue feeds one writer thread. The batch is limited by `JOURNAL_BATCH_SIZE` (default 512)
+  and `JOURNAL_BATCH_DWELL_MICROS` (default 500); the queue is bounded
+  (`JOURNAL_QUEUE_CAPACITY`, default 65536) and a full queue is refused explicitly with a retryable
+  overload error before any durable acceptance.
+- Once per batch the writer locks and fences the book row, verifies the fence sequence/hash against
+  the replica (rebuilding from storage on mismatch), copies the book once, applies all commands in
+  deterministic order, computes the canonical book hash once, and writes commands, events, outbox
+  rows and the fence update in a single transaction. `synchronous_commit` and `fsync` stay enabled.
+- Receipts are completed only after a successful commit; the in-memory replica is published before
+  any caller observes the receipt. On rollback no receipt is issued and every caller gets a retryable
+  failure. Idempotency is resolved in the same transaction (batch lookup grouped per client); a
+  duplicate returns the original stored business outcome with duplicate delivery metadata, a
+  conflicting reuse returns the conflict outcome, and an intra-batch duplicate resolves to the first
+  command's receipt.
+- State publication is serialized with leadership reconciliation: a delayed rebuild can no longer
+  install an older replica between the fence check and the batch publication. Followers no longer
+  rebuild their full history on every leadership tick; they catch up once when they acquire the
+  lease. This removed the pathological rebuild storms and the resulting lease churn observed during
+  the first batching probes.
+- Rollback to per-command mode is a configuration change (`JOURNAL_BATCH_SIZE=1`, dwell 0); no schema
+  migration is required.
+
+### Measured effect and remaining gaps (declared host)
+
+Probe runs on the declared host (8 vCPU, 16 GB, kernel 6.8.0, `fsync=on`,
+`synchronous_commit=on`, WAL fsync measured at 1.2-1.6 ms):
+
+| Observation | Before batching | After group commit |
+| --- | --- | --- |
+| Offered/accepted at 1,000 placements/s | ~120 accepted/s | **1,000 accepted/s** (zero deadline, zero missing, zero capacity rejections) |
+| Commit (fence + WAL flush) | ~5 ms per command | ~2.2 ms per batch (p50) |
+| Canonical hash and book copy | per command | once per batch |
+| Journal replay after mixed-rate probes | corrupted by the stale-replica race | **OK** after 73,973 commands, runtime hash equals the fence hash |
+
+The original numerical targets are still not met. At 3,000-5,200/s offered the engine processes a
+large fraction of the stream but the client-observed p99 stays in the seconds range while the
+server-side phases report only about 100 ms per command; that transport/queueing discrepancy, the
+`jsonb_to_recordset` persistence cost (p50 32-64 ms per batch), and per-batch match cost are the next
+targets. The concurrent-probe acceptance numbers therefore remain `FAIL`, and no certification run is
+claimed. The next checkpoint adds per-phase evidence for the gateway/HTTP path and persistence
+tuning, then repeats the scaling curve before the three clean certification runs.

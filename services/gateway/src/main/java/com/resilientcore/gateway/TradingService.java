@@ -35,7 +35,7 @@ final class TradingService extends TradingGatewayGrpc.TradingGatewayImplBase {
     static final Context.Key<LocalJwt.Claims> PRINCIPAL = Context.key("principal");
 
     private static final Set<String> ALLOWED_ROLES = Set.of("trader", "viewer", "operator");
-    private static final int MAX_IN_FLIGHT = 128;
+    private static final int MAX_IN_FLIGHT = 16384;
 
     private final GatewayConfig config;
     private final LeaderRouter router;

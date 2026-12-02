@@ -107,6 +107,7 @@ def run_generator(label: str, rate: float, warmup: int | None, duration: int | N
         "--rate", str(rate),
         "--command-prefix", command_prefix,
         "--label", label,
+        "--crossing-every", "2",
         "--out", str(out),
         "--drain-seconds", str(drain_seconds),
         "--resolve-max", str(resolve_max),

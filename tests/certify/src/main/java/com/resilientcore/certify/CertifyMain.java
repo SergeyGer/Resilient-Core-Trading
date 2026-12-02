@@ -437,7 +437,7 @@ public final class CertifyMain {
         private long lots = 100;
         private int priceLevels = 20;
         private boolean sellOnEven = true;
-        private int crossingEvery = 5;
+        private int crossingEvery = 2;
         private int resolveMax = 5000;
 
         private static Options parse(String[] args) {

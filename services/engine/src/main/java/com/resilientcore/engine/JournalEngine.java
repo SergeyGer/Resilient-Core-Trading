@@ -33,6 +33,14 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.concurrent.ArrayBlockingQueue;
+import java.util.concurrent.BlockingQueue;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.ExecutionException;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.TimeoutException;
+import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.concurrent.atomic.LongAdder;
 
 /**
  * Single-writer journal engine.
@@ -45,6 +53,15 @@ public final class JournalEngine implements AutoCloseable {
     private final EngineConfig config;
     private final Db db;
     private final FaultBarrier barrier;
+    private final BlockingQueue<PendingCommand> pendingQueue;
+    private final Thread writerThread;
+    private final int batchSize;
+    private final long batchDwellNanos;
+    private final long submitTimeoutMillis;
+    private final AtomicBoolean writerRunning = new AtomicBoolean(true);
+    private final LongAdder queueFullCount = new LongAdder();
+    private final LongAdder batchCount = new LongAdder();
+    private final LongAdder batchCommandCount = new LongAdder();
     private OrderBook committed;
     private long lastSequence;
     private String committedHash;
@@ -56,6 +73,17 @@ public final class JournalEngine implements AutoCloseable {
         this.config = config;
         this.db = new Db(config);
         this.barrier = FaultBarrier.fromEnvironment();
+        this.batchSize = Math.max(1, Integer.parseInt(
+                System.getenv().getOrDefault("JOURNAL_BATCH_SIZE", "512")));
+        this.batchDwellNanos = Math.max(0, Long.parseLong(
+                System.getenv().getOrDefault("JOURNAL_BATCH_DWELL_MICROS", "500"))) * 1000L;
+        int queueCapacity = Math.max(this.batchSize, Integer.parseInt(
+                System.getenv().getOrDefault("JOURNAL_QUEUE_CAPACITY", "65536")));
+        this.submitTimeoutMillis = Math.max(1000, Long.parseLong(
+                System.getenv().getOrDefault("JOURNAL_SUBMIT_TIMEOUT_MS", "10000")));
+        this.pendingQueue = new ArrayBlockingQueue<>(queueCapacity);
+        this.writerThread = new Thread(this::writerLoop, "journal-batch-writer");
+        this.writerThread.setDaemon(true);
     }
 
     /** Opens the engine, applies the idempotent schema and recovers committed state. */
@@ -64,6 +92,7 @@ public final class JournalEngine implements AutoCloseable {
         engine.db.migrate();
         engine.ensureBookRow();
         engine.recover();
+        engine.writerThread.start();
         return engine;
     }
 
@@ -256,73 +285,316 @@ public final class JournalEngine implements AutoCloseable {
     private volatile TimingHistogram queueWaitTiming = new TimingHistogram();
     private volatile TimingHistogram matchTiming = new TimingHistogram();
     private volatile TimingHistogram persistTiming = new TimingHistogram();
+    private volatile TimingHistogram precheckTiming = new TimingHistogram();
+    private volatile TimingHistogram copyTiming = new TimingHistogram();
+    private volatile TimingHistogram applyTiming = new TimingHistogram();
+    private volatile TimingHistogram sqlBatchTiming = new TimingHistogram();
+    private volatile TimingHistogram commitTiming = new TimingHistogram();
 
     public Map<String, Object> submit(Command command) {
         return submit(command, null);
     }
 
+    /**
+     * Queues one command for the next durable batch and waits for its committed receipt.
+     *
+     * <p>The batch transaction is the durable ACK: receipts, events, outbox rows and the fence row
+     * become visible together, and no caller receives a receipt before the commit. Callers that time
+     * out keep the idempotent retry contract: a retry resolves either the committed receipt or the
+     * explicit overload refusal.</p>
+     */
     public Map<String, Object> submit(Command command, Long ingressEpochMs) {
-        long queuedAt = System.nanoTime();
-        synchronized (submitLock) {
-            queueWaitTiming.recordNanos(System.nanoTime() - queuedAt);
-            return doSubmit(command, ingressEpochMs);
+        PendingCommand pending = new PendingCommand(command, ingressEpochMs, System.nanoTime());
+        if (!pendingQueue.offer(pending)) {
+            queueFullCount.increment();
+            throw new EngineException("command queue full (capacity "
+                    + pendingQueue.size() + "), retry after the backlog drains");
+        }
+        try {
+            return pending.result.get(submitTimeoutMillis, TimeUnit.MILLISECONDS);
+        } catch (TimeoutException timeout) {
+            throw new EngineException("durable commit timed out after " + submitTimeoutMillis
+                    + " ms; retry the command with the same identifiers");
+        } catch (ExecutionException failure) {
+            Throwable cause = failure.getCause() == null ? failure : failure.getCause();
+            if (cause instanceof EngineException engineFailure) {
+                throw engineFailure;
+            }
+            if (cause instanceof RuntimeException runtime) {
+                throw runtime;
+            }
+            throw new EngineException("durable commit failed: " + cause.getMessage(), cause);
+        } catch (InterruptedException interrupted) {
+            Thread.currentThread().interrupt();
+            throw new EngineException("interrupted while waiting for the durable commit");
         }
     }
 
     public Map<String, Object> timingSnapshot() {
-        Map<String, Object> timings = new java.util.LinkedHashMap<>();
+        Map<String, Object> timings = new LinkedHashMap<>();
         timings.put("queue_wait", queueWaitTiming.toJson());
         timings.put("match", matchTiming.toJson());
         timings.put("persist", persistTiming.toJson());
+        timings.put("precheck", precheckTiming.toJson());
+        timings.put("copy", copyTiming.toJson());
+        timings.put("apply", applyTiming.toJson());
+        timings.put("sql_batch", sqlBatchTiming.toJson());
+        timings.put("commit", commitTiming.toJson());
+        timings.putAll(batchDiagnostics());
         return timings;
     }
 
     public void resetTiming() {
-        synchronized (submitLock) {
-            queueWaitTiming = new TimingHistogram();
-            matchTiming = new TimingHistogram();
-            persistTiming = new TimingHistogram();
+        queueWaitTiming = new TimingHistogram();
+        matchTiming = new TimingHistogram();
+        persistTiming = new TimingHistogram();
+        precheckTiming = new TimingHistogram();
+        copyTiming = new TimingHistogram();
+        applyTiming = new TimingHistogram();
+        sqlBatchTiming = new TimingHistogram();
+        commitTiming = new TimingHistogram();
+        queueFullCount.reset();
+        batchCount.reset();
+        batchCommandCount.reset();
+    }
+
+    public Map<String, Object> batchDiagnostics() {
+        Map<String, Object> diagnostics = new LinkedHashMap<>();
+        diagnostics.put("batch_size_limit", batchSize);
+        diagnostics.put("batch_dwell_micros", batchDwellNanos / 1000);
+        diagnostics.put("queue_depth", pendingQueue.size());
+        diagnostics.put("queue_full_rejections", queueFullCount.sum());
+        diagnostics.put("batches_committed", batchCount.sum());
+        diagnostics.put("batched_commands", batchCommandCount.sum());
+        return diagnostics;
+    }
+
+    private void writerLoop() {
+        while (writerRunning.get()) {
+            PendingCommand first;
+            try {
+                first = pendingQueue.poll(100, TimeUnit.MILLISECONDS);
+            } catch (InterruptedException interrupted) {
+                Thread.currentThread().interrupt();
+                return;
+            }
+            if (first == null) {
+                continue;
+            }
+            List<PendingCommand> batch = new ArrayList<>(batchSize);
+            batch.add(first);
+            long deadline = System.nanoTime() + batchDwellNanos;
+            while (batch.size() < batchSize) {
+                long remaining = deadline - System.nanoTime();
+                PendingCommand next;
+                try {
+                    next = remaining > 0 ? pendingQueue.poll(remaining, TimeUnit.NANOSECONDS)
+                            : pendingQueue.poll();
+                } catch (InterruptedException interrupted) {
+                    Thread.currentThread().interrupt();
+                    return;
+                }
+                if (next == null) {
+                    break;
+                }
+                batch.add(next);
+            }
+            commitBatch(batch);
         }
     }
 
-    private Map<String, Object> doSubmit(Command command, Long ingressEpochMs) {
-        String digest = command.requestDigest();
+    private void commitBatch(List<PendingCommand> batch) {
+        // Serialize batch publication with the leader's replica reconciliation: both publish
+        // committed state, and a maintenance rebuild must never install an older replica between
+        // the fence check and the copy used to apply a batch.
+        synchronized (this) {
+            commitBatchLocked(batch);
+        }
+    }
+
+    private void commitBatchLocked(List<PendingCommand> batch) {
+        long queueWaitMax = 0;
+        for (PendingCommand pending : batch) {
+            long waited = System.nanoTime() - pending.enqueuedNanos;
+            queueWaitMax = Math.max(queueWaitMax, waited);
+            queueWaitTiming.recordNanos(waited);
+        }
         try (Connection connection = db.connect()) {
             try {
                 BookRow row = lockBookRow(connection);
                 long epoch = acquireOwnership(connection, row);
                 row = ensureReplicaConsistent(connection, row);
-                Map<String, Object> existing = findCommand(connection, command.clientId(), command.commandId());
-                if (existing != null) {
-                    connection.commit();
-                    return duplicateOrConflict(command, digest, existing);
+                long precheckStarted = System.nanoTime();
+                Map<String, Map<String, Object>> existingById =
+                        findExistingBatch(connection, batch);
+                List<PendingCommand> fresh = new ArrayList<>();
+                for (PendingCommand pending : batch) {
+                    Map<String, Object> existing = existingById.get(
+                            pending.command.clientId() + "\u0000" + pending.command.commandId());
+                    if (existing != null) {
+                        pending.result.complete(duplicateOrConflict(pending.command,
+                                pending.command.requestDigest(), existing));
+                    } else {
+                        fresh.add(pending);
+                    }
                 }
-                long sequence = row.lastSequence() + 1;
+                precheckTiming.recordNanos(System.nanoTime() - precheckStarted);
+                if (fresh.isEmpty()) {
+                    connection.commit();
+                    return;
+                }
+                long sequence = row.lastSequence();
+                long copyStarted = System.nanoTime();
                 OrderBook working = committed.copy();
+                copyTiming.recordNanos(System.nanoTime() - copyStarted);
                 long matchStarted = System.nanoTime();
-            AppliedCommand applied = applyCommand(working, command, sequence);
-            matchTiming.recordNanos(System.nanoTime() - matchStarted);
-                working.advanceTo(sequence);
+                for (PendingCommand pending : fresh) {
+                    sequence++;
+                    pending.sequence = sequence;
+                    AppliedCommand applied = applyCommand(working, pending.command, sequence);
+                    working.advanceTo(sequence);
+                    pending.applied = applied;
+                }
+                applyTiming.recordNanos(System.nanoTime() - matchStarted);
                 String newHash = working.bookHash();
-                barrier.hit(FaultBarrier.BEFORE_COMMIT, sequence);
+                for (PendingCommand pending : fresh) {
+                    barrier.hit(FaultBarrier.BEFORE_COMMIT, pending.sequence);
+                }
                 long persistStarted = System.nanoTime();
-        persistCommand(connection, command, applied, epoch, sequence, newHash, ingressEpochMs);
-        persistTiming.recordNanos(System.nanoTime() - persistStarted);
+                long sqlBatchStarted = persistStarted;
+                persistBatchInner(connection, fresh, epoch, sequence, newHash, sqlBatchStarted);
+                persistTiming.recordNanos(System.nanoTime() - persistStarted);
+                long commitStarted = System.nanoTime();
                 connection.commit();
-                barrier.hit(FaultBarrier.AFTER_COMMIT_BEFORE_REPLY, sequence);
+                commitTiming.recordNanos(System.nanoTime() - commitStarted);
+                batchCount.increment();
+                batchCommandCount.add(fresh.size());
                 this.committed = working;
                 this.lastSequence = sequence;
                 this.committedHash = newHash;
-                return applied.receipt();
+                for (PendingCommand pending : fresh) {
+                    barrier.hit(FaultBarrier.AFTER_COMMIT_BEFORE_REPLY, pending.sequence);
+                    pending.result.complete(pending.applied.receipt());
+                }
             } catch (SQLException exception) {
                 rollbackQuietly(connection);
-                throw new EngineException("command commit failed: " + exception.getMessage(), exception);
+                failBatch(batch, new EngineException("command commit failed: "
+                        + exception.getMessage(), exception));
             } catch (RuntimeException exception) {
                 rollbackQuietly(connection);
-                throw exception;
+                failBatch(batch, exception);
             }
         } catch (SQLException exception) {
-            throw new EngineException("cannot open journal connection: " + exception.getMessage(), exception);
+            failBatch(batch, new EngineException("cannot open journal connection: "
+                    + exception.getMessage(), exception));
+        }
+    }
+
+    private void failBatch(List<PendingCommand> batch, RuntimeException failure) {
+        for (PendingCommand pending : batch) {
+            pending.result.completeExceptionally(failure);
+        }
+    }
+
+    private void persistBatchInner(Connection connection, List<PendingCommand> commands, long epoch,
+                                   long lastSequence, String newHash, long startedNanos)
+            throws SQLException {
+        List<Map<String, Object>> commandRows = new ArrayList<>(commands.size());
+        List<Map<String, Object>> eventRows = new ArrayList<>(commands.size() * 3);
+        List<Map<String, Object>> outboxRows = new ArrayList<>(commands.size() * 3);
+        for (PendingCommand pending : commands) {
+            Map<String, Object> commandRow = new LinkedHashMap<>();
+            commandRow.put("book_id", config.bookId());
+            commandRow.put("session_id", config.sessionId());
+            commandRow.put("command_seq", pending.sequence);
+            commandRow.put("operation", pending.command.operation());
+            commandRow.put("client_id", pending.command.clientId());
+            commandRow.put("command_id", pending.command.commandId());
+            commandRow.put("request_digest", pending.command.requestDigest());
+            commandRow.put("canonical_request", pending.command.canonicalRequest());
+            commandRow.put("receipt", pending.applied.receipt());
+            commandRow.put("ingress_epoch_ms", pending.ingressEpochMs);
+            commandRows.add(commandRow);
+            int eventIndex = 1;
+            for (EventSpec spec : pending.applied.events()) {
+                String eventId = config.sessionId() + "/" + pending.sequence + "/" + eventIndex;
+                Map<String, Object> eventRow = new LinkedHashMap<>();
+                eventRow.put("book_id", config.bookId());
+                eventRow.put("session_id", config.sessionId());
+                eventRow.put("command_seq", pending.sequence);
+                eventRow.put("event_index", eventIndex);
+                eventRow.put("event_id", eventId);
+                eventRow.put("event_type", spec.eventType());
+                eventRow.put("payload", spec.payload());
+                eventRows.add(eventRow);
+                Map<String, Object> outboxRow = new LinkedHashMap<>(eventRow);
+                outboxRow.put("topic", EventTypes.topicFor(spec.eventType()));
+                outboxRows.add(outboxRow);
+                eventIndex++;
+            }
+        }
+        String commandSql = "insert into journal_command (book_id, session_id, command_seq, operation, "
+                + "client_id, command_id, request_digest, canonical_request, receipt, ingress_epoch_ms) "
+                + "select book_id, session_id, command_seq, operation, client_id, command_id, "
+                + "request_digest, canonical_request, receipt, ingress_epoch_ms "
+                + "from jsonb_to_recordset(cast(? as jsonb)) as r(book_id text, session_id text, "
+                + "command_seq bigint, operation text, client_id text, command_id text, "
+                + "request_digest text, canonical_request jsonb, receipt jsonb, "
+                + "ingress_epoch_ms bigint)";
+        insertRows(connection, commandSql, commandRows);
+        String eventSql = "insert into journal_event (book_id, session_id, command_seq, event_index, "
+                + "event_id, event_type, schema_version, payload) select book_id, session_id, "
+                + "command_seq, event_index, event_id, event_type, 1, payload "
+                + "from jsonb_to_recordset(cast(? as jsonb)) as r(book_id text, session_id text, "
+                + "command_seq bigint, event_index int, event_id text, event_type text, payload jsonb)";
+        insertRows(connection, eventSql, eventRows);
+        String outboxSql = "insert into journal_outbox (book_id, session_id, command_seq, event_index, "
+                + "event_id, schema_version, topic, payload) select book_id, session_id, command_seq, "
+                + "event_index, event_id, 1, topic, payload "
+                + "from jsonb_to_recordset(cast(? as jsonb)) as r(book_id text, session_id text, "
+                + "command_seq bigint, event_index int, event_id text, topic text, payload jsonb)";
+        insertRows(connection, outboxSql, outboxRows);
+        String updateBook = "update journal_book set last_sequence = ?, last_book_hash = ?, owner = ?, "
+                + "epoch = ?, lease_expiry = now() + (? * interval '1 second'), updated_at = now() "
+                + "where book_id = ? and session_id = ? and epoch = ?";
+        try (PreparedStatement statement = connection.prepareStatement(updateBook)) {
+            statement.setLong(1, lastSequence);
+            statement.setString(2, newHash);
+            statement.setString(3, config.ownerId());
+            statement.setLong(4, epoch);
+            statement.setLong(5, config.leaseSeconds());
+            statement.setString(6, config.bookId());
+            statement.setString(7, config.sessionId());
+            statement.setLong(8, epoch);
+            int updated = statement.executeUpdate();
+            if (updated != 1) {
+                throw new EngineException("stale epoch rejected at storage (sequence "
+                        + lastSequence + ")");
+            }
+        }
+        sqlBatchTiming.recordNanos(System.nanoTime() - startedNanos);
+    }
+
+    private void insertRows(Connection connection, String sql, List<Map<String, Object>> rows)
+            throws SQLException {
+        try (PreparedStatement statement = connection.prepareStatement(sql)) {
+            statement.setString(1, Json.write(rows));
+            statement.executeUpdate();
+        }
+    }
+
+    private static final class PendingCommand {
+        private final Command command;
+        private final Long ingressEpochMs;
+        private final long enqueuedNanos;
+        private final CompletableFuture<Map<String, Object>> result = new CompletableFuture<>();
+        private long sequence;
+        private AppliedCommand applied;
+
+        private PendingCommand(Command command, Long ingressEpochMs, long enqueuedNanos) {
+            this.command = command;
+            this.ingressEpochMs = ingressEpochMs;
+            this.enqueuedNanos = enqueuedNanos;
         }
     }
 
@@ -645,6 +917,40 @@ public final class JournalEngine implements AutoCloseable {
             }
         }
         return epoch;
+    }
+
+    private Map<String, Map<String, Object>> findExistingBatch(
+            Connection connection, List<PendingCommand> batch) throws SQLException {
+        Map<String, Map<String, Object>> result = new LinkedHashMap<>();
+        if (batch.isEmpty()) {
+            return result;
+        }
+        Map<String, List<String>> idsByClient = new LinkedHashMap<>();
+        for (PendingCommand pending : batch) {
+            idsByClient.computeIfAbsent(pending.command.clientId(), ignored -> new ArrayList<>())
+                    .add(pending.command.commandId());
+        }
+        String sql = "select client_id, command_id, request_digest, receipt from journal_command "
+                + "where book_id = ? and session_id = ? and client_id = ? and command_id = any (?)";
+        try (PreparedStatement statement = connection.prepareStatement(sql)) {
+            for (Map.Entry<String, List<String>> entry : idsByClient.entrySet()) {
+                statement.setString(1, config.bookId());
+                statement.setString(2, config.sessionId());
+                statement.setString(3, entry.getKey());
+                statement.setArray(4, connection.createArrayOf("text",
+                        entry.getValue().toArray(new String[0])));
+                try (ResultSet rows = statement.executeQuery()) {
+                    while (rows.next()) {
+                        Map<String, Object> row = new LinkedHashMap<>();
+                        row.put("request_digest", rows.getString("request_digest"));
+                        row.put("receipt", Json.parse(rows.getString("receipt")));
+                        result.put(rows.getString("client_id") + "\u0000"
+                                + rows.getString("command_id"), row);
+                    }
+                }
+            }
+        }
+        return result;
     }
 
     private Map<String, Object> findCommand(Connection connection, String clientId, String commandId)

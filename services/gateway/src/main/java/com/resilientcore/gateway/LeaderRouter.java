@@ -211,7 +211,7 @@ final class LeaderRouter {
 
     private Map<String, Object> postJson(String url, Map<String, Object> payload) {
         HttpRequest request = HttpRequest.newBuilder(URI.create(url))
-                .timeout(Duration.ofMillis(1500))
+                .timeout(Duration.ofMillis(5000))
                 .header("Content-Type", "application/json")
                 .POST(HttpRequest.BodyPublishers.ofString(Json.write(payload), StandardCharsets.UTF_8))
                 .build();
@@ -220,7 +220,7 @@ final class LeaderRouter {
 
     private Map<String, Object> getJson(String url) {
         HttpRequest request = HttpRequest.newBuilder(URI.create(url))
-                .timeout(Duration.ofMillis(1500))
+                .timeout(Duration.ofMillis(5000))
                 .GET()
                 .build();
         return send(request);
