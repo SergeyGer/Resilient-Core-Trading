@@ -48,6 +48,9 @@ demo-v1: up-v1 ## Run the v1.0 acceptance trade through the gateway into ClickHo
 chaos-v1: up-v1 ## Run the v1.0 failure matrix (F06, F07, F08, F09 Kafka/ingress)
 	$(PYTHON) scripts/chaos_v1.py
 
+certify-v1: up-infra ## Run the certification-grade measurement and grading driver
+	@python3 scripts/certify.py --profile full
+
 bench-v1: up-v1 ## Record durable-reply throughput and latency actuals on this host
 	$(PYTHON) scripts/bench.py
 

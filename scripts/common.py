@@ -18,6 +18,7 @@ GATEWAY_JAR = ROOT / "services" / "gateway" / "target" / "resilient-gateway.jar"
 SENTINEL_JAR = ROOT / "services" / "sentinel" / "target" / "resilient-sentinel.jar"
 CLIENT_JAR = ROOT / "services" / "client" / "target" / "resilient-client.jar"
 ORACLE_JAR = ROOT / "tests" / "oracle" / "target" / "resilient-oracle.jar"
+CERTIFY_JAR = ROOT / "tests" / "certify" / "target" / "resilient-certify.jar"
 VERIFIER = ROOT / "tests" / "verification" / "verifier.py"
 FIXTURES = ROOT / "fixtures"
 

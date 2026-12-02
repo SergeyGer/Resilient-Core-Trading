@@ -86,6 +86,8 @@ public final class EngineDaemon {
         server.createContext("/v1/commands", this::handleCommand);
         server.createContext("/v1/commands/", this::handleGetCommand);
         server.createContext("/v1/orders", this::handleGetOrder);
+        server.createContext("/v1/timings", this::handleTimings);
+        server.createContext("/v1/timings/reset", this::handleTimingsReset);
         server.setExecutor(Executors.newFixedThreadPool(8));
         server.start();
         Thread leadership = new Thread(this::leadershipLoop, "leadership-" + config.ownerId());
@@ -258,7 +260,24 @@ public final class EngineDaemon {
         status.put("max_maintain_ms", nanosToMillis(maxMaintainNanos.get()));
         status.put("last_reconcile_ms", nanosToMillis(lastReconcileNanos.get()));
         status.put("max_reconcile_ms", nanosToMillis(maxReconcileNanos.get()));
+        status.put("timings", engine.timingSnapshot());
         respond(exchange, 200, Json.write(status));
+    }
+
+    private void handleTimings(HttpExchange exchange) throws IOException {
+        Map<String, Object> timings = engine.timingSnapshot();
+        timings.put("pid", ProcessHandle.current().pid());
+        respond(exchange, 200, Json.write(timings));
+    }
+
+    private void handleTimingsReset(HttpExchange exchange) throws IOException {
+        if (!"POST".equals(exchange.getRequestMethod())) {
+            respond(exchange, 405, Json.write(Map.of("error", "method not allowed")));
+            return;
+        }
+        engine.resetTiming();
+        respond(exchange, 200, Json.write(Map.of("event", "timings_reset",
+                "pid", ProcessHandle.current().pid())));
     }
 
     private static double nanosToMillis(long nanos) {
@@ -280,10 +299,18 @@ public final class EngineDaemon {
                     current.owner(), current.epoch());
             return;
         }
+        if (!current.leaderReady()) {
+            respondError(exchange, 503, "NOT_READY",
+                    "leader replica is not reconciled with the committed boundary",
+                    current.owner(), current.epoch());
+            return;
+        }
         try {
             Map<String, Object> request = Json.asObject(Json.parse(readBody(exchange)));
             Command command = toCommand(request);
-            Map<String, Object> receipt = engine.submit(command);
+            Long ingressEpochMs = request.get("_ingress_epoch_ms") == null ? null
+                    : Json.asLong(request.get("_ingress_epoch_ms"));
+            Map<String, Object> receipt = engine.submit(command, ingressEpochMs);
             respond(exchange, 200, Json.write(receipt));
         } catch (NotLeaderException notLeader) {
             respondError(exchange, 503, "NOT_LEADER", notLeader.getMessage(),

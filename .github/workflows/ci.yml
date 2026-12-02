@@ -54,6 +54,9 @@ jobs:
       - name: Assistant report pipeline unit tests
         run: python3 -m unittest discover -s tests/assistant -v
 
+      - name: Certification grader negative tests
+        run: python3 -m unittest discover -s tests/certification -p 'test_*.py' -v
+
       - name: Unit, property, oracle and journal integration tests
         run: mvn -B test
 

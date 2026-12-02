@@ -72,6 +72,7 @@ final class TradingService extends TradingGatewayGrpc.TradingGatewayImplBase {
             command.put("side", request.getSide() == Side.SIDE_BUY ? "BUY" : "SELL");
             command.put("price_ticks", request.getPriceTicks());
             command.put("quantity_lots", request.getQuantityLots());
+            command.put("_ingress_epoch_ms", System.currentTimeMillis());
             Map<String, Object> receipt = router.submit(command);
             observer.onNext(toReceipt(receipt));
             observer.onCompleted();
@@ -95,6 +96,7 @@ final class TradingService extends TradingGatewayGrpc.TradingGatewayImplBase {
             command.put("client_id", claims.clientId());
             command.put("command_id", request.getCommandId());
             command.put("order_id", request.getOrderId());
+            command.put("_ingress_epoch_ms", System.currentTimeMillis());
             Map<String, Object> receipt = router.submit(command);
             observer.onNext(toReceipt(receipt));
             observer.onCompleted();

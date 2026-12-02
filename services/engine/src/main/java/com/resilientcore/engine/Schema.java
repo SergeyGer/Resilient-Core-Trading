@@ -49,6 +49,7 @@ final class Schema {
             )
             """,
             """
+            alter table journal_command add column if not exists ingress_epoch_ms bigint;
             create table if not exists journal_event (
                 book_id      text        not null,
                 session_id   text        not null,

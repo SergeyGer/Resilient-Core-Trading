@@ -9,6 +9,7 @@ import com.resilientcore.domain.Hashing;
 import com.resilientcore.domain.Json;
 import com.resilientcore.domain.Order;
 import com.resilientcore.domain.OrderBook;
+import com.resilientcore.domain.TimingHistogram;
 import com.resilientcore.domain.OrderStatus;
 import com.resilientcore.domain.PlaceLimitCommand;
 import com.resilientcore.domain.Receipt;
@@ -251,7 +252,40 @@ public final class JournalEngine implements AutoCloseable {
     // ---------------------------------------------------------------- commands
 
     /** Commits one command and returns its durable receipt. */
-    public synchronized Map<String, Object> submit(Command command) {
+    private final Object submitLock = new Object();
+    private volatile TimingHistogram queueWaitTiming = new TimingHistogram();
+    private volatile TimingHistogram matchTiming = new TimingHistogram();
+    private volatile TimingHistogram persistTiming = new TimingHistogram();
+
+    public Map<String, Object> submit(Command command) {
+        return submit(command, null);
+    }
+
+    public Map<String, Object> submit(Command command, Long ingressEpochMs) {
+        long queuedAt = System.nanoTime();
+        synchronized (submitLock) {
+            queueWaitTiming.recordNanos(System.nanoTime() - queuedAt);
+            return doSubmit(command, ingressEpochMs);
+        }
+    }
+
+    public Map<String, Object> timingSnapshot() {
+        Map<String, Object> timings = new java.util.LinkedHashMap<>();
+        timings.put("queue_wait", queueWaitTiming.toJson());
+        timings.put("match", matchTiming.toJson());
+        timings.put("persist", persistTiming.toJson());
+        return timings;
+    }
+
+    public void resetTiming() {
+        synchronized (submitLock) {
+            queueWaitTiming = new TimingHistogram();
+            matchTiming = new TimingHistogram();
+            persistTiming = new TimingHistogram();
+        }
+    }
+
+    private Map<String, Object> doSubmit(Command command, Long ingressEpochMs) {
         String digest = command.requestDigest();
         try (Connection connection = db.connect()) {
             try {
@@ -265,11 +299,15 @@ public final class JournalEngine implements AutoCloseable {
                 }
                 long sequence = row.lastSequence() + 1;
                 OrderBook working = committed.copy();
-                AppliedCommand applied = applyCommand(working, command, sequence);
+                long matchStarted = System.nanoTime();
+            AppliedCommand applied = applyCommand(working, command, sequence);
+            matchTiming.recordNanos(System.nanoTime() - matchStarted);
                 working.advanceTo(sequence);
                 String newHash = working.bookHash();
                 barrier.hit(FaultBarrier.BEFORE_COMMIT, sequence);
-                persistCommand(connection, command, applied, epoch, sequence, newHash);
+                long persistStarted = System.nanoTime();
+        persistCommand(connection, command, applied, epoch, sequence, newHash, ingressEpochMs);
+        persistTiming.recordNanos(System.nanoTime() - persistStarted);
                 connection.commit();
                 barrier.hit(FaultBarrier.AFTER_COMMIT_BEFORE_REPLY, sequence);
                 this.committed = working;
@@ -417,10 +455,11 @@ public final class JournalEngine implements AutoCloseable {
     }
 
     private void persistCommand(Connection connection, Command command, AppliedCommand applied,
-                                long epoch, long sequence, String newHash) throws SQLException {
+                                long epoch, long sequence, String newHash, Long ingressEpochMs)
+            throws SQLException {
         String insertCommand = "insert into journal_command (book_id, session_id, command_seq, operation, "
-                + "client_id, command_id, request_digest, canonical_request, receipt) "
-                + "values (?, ?, ?, ?, ?, ?, ?, cast(? as jsonb), cast(? as jsonb))";
+                + "client_id, command_id, request_digest, canonical_request, receipt, ingress_epoch_ms) "
+                + "values (?, ?, ?, ?, ?, ?, ?, cast(? as jsonb), cast(? as jsonb), ?)";
         try (PreparedStatement statement = connection.prepareStatement(insertCommand)) {
             statement.setString(1, config.bookId());
             statement.setString(2, config.sessionId());
@@ -431,6 +470,11 @@ public final class JournalEngine implements AutoCloseable {
             statement.setString(7, command.requestDigest());
             statement.setString(8, Json.write(command.canonicalRequest()));
             statement.setString(9, Json.write(applied.receipt()));
+            if (ingressEpochMs == null) {
+                statement.setNull(10, java.sql.Types.BIGINT);
+            } else {
+                statement.setLong(10, ingressEpochMs);
+            }
             statement.executeUpdate();
         }
         int eventIndex = 1;

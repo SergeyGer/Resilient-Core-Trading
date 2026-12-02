@@ -17,6 +17,7 @@
     <module>contracts/avro</module>
     <module>services/analytics-common</module>
     <module>tests/oracle</module>
+    <module>tests/certify</module>
     <module>services/engine</module>
     <module>services/console</module>
     <module>services/gateway</module>

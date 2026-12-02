@@ -74,3 +74,45 @@ capacity problem addressed by the bounded group-commit work package; the integri
   and recovery; per-run archives with raw counters and clock bounds.
 - Corrected baseline on the declared host (three steady runs, normal, burst) including the first
   documented BLOCKED cause above.
+
+
+## Certification-grade measurement tooling and corrected baseline
+
+The measurement method is now split into a schedule-driven generator and an independent grader so
+that a capacity miss cannot hide behind an arrival-rate miss:
+
+- `tests/certify` (Java) schedules arrivals on a monotonic clock independently of reply latency and
+  dispatches them asynchronously with a bounded in-flight window. It records the scheduled and send
+  times, separates warm-up from measured cohorts, classifies every attempt (accepted, rejected,
+  duplicate, conflict, capacity rejection, deadline, transport failure) and re-resolves transport
+  failures against the durable journal. It reports separate sent and unique-accepted rates, durable
+  reply and send-lag histograms, per-second accepted counts, error codes and generator CPU.
+- `tests/certification/grader.py` grades every measured window on its own denominators. Missing
+  instruments and empty histograms are `BLOCKED`, measured misses are `FAIL`, and one failed
+  repetition fails the bundle. Boundary checks are strict (a value equal to a limit fails). Negative
+  grader vectors cover empty samples, missing instruments, warm-up-only archives, capacity
+  rejections, missing commands, boundary equality and failed repetitions.
+- `scripts/certify.py` starts a fresh disposable namespace for every repetition, resets the engine
+  timing histograms, runs the generator and archives the raw run files, host record and grading
+  result under `runs/certify-<run-id>/` (with a `runs/latest-certify` pointer). It also runs the
+  normal profile and forced-failover trials with RTO and journal-authoritative RPO measurement.
+
+### Corrected baseline (quick profile, declared host, kernel 6.8.0, 8 vCPU, 16 GB)
+
+The quick profile demonstrates grading semantics rather than capacity certification:
+
+| Measurement | Observed | Grading |
+| --- | --- | --- |
+| Steady accepted rate (3 repetitions) | 120, 120, 119 placements/s at 120/s offered | `FAIL` vs 5,000/s |
+| Durable-reply p99 | 1.01-1.03 s | `FAIL` vs 10 ms |
+| Engine matching p99 | 485 us | `PASS` vs 5 ms |
+| Missing commands / capacity rejections | 0 / 0 | `PASS` |
+| Gateway-to-Kafka acknowledgement | instrument not yet wired | `BLOCKED` |
+| Report freshness | not yet measured | `BLOCKED` |
+| Process failover | RTO 7.6 s, RPO 0 | `FAIL` vs 3 s, `PASS` RPO |
+
+The bundle verdict is `BLOCKED` because mandatory instruments are still missing, while the observed
+capacity and failover misses stay visible as `FAIL`. The blocking throughput gap is the
+per-command canonical book hash and per-command transaction; the bounded group-commit work package
+(WP03) and the remaining instrumentation (gateway-to-Kafka acknowledgement and report freshness) are
+the next slice. No numerical target is claimed yet.
