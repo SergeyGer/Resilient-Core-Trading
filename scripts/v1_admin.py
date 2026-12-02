@@ -117,6 +117,7 @@ def pid_file(name: str) -> Path:
 
 
 def start_process(name: str, args: list[str], env: dict[str, str]) -> int:
+    env = common.with_java_options(dict(env))
     LOG_DIR.mkdir(parents=True, exist_ok=True)
     PID_DIR.mkdir(parents=True, exist_ok=True)
     log = open(LOG_DIR / f"{name}.log", "ab", buffering=0)

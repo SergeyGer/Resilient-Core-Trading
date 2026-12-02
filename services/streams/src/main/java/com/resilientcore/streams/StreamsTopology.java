@@ -19,6 +19,7 @@ import org.apache.kafka.streams.Topology;
 import org.apache.kafka.streams.kstream.Consumed;
 import org.apache.kafka.streams.kstream.KStream;
 import org.apache.kafka.streams.kstream.Materialized;
+import org.apache.kafka.streams.kstream.Named;
 import org.apache.kafka.streams.kstream.Produced;
 import org.apache.kafka.streams.kstream.Repartitioned;
 import org.apache.kafka.streams.state.KeyValueStore;
@@ -68,8 +69,8 @@ final class StreamsTopology {
 
         KStream<String, ExecutionsRawV1> raw = builder.stream(AvroTopics.EXECUTIONS_RAW,
                 Consumed.with(Serdes.String(), rawSerde));
-        KStream<String, DedupeResult> deduped = raw.transform(() -> new DedupeTransformer(),
-                DedupeTransformer.STORE);
+        KStream<String, DedupeResult> deduped = raw.process(() -> new DedupeTransformer(),
+                Named.as("execution-dedupe"), DedupeTransformer.STORE);
 
         KStream<String, ExecutionsCanonicalV1> canonical = deduped
                 .filter((key, value) -> value.canonical() != null)
@@ -84,8 +85,9 @@ final class StreamsTopology {
                 .repartition(Repartitioned.with(Serdes.String(), canonicalSerde).withName("turnover-repartition"));
 
         // Global stores are accessible from the processor context and must not be passed explicitly.
-        KStream<String, MonitorResult> monitored = byBuyer.transform(
-                () -> new TurnoverTransformer(), TurnoverTransformer.STATE_STORE);
+        KStream<String, MonitorResult> monitored = byBuyer.process(
+                () -> new TurnoverTransformer(), Named.as("turnover-monitor"),
+                TurnoverTransformer.STATE_STORE);
         monitored.filter((key, value) -> value.turnover() != null)
                 .mapValues(MonitorResult::turnover)
                 .to(AvroTopics.TURNOVER, Produced.with(Serdes.String(), turnoverSerde));

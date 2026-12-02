@@ -39,6 +39,13 @@ PROFILES = {
     "steady": {"rate": 2_000, "warmup": 10, "duration": 60, "threads": 16},
     "burst": {"rate": 5_000, "warmup": 2, "duration": 10, "threads": 24},
 }
+# The binding specification protocol: warm up two minutes, measure ten minutes, repeat three
+# times at 5,200 offered placements/s, plus separate 2,000/s normal and 10,000/s burst profiles.
+REFERENCE_PROFILES = {
+    "steady": {"rate": 5_200, "warmup": 120, "duration": 600, "threads": 64, "repetitions": 3},
+    "normal": {"rate": 2_000, "warmup": 30, "duration": 120, "threads": 24, "repetitions": 1},
+    "burst": {"rate": 10_000, "warmup": 10, "duration": 30, "threads": 64, "repetitions": 1},
+}
 SESSION = "fx1"  # the engine daemons own one namespace; bench reuses it on a fresh reset
 
 
@@ -100,7 +107,7 @@ def restart_gateway_high_admission() -> None:
     servers.wait_port(v1_admin.GATEWAY_PORT, timeout=60)
 
 
-def run_profile(name: str, profile: dict, token: str) -> dict:
+def run_profile(name: str, profile: dict, token: str, repetition: int = 1) -> dict:
     command = [
         "java", "-jar", str(common.CLIENT_JAR), "bench",
         "--target", f"127.0.0.1:{v1_admin.GATEWAY_PORT}",
@@ -108,7 +115,7 @@ def run_profile(name: str, profile: dict, token: str) -> dict:
         "--rate", str(profile["rate"]), "--warmup", str(profile["warmup"]),
         "--duration", str(profile["duration"]), "--threads", str(profile["threads"]),
         "--side", "SELL", "--price-ticks", "12000", "--lots", "100",
-        "--command-prefix", f"bench-{name}",
+        "--command-prefix", f"bench-{name}-r{repetition}",
     ]
     started = time.monotonic()
     result = v1_admin.run(command, check=False, timeout=profile["duration"] + profile["warmup"] + 300)
@@ -145,13 +152,19 @@ def drain_relay() -> dict:
 
 
 def main() -> int:
+    import argparse
+    parser = argparse.ArgumentParser(description="Durable-reply benchmark driver")
+    parser.add_argument("--protocol", default="reduced", choices=["reduced", "reference"],
+                        help="reduced profiles (default) or the full specification protocol")
+    args = parser.parse_args()
+    reference = args.protocol == "reference"
     try:
         common.ensure_built(require_recovery=True)
         v1_admin.ensure_up()
     except Exception as error:  # noqa: BLE001 - a broken stack blocks the protocol
         print(f"BLOCKED: {error}")
         return 2
-    run_id = common.new_run_id("bench")
+    run_id = common.new_run_id("bench-reference" if reference else "bench")
     run_dir = common.RUNS / run_id
     run_dir.mkdir(parents=True, exist_ok=True)
     env = servers.base_env()
@@ -162,12 +175,27 @@ def main() -> int:
         restart_gateway_high_admission()
         token = servers.make_token("bench-load")
         measurements = {}
-        print(f"run: {run_id}")
-        for name, profile in PROFILES.items():
-            print(f"[profile] {name}: {profile}")
-            measurements[name] = run_profile(name, profile, token)
-            print(f"  accepted/s: {measurements[name].get('accepted_per_second')}, "
-                  f"p99: {measurements[name].get('latency', {}).get('p99_ms')} ms")
+        print(f"run: {run_id} protocol={args.protocol}")
+        active = REFERENCE_PROFILES if reference else PROFILES
+        for name, profile in active.items():
+            repetitions = int(profile.get("repetitions", 1))
+            runs = []
+            for repetition in range(1, repetitions + 1):
+                print(f"[profile] {name} repetition {repetition}/{repetitions}: {profile}")
+                result = run_profile(name, profile, token, repetition)
+                runs.append(result)
+                print(f"  accepted/s: {result.get('accepted_per_second')}, "
+                      f"p99: {result.get('latency', {}).get('p99_ms')} ms, "
+                      f"errors: {result.get('errors')}")
+            if repetitions == 1:
+                measurements[name] = runs[0]
+            else:
+                measurements[name] = {
+                    "repetitions": runs,
+                    "accepted_per_second": [run.get("accepted_per_second") for run in runs],
+                    "durable_reply_p99_ms": [run.get("latency", {}).get("p99_ms") for run in runs],
+                    "errors": [run.get("errors") for run in runs],
+                }
         drain = drain_relay()
         print(f"[drain] relay drained in {drain.get('elapsed_seconds')} s")
     finally:
@@ -177,9 +205,15 @@ def main() -> int:
         common.run_engine(["reset", "--session", SESSION], env, expected_exit=None)
         v1_admin.ensure_up()
 
+    def worst_steady(key: str):
+        steady = measurements["steady"]
+        if "repetitions" in steady:
+            return min(value for value in steady.get(key) or [0])
+        return steady.get(key)
+
     actuals = {
-        "steady_accepted_per_second": measurements["steady"].get("accepted_per_second"),
-        "durable_client_reply_p99_ms": measurements["steady"].get("latency", {}).get("p99_ms"),
+        "steady_accepted_per_second": worst_steady("accepted_per_second"),
+        "durable_client_reply_p99_ms": worst_steady("durable_reply_p99_ms"),
         "internal_matching_p99_ms": None,
         "gateway_to_kafka_p99_ms": None,
         "failover_rto_ms": None,
@@ -200,7 +234,8 @@ def main() -> int:
         "git_sha": common.git_sha(),
         "engine_version": common.engine_version(),
         "release_scope": "v1.0 Post-Trade",
-        "profiles": PROFILES,
+        "protocol": args.protocol,
+        "profiles": REFERENCE_PROFILES if reference else PROFILES,
         "measurement_boundaries": {
             "steady_accepted_per_second": "unique accepted PlaceLimit receipts divided by the "
                                           "measured interval; retries, rejections and errors counted separately",
@@ -213,11 +248,13 @@ def main() -> int:
         "relay_drain": drain,
         "environment": environment(),
         "comparisons": comparisons,
-        "reproduction": "make bench-v1",
+        "reproduction": "make bench-v1" if not reference else "python3 scripts/bench.py --protocol reference",
         "verdict": "MEASURED",
     }
     common.write_json(run_dir / "bench-manifest.json", manifest)
     latest = common.RUNS / "latest-bench"
+    if reference:
+        print("reference protocol results written to the evidence manifest")
     if latest.is_symlink() or latest.exists():
         latest.unlink()
     latest.symlink_to(run_dir.name)

@@ -6,9 +6,9 @@ import com.resilientcore.contracts.avro.v1.ExecutionsCanonicalV1;
 import com.resilientcore.contracts.avro.v1.ReferenceLimitsV1;
 import com.resilientcore.contracts.avro.v1.TurnoverV1;
 import com.resilientcore.domain.Json;
-import org.apache.kafka.streams.KeyValue;
-import org.apache.kafka.streams.kstream.Transformer;
-import org.apache.kafka.streams.processor.ProcessorContext;
+import org.apache.kafka.streams.processor.api.Processor;
+import org.apache.kafka.streams.processor.api.ProcessorContext;
+import org.apache.kafka.streams.processor.api.Record;
 import org.apache.kafka.streams.state.KeyValueStore;
 import org.apache.kafka.streams.state.ValueAndTimestamp;
 
@@ -24,27 +24,33 @@ import java.util.Map;
  * when the documented crossing rule is satisfied. An absent limit produces a deterministic
  * data-quality event that blocks the run verdict.</p>
  */
-final class TurnoverTransformer implements Transformer<String, ExecutionsCanonicalV1,
-        KeyValue<String, MonitorResult>> {
+final class TurnoverTransformer implements Processor<String, ExecutionsCanonicalV1, String, MonitorResult> {
     static final String STATE_STORE = "turnover-state";
     static final String LIMITS_STORE = "limits-store";
 
-    private ProcessorContext context;
+    private ProcessorContext<String, MonitorResult> context;
     private KeyValueStore<String, String> state;
     private KeyValueStore<String, ValueAndTimestamp<ReferenceLimitsV1>> limits;
 
     @Override
-    @SuppressWarnings("unchecked")
-    public void init(ProcessorContext processorContext) {
+    public void init(ProcessorContext<String, MonitorResult> processorContext) {
         this.context = processorContext;
-        this.state = (KeyValueStore<String, String>) processorContext.getStateStore(STATE_STORE);
-        // Global tables are timestamped stores in Kafka Streams 3.x.
-        this.limits = (KeyValueStore<String, ValueAndTimestamp<ReferenceLimitsV1>>)
-                processorContext.getStateStore(LIMITS_STORE);
+        this.state = processorContext.getStateStore(STATE_STORE);
+        // Global tables are timestamped stores in the Kafka Streams processor API.
+        this.limits = processorContext.getStateStore(LIMITS_STORE);
     }
 
     @Override
-    public KeyValue<String, MonitorResult> transform(String key, ExecutionsCanonicalV1 fill) {
+    public void process(Record<String, ExecutionsCanonicalV1> record) {
+        ExecutionsCanonicalV1 fill = record.value();
+        context.forward(new Record<>(monitoredKey(fill), monitor(fill), record.timestamp()));
+    }
+
+    private String monitoredKey(ExecutionsCanonicalV1 fill) {
+        return fill.getSessionId() + "|" + fill.getBuyerId();
+    }
+
+    private MonitorResult monitor(ExecutionsCanonicalV1 fill) {
         String sessionId = fill.getSessionId().toString();
         String buyerId = fill.getBuyerId().toString();
         String aggregateKey = sessionId + "|" + buyerId;
@@ -64,7 +70,7 @@ final class TurnoverTransformer implements Transformer<String, ExecutionsCanonic
                     .setExecutionId(fill.getExecutionId())
                     .setObservedAtEpochMs(System.currentTimeMillis())
                     .build();
-            return KeyValue.pair(aggregateKey, MonitorResult.dataQuality(event));
+            return MonitorResult.dataQuality(event);
         }
         long limitCents = limit.getLimitUsdCents();
         long limitVersion = limit.getLimitVersion();
@@ -110,7 +116,7 @@ final class TurnoverTransformer implements Transformer<String, ExecutionsCanonic
                 .build();
         write(aggregateKey, new Aggregate(current, fill.getExecutionId().toString(),
                 fill.getCommandSeq(), emitted[0], emitted[1]));
-        return KeyValue.pair(aggregateKey, MonitorResult.of(turnover, alerts));
+        return MonitorResult.of(turnover, alerts);
     }
 
     private Aggregate read(String key) {

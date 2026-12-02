@@ -40,6 +40,16 @@ def git_sha() -> str:
         return "unknown"
 
 
+AVRO_TRUST_OPTION = "-Dorg.apache.avro.SERIALIZABLE_PACKAGES=com.resilientcore.contracts.avro.v1"
+
+
+def with_java_options(env: dict[str, str]) -> dict[str, str]:
+    """Adds JVM options required by the Avro 1.12 class trust model to a service environment."""
+    existing = env.get("JAVA_TOOL_OPTIONS")
+    env["JAVA_TOOL_OPTIONS"] = (existing + " " if existing else "") + AVRO_TRUST_OPTION
+    return env
+
+
 def engine_env(extra: dict[str, str] | None = None) -> dict[str, str]:
     env = os.environ.copy()
     env.setdefault("JOURNAL_URL", DEFAULT_URL)
@@ -52,7 +62,7 @@ def engine_env(extra: dict[str, str] | None = None) -> dict[str, str]:
     env.pop("FAULT_MARKER_DIR", None)
     if extra:
         env.update(extra)
-    return env
+    return with_java_options(env)
 
 
 def new_run_id(prefix: str = "run") -> str:

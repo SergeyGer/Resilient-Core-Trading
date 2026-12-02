@@ -3,45 +3,49 @@ package com.resilientcore.streams;
 import com.resilientcore.contracts.avro.v1.ExecutionsCanonicalV1;
 import com.resilientcore.contracts.avro.v1.ExecutionsRawV1;
 import com.resilientcore.contracts.avro.v1.IntegrityAlertsV1;
-import org.apache.kafka.streams.KeyValue;
-import org.apache.kafka.streams.kstream.Transformer;
-import org.apache.kafka.streams.processor.ProcessorContext;
+import org.apache.kafka.streams.processor.api.Processor;
+import org.apache.kafka.streams.processor.api.ProcessorContext;
+import org.apache.kafka.streams.processor.api.Record;
+import org.apache.kafka.streams.processor.api.RecordMetadata;
 import org.apache.kafka.streams.state.KeyValueStore;
 
 /**
- * Business deduplication by stable execution ID.
+ * Business deduplication by stable execution ID (processor API v2, Kafka 4 compatible).
  *
  * <p>The first digest per execution ID is retained for the full replay horizon and produces the
  * canonical record. An identical duplicate is counted and suppressed; a conflicting payload is
  * quarantined to the integrity topic and blocks certification.</p>
  */
-final class DedupeTransformer implements Transformer<String, ExecutionsRawV1, KeyValue<String, DedupeResult>> {
+final class DedupeTransformer implements Processor<String, ExecutionsRawV1, String, DedupeResult> {
     static final String STORE = "execution-dedupe";
 
-    private ProcessorContext context;
+    private ProcessorContext<String, DedupeResult> context;
     private KeyValueStore<String, String> store;
 
     @Override
-    @SuppressWarnings("unchecked")
-    public void init(ProcessorContext processorContext) {
+    public void init(ProcessorContext<String, DedupeResult> processorContext) {
         this.context = processorContext;
-        this.store = (KeyValueStore<String, String>) processorContext.getStateStore(STORE);
+        this.store = processorContext.getStateStore(STORE);
     }
 
     @Override
-    public KeyValue<String, DedupeResult> transform(String key, ExecutionsRawV1 raw) {
+    public void process(Record<String, ExecutionsRawV1> record) {
+        ExecutionsRawV1 raw = record.value();
         String executionId = raw.getExecutionId().toString();
         String digest = raw.getPayloadDigest().toString();
         String previous = store.get(executionId);
+        RecordMetadata metadata = context.recordMetadata().orElse(null);
         if (previous == null) {
             store.put(executionId, digest);
             StreamsStats.UNIQUE.incrementAndGet();
             StreamsStats.CANONICAL.incrementAndGet();
-            return KeyValue.pair(executionId, DedupeResult.canonical(canonical(raw)));
+            context.forward(new Record<>(executionId, DedupeResult.canonical(canonical(raw, metadata)),
+                    record.timestamp()));
+            return;
         }
         if (previous.equals(digest)) {
             StreamsStats.DUPLICATES.incrementAndGet();
-            return null;
+            return;
         }
         StreamsStats.CONFLICTS.incrementAndGet();
         IntegrityAlertsV1 alert = IntegrityAlertsV1.newBuilder()
@@ -50,15 +54,15 @@ final class DedupeTransformer implements Transformer<String, ExecutionsRawV1, Ke
                 .setExecutionId(executionId)
                 .setExpectedDigest(previous)
                 .setObservedDigest(digest)
-                .setSourceTopic(context.topic() == null ? "unknown" : context.topic())
-                .setSourcePartition(context.partition())
-                .setSourceOffset(context.offset())
+                .setSourceTopic(metadata == null ? "unknown" : metadata.topic())
+                .setSourcePartition(metadata == null ? 0 : metadata.partition())
+                .setSourceOffset(metadata == null ? 0L : metadata.offset())
                 .setDetail("conflicting payload for an already canonicalized execution id")
                 .build();
-        return KeyValue.pair(executionId, DedupeResult.integrity(alert));
+        context.forward(new Record<>(executionId, DedupeResult.integrity(alert), record.timestamp()));
     }
 
-    private ExecutionsCanonicalV1 canonical(ExecutionsRawV1 raw) {
+    private ExecutionsCanonicalV1 canonical(ExecutionsRawV1 raw, RecordMetadata metadata) {
         return ExecutionsCanonicalV1.newBuilder()
                 .setSchemaVersion(1)
                 .setBookId(raw.getBookId())
@@ -74,15 +78,10 @@ final class DedupeTransformer implements Transformer<String, ExecutionsRawV1, Ke
                 .setFillOrdinal(raw.getFillOrdinal())
                 .setCommandSeq(raw.getCommandSeq())
                 .setSourceEventId(raw.getEventId())
-                .setSourceTopic(context.topic() == null ? "unknown" : context.topic())
-                .setSourcePartition(context.partition())
-                .setSourceOffset(context.offset())
+                .setSourceTopic(metadata == null ? "unknown" : metadata.topic())
+                .setSourcePartition(metadata == null ? 0 : metadata.partition())
+                .setSourceOffset(metadata == null ? 0L : metadata.offset())
                 .setPayloadDigest(raw.getPayloadDigest())
                 .build();
-    }
-
-    @Override
-    public void close() {
-        // Nothing to close.
     }
 }
