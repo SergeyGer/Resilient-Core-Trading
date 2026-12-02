@@ -18,7 +18,7 @@ tag, an immutable directory with the manifest, checksums, release notes and evid
    committed after the tag; the tag is never moved to include it, and the directory is never
    edited after publication.
 5. **Release notes are in English and carry no dates.** Behaviour is described, not dated.
-6. **The licence decision is recorded in the manifest**, not only in `LICENSE`.
+6. **The licence decision is recorded in the manifest** as Apache-2.0 with the `LICENSE` text digest, not only in `LICENSE`.
 
 ## Directory layout
 
@@ -65,7 +65,7 @@ floating image tag would make the attached evidence unreproducible.
 | `licence` | The licence decision for the release and the path of the recorded licence text |
 | `host` | The declared reference host for performance claims; absent when the release makes no performance claim |
 
-The licence is provisional Apache-2.0 until the project owner confirms the release licence. The
+The licence is Apache-2.0, confirmed by the project owner. The
 confirmation is a recorded decision in the manifest; changing it later is a new release, because
 the manifest is immutable.
 

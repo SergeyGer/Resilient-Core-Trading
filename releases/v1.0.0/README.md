@@ -89,4 +89,4 @@ The v0.1 and v0.2 commands remain available (`make up-core`, `make demo`, `make 
   reference host has not been declared. Batching across the single writer would be required to
   approach the target rate; this is tracked as a follow-up performance issue rather than claimed
   as met; see issue #20 for the recorded actuals and the certification criteria.
-- Licence remains provisional (Apache-2.0) until the owner confirms it in a release manifest.
+- Licence: Apache-2.0, confirmed by the project owner; the full licence text is in `LICENSE`.

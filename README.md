@@ -185,5 +185,5 @@ Local development secrets are never committed: `.git-token` and `.env` files are
 
 ## Licence
 
-Provisional: Apache-2.0 until the project owner confirms the release licence. See `LICENSE`
+Apache-2.0, confirmed by the project owner. See [`LICENSE`](LICENSE) for the licence text.
 and `docs/releases/` for the release manifest that records the final choice.
