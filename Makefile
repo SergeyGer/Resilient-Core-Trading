@@ -54,6 +54,19 @@ bench-v1: up-v1 ## Record durable-reply throughput and latency actuals on this h
 ml-v1: up-v1 ## Run the v1.1 Sentinel gate: ML01, ML02 and the v1 regression in both modes
 	$(PYTHON) scripts/ml_v1.py
 
+v2-index: ## Build the local runbook/ADR embedding index for the assistant
+	$(PYTHON) scripts/build_runbook_index.py
+
+v2-up: ## Start the offline telemetry and assistant profile
+	docker compose -f deploy/v2/docker-compose.v2.yml up -d --build
+
+v2-down: ## Stop the v2 profile
+	docker compose -f deploy/v2/docker-compose.v2.yml down -v --remove-orphans
+	docker compose -f deploy/v2/docker-compose.v2.yml -f deploy/v2/docker-compose.v2-offline.yml down -v --remove-orphans
+
+v2-gate: v2-index ## Run the v2.0 assistant gate: AI01 correctness, AI02 timing, AI03 offline isolation
+	$(PYTHON) scripts/v2_gate.py
+
 console-v1: ## Print the operator console URL (start the stack with make up-v1)
 	@echo "http://127.0.0.1:18080/"
 

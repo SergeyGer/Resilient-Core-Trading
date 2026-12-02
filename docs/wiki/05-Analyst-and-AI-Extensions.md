@@ -7,7 +7,7 @@ when the model is offline or when the assistant is unavailable.
 | Release | Extension | Purpose | Status |
 | --- | --- | --- | --- |
 | v1.1 Sentinel | ML anomaly detector | Report unusual utilization velocity from canonical executions | Released in v1.1.0 |
-| v2.0 Assistant | Local incident investigation assistant | Read local telemetry, propose a cause and cite evidence | Planned |
+| v2.0 Assistant | Local incident investigation assistant | Read local telemetry, propose a cause and cite evidence | Released in v2.0.0 |
 
 Both are separate extensions to v1.0, released only when their own gates pass and only after the
 v1 regression still passes with the extension enabled and disabled.

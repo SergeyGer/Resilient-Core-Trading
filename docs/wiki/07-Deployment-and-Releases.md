@@ -10,7 +10,7 @@ host. Both use the same versioned schemas and the same commit settings.
 | --- | --- | --- | --- | --- |
 | `core` | `make up-core` | PostgreSQL journal with migrations on a persistent volume; the engine, fixture seeder and minimal operator view run from the built artifacts | v0.1 | Released |
 | `v1` | `make up-v1` | PostgreSQL journal, Kafka in KRaft mode, Schema Registry, ClickHouse with Keeper, the official ClickHouse Kafka Connect Sink, the outbox relay, the Kafka Streams job, the engine daemons, the gRPC gateway, the ML Sentinel and the operator console | v1.0 / v1.1 | Released |
-| `v2` | `make up-v2` | The v1 profile plus the local model runtime, the embedding model, Alertmanager and the read-only query service used by the assistant | v2.0 | Planned |
+| `v2` | `make v2-up` | The offline incident-assistant profile: Prometheus, Alertmanager, Loki, the incident telemetry player, the pre-staged local Ollama model and embedding model, and the read-only assistant container | v2.0 | Released |
 
 The authoritative service list and port map live in `deploy/compose`, which is the single
 definition of each profile. Profiles are not mixed: a fault control or test identity from a local
@@ -46,6 +46,8 @@ interface is:
 | `make demo-v1` / `make chaos-v1` | Run the v1.0 acceptance trade with a repeated delivery, or the F06-F09 failure matrix, and write an immutable run directory. |
 | `make bench-v1` | Record durable-reply throughput and latency actuals with the exact measurement boundaries and environment. |
 | `make ml-v1` | Generate the labelled corpus, run ML01/ML02 evaluation and repeat the v1 regression with the Sentinel model enabled and disabled. |
+| `make v2-index` | Build the local runbook/ADR embedding index for the assistant. |
+| `make v2-gate` | Run the assistant gates AI01, AI02 and AI03 with the committed incident corpus and write the evidence directory. |
 | `make demo` | Run the scripted trade in a fresh namespace. v0.1 supports the one-fill fixture without Kafka. |
 | `make verify` | Verify the current run or an explicit `RUN_ID`. Print the evidence path and the exit verdict. |
 | `make chaos-test` | Run the failure matrix, or a named subset of it, and write an immutable run directory. Requires the explicit local test profile. |
@@ -80,6 +82,15 @@ make bench-v1    # recorded durable-reply actuals on this host
 make console-v1  # operator console URL
 make ml-v1       # ML01/ML02 evidence and the v1 regression in both model modes
 make down-v1     # stop the analytical profile
+```
+
+The v2.0 offline assistant profile is started and verified with:
+
+```bash
+make v2-index    # build the local runbook/ADR embedding index
+make v2-up       # Prometheus, Alertmanager, Loki, telemetry player, Ollama and the assistant
+make v2-gate     # AI01 correctness, AI02 timing and AI03 offline isolation
+make v2-down     # stop the v2 profile
 ```
 
 `make verify` accepts a recorded run, for example `make verify RUN_ID=<id>`, so a reviewer can
@@ -136,6 +147,7 @@ written in English without dates, and the licence decision is recorded in the ma
 | `v0.2.0` — released | Two engine processes sharing a fenced journal on one host; client retries after a lost reply | v0.1 checks plus F03, F05 and the database part of F09; RPO = 0 and the failover RTO trials |
 | `v1.0.0` — released | Kafka, Avro, ClickHouse, post-trade limit monitor, operator console and public release | F01-F11 end to end; both USD fixtures through the analytical projection; independent analytical verifier; benchmark actuals recorded |
 | `v1.1.0` — released | ML Sentinel anomaly detector: versioned rolling features, online Half-Space Trees candidate, calibrated rule baseline and held-out evaluation | ML01 and ML02 pass with the committed corpus manifest and per-episode results; deterministic data-quality checks pass; v1 regression passes with the model enabled and disabled |
+| `v2.0.0` — released | Offline incident investigation assistant: local model runtime, fixed read-only query catalogue, JSON-first validated reports, offline isolation | AI01, AI02 and AI03 pass with the held-out incident corpus, report revisions, query audit and offline evidence; the v1 regression is re-run |
 | `v1.0` | Kafka, ClickHouse, post-trade limit monitor, operator console and public release | F01–F11 end to end; all numerical v1 performance gates; both USD fixtures; offline runtime smoke; public quickstart |
 | `v1.1` | Optional ML anomaly detector | ML01 and ML02; v1 regression with the model enabled and disabled |
 | `v2.0` | Local read-only incident assistant | AI01–AI03 and the v1 regression; earlier components keep passing their existing gates |

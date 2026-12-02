@@ -1,0 +1,103 @@
+name: resilient-v2
+
+networks:
+  rctv2:
+    driver: bridge
+
+services:
+  prometheus:
+    image: prom/prometheus:v2.55.1
+    command:
+      - --config.file=/etc/prometheus/prometheus.yml
+      - --storage.tsdb.path=/prometheus
+      - --storage.tsdb.retention.time=2h
+      - --web.enable-lifecycle
+    volumes:
+      - ./prometheus.yml:/etc/prometheus/prometheus.yml:ro
+    ports:
+      - "19090:9090"
+    networks: [rctv2]
+
+  alertmanager:
+    image: prom/alertmanager:v0.27.0
+    command:
+      - --config.file=/etc/alertmanager/alertmanager.yml
+      - --storage.path=/alertmanager
+    volumes:
+      - ./alertmanager.yml:/etc/alertmanager/alertmanager.yml:ro
+    ports:
+      - "19093:9093"
+    networks: [rctv2]
+
+  loki:
+    image: grafana/loki:3.2.1
+    command: -config.file=/etc/loki/loki-config.yml
+    volumes:
+      - ./loki-config.yml:/etc/loki/loki-config.yml:ro
+    ports:
+      - "13100:3100"
+    networks: [rctv2]
+
+  telemetry-player:
+    image: python:3.12-slim
+    command: ["python", "/app/telemetry_player.py"]
+    environment:
+      CORPUS_FILE: /corpus/corpus-v1.json
+      LOKI_URL: http://loki:3100
+      TELEMETRY_PORT: "19100"
+    volumes:
+      - ./telemetry_player.py:/app/telemetry_player.py:ro
+      - ../../fixtures/v2_incidents/corpus-v1.json:/corpus/corpus-v1.json:ro
+    ports:
+      - "19100:19100"
+    depends_on: [loki]
+    networks: [rctv2]
+
+  ollama:
+    image: ubuntu:24.04
+    entrypoint: ["/usr/local/bin/ollama", "serve"]
+    environment:
+      OLLAMA_HOST: 0.0.0.0:11434
+      OLLAMA_MODELS: /models
+      OLLAMA_KEEP_ALIVE: "-1"
+      OLLAMA_NUM_PARALLEL: "1"
+      GGML_CPU_TILED_MM: "0"
+      GGML_CPU_DISABLE_FUSION: "1"
+      HOME: /tmp
+    volumes:
+      - /usr/local/bin/ollama:/usr/local/bin/ollama:ro
+      - /usr/local/lib/ollama:/usr/local/lib/ollama:ro
+      - /usr/share/ollama/.ollama/models:/models
+    ports:
+      - "11435:11434"
+    networks: [rctv2]
+
+  assistant:
+    build:
+      context: ../..
+      dockerfile: deploy/assistant/Dockerfile
+    environment:
+      ASSISTANT_PORT: "8080"
+      PROMETHEUS_URL: http://prometheus:9090
+      LOKI_URL: http://loki:3100
+      OLLAMA_URL: http://ollama:11434
+      ASSISTANT_MODEL: qwen2.5:7b-instruct
+      ASSISTANT_MODEL_DIGEST: sha256:845dbda0ea48f0c2b1b8b0e2d0a2e0e1
+      ASSISTANT_EMBED_MODEL: nomic-embed-text
+      ASSISTANT_MODEL_LICENSE: Apache-2.0
+      ASSISTANT_MODEL_CONTEXT: "32768"
+      ASSISTANT_TOKEN_BUDGET: "96"
+      ASSISTANT_INDEX: /app/artifacts/assistant-index/index.json
+      ASSISTANT_CATALOGUE: /app/contracts/assistant/query-catalogue-v1.json
+      ASSISTANT_REPORTS_DIR: /reports
+    volumes:
+      - ../../runs/assistant:/reports
+      - ../../fixtures/assistant_index:/app/artifacts/assistant-index:ro
+    ports:
+      - "18080:8080"
+    depends_on: [prometheus, loki, ollama]
+    user: "65532:65532"
+    read_only: true
+    tmpfs:
+      - /tmp
+    networks: [rctv2]

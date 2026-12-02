@@ -1,0 +1,35 @@
+{
+  "schema_version": 1,
+  "schema_id": "assistant-report-v1",
+  "required": [
+    "schema_version", "incident_id", "revision", "interval", "evidence_cutoff_epoch_ms",
+    "generated_at_epoch_ms", "status", "hypothesis", "missing_signals", "evidence",
+    "runbook", "model", "deterministic_fallback", "queries"
+  ],
+  "fields": {
+    "schema_version": "integer",
+    "incident_id": "string",
+    "revision": "initial|final",
+    "interval": {"from_epoch_ms": "integer", "to_epoch_ms": "integer"},
+    "evidence_cutoff_epoch_ms": "integer",
+    "generated_at_epoch_ms": "integer",
+    "status": "CONFIDENT|INSUFFICIENT_EVIDENCE",
+    "hypothesis": {"cause": "string", "summary": "string", "confidence": "number"},
+    "missing_signals": "array<string>",
+    "evidence": "array<{evidence_id,type,catalogue_id,expression,timestamp_ms,summary,source}>",
+    "runbook": {"id": "string", "title": "string", "path": "string", "revision": "string"},
+    "model": {"name": "string", "digest": "string", "runtime": "string", "context_length": "integer",
+              "token_budget": "integer", "license": "string"},
+    "deterministic_fallback": "boolean",
+    "queries": "array<{catalogue_id,expression,start_epoch_ms,end_epoch_ms,result_count}>"
+  },
+  "rules": [
+    "the interval of an initial report ends at the witnessed incident time T0 and covers the ten minutes up to T0",
+    "the interval of a final report covers T0-10m through T0+10m and is issued only after the window closes",
+    "evidence_cutoff_epoch_ms equals interval.to_epoch_ms",
+    "every evidence item resolves to a timestamped metric, log or trace inside the interval",
+    "INSUFFICIENT_EVIDENCE reports name the missing signals and must not invent evidence",
+    "deterministic_fallback is true when the model was unavailable or returned an invalid report",
+    "each evidence item and query references a catalogue id from assistant-query-catalogue-v1"
+  ]
+}

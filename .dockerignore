@@ -1,0 +1,12 @@
+.git
+.github
+target
+**/target
+runs
+artifacts
+evidence
+releases
+node_modules
+deploy/compose
+deploy/connect/plugin
+deploy/v2/.build

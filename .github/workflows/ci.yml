@@ -51,6 +51,9 @@ jobs:
       - name: Build and static compile checks
         run: mvn -B -q -DskipTests package
 
+      - name: Assistant report pipeline unit tests
+        run: python3 -m unittest discover -s tests/assistant -v
+
       - name: Unit, property, oracle and journal integration tests
         run: mvn -B test
 

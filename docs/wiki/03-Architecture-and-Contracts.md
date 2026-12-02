@@ -223,6 +223,21 @@ format is the documented magic byte plus four-byte schema ID followed by Avro bi
 | `run.markers.v1` | Run and stage | Terminal marker with the processing counters at the declared cut |
 | `sentinel.alerts.v1` (v1.1) | Session and buyer | Review signal from the ML Sentinel with the signal kind, model and feature versions, score, frozen threshold, rolling features and the supporting execution IDs |
 
+## Incident assistant contracts (v2.0)
+
+The v2.0 assistant is a separate offline extension. Its contracts are fixed, versioned files:
+
+| Contract | Contents |
+| --- | --- |
+| `contracts/assistant/query-catalogue-v1.json` | The only queries the assistant may execute: a PromQL subset over the local Prometheus, a LogQL subset over the local Loki and an optional trace lookup. Every entry has an id, expression, language, description and default window; there are no write queries. |
+| `contracts/assistant/report-schema-v1.json` | The JSON-first report fields and validation rules: incident id, interval, evidence cutoff, status, hypothesis, evidence references, missing signals, runbook and model metadata. |
+| Incident corpus | A committed, versioned corpus of held-out incidents for correctness and timing, plus a single complete incident for the offline isolation run. Scenario names and expected causes stay in the evaluator; the assistant only receives telemetry. |
+
+The assistant records every executed catalogue query with its window and result count, resolves each
+cited evidence item to a timestamped metric or log line (or reports the trace store as unavailable),
+and preserves an audit trail per incident. Initial and final report revisions are stored as JSON and
+Markdown with as-of timestamps.
+
 The outbox relay publishes committed outbox rows in order and persists its cursor only after the
 broker acknowledges the record; a crash between acknowledgement and cursor storage repeats the
 publication, which the business deduplication absorbs. Kafka Streams runs with

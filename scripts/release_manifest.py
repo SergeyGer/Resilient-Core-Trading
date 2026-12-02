@@ -65,14 +65,21 @@ def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("--tag", required=True, help="release tag, for example v0.2.0")
     parser.add_argument("--scope", default="core",
-                        choices=["core", "recovery", "analytics", "sentinel"])
+                        choices=["core", "recovery", "analytics", "sentinel", "assistant"])
     parser.add_argument("--demo-run", default=None)
     parser.add_argument("--chaos-run", default=None)
     args = parser.parse_args()
 
     recovery = args.scope == "recovery"
     ml_dir = None
-    if args.scope == "sentinel":
+    v2_dir = None
+    if args.scope == "assistant":
+        v2_dir = Path(args.demo_run) if args.demo_run else latest_run("v2-gate")
+        v2 = json.loads((v2_dir / "v2-gate-manifest.json").read_text())
+        demo_dir = None
+        chaos_dir = None
+        recovery = False
+    elif args.scope == "sentinel":
         ml_dir = Path(args.demo_run) if args.demo_run else latest_run("ml-v1")
         ml = json.loads((ml_dir / "ml-v1-manifest.json").read_text())
         demo_dir = None
@@ -103,7 +110,40 @@ def main() -> int:
 
     example_dir = common.ROOT / "evidence" / "examples" / args.tag
     example_dir.mkdir(parents=True, exist_ok=True)
-    if args.scope == "sentinel":
+    if args.scope == "assistant":
+        (example_dir / "v2-gate-manifest.json").write_text(json.dumps(v2, indent=2) + "\n")
+        reports_root = common.ROOT / "runs" / "assistant"
+        report_examples = example_dir / "reports"
+        report_examples.mkdir(exist_ok=True)
+        for incident_id in sorted({case["incident_id"] for case in
+                                   (v2.get("ai01") or {}).get("results", [])}):
+            incident_dir = reports_root / incident_id
+            if not incident_dir.is_dir():
+                continue
+            target = report_examples / incident_id
+            target.mkdir(exist_ok=True)
+            for name in ("initial.json", "initial.md"):
+                source = incident_dir / name
+                if source.exists():
+                    (target / name).write_text(source.read_text())
+        corpus_copy = common.ROOT / "fixtures" / "v2_incidents" / "corpus-v1.json"
+        if corpus_copy.exists():
+            manifest_corpus = {
+                "path": str(corpus_copy.relative_to(common.ROOT)),
+                "sha256": sha256_file(corpus_copy),
+                "corpus_id": (v2.get("corpus") or {}).get("corpus_id"),
+                "incidents": len(json.loads(corpus_copy.read_text()).get("incidents", [])),
+            }
+            (example_dir / "corpus-reference.json").write_text(
+                json.dumps(manifest_corpus, indent=2) + "\n")
+        index_fixture = common.ROOT / "fixtures" / "assistant_index" / "index.json"
+        if index_fixture.exists():
+            (example_dir / "runbook-index-reference.json").write_text(json.dumps({
+                "path": str(index_fixture.relative_to(common.ROOT)),
+                "sha256": sha256_file(index_fixture),
+                "entries": len(json.loads(index_fixture.read_text()).get("entries", [])),
+            }, indent=2) + "\n")
+    elif args.scope == "sentinel":
         evaluation_dir = ml_dir / "evaluation"
         for file_name in ("ml01.json", "ml02.json", "data-quality.json",
                           "thresholds-frozen.json"):
@@ -151,7 +191,18 @@ def main() -> int:
         (example_dir / "demo-manifest.json").write_text(json.dumps(demo, indent=2) + "\n")
         (example_dir / "chaos-result.json").write_text(json.dumps(chaos, indent=2) + "\n")
     example_readme = example_dir / "README.md"
-    if args.scope == "sentinel":
+    if args.scope == "assistant":
+        example_readme.write_text(
+            "# Committed acceptance example\n\n"
+            f"Compact copy of the v2.0 assistant evidence for release `{args.tag}`.\n\n"
+            "| File | Content |\n| --- | --- |\n"
+            "| `v2-gate-manifest.json` | AI01 correctness, AI02 timing, AI03 offline isolation |\n"
+            "| `reports/<incident>/initial.json`, `.md` | Preserved JSON-first report revisions per incident |\n"
+            "| `corpus-reference.json` | Digest of the committed incident corpus |\n"
+            "| `runbook-index-reference.json` | Digest of the committed runbook/ADR index |\n\n"
+            "Full run directories and the complete report store are produced by `make v2-gate` and\n"
+            "attached to the GitHub release as an evidence archive with checksums.\n")
+    elif args.scope == "sentinel":
         example_readme.write_text(
             "# Committed acceptance example\n\n"
             f"Compact copy of the v1.1 Sentinel evidence for release `{args.tag}`.\n\n"
@@ -209,7 +260,18 @@ def main() -> int:
 
     release_dir = common.ROOT / "releases" / args.tag
     release_dir.mkdir(parents=True, exist_ok=True)
-    if args.scope == "sentinel":
+    if args.scope == "assistant":
+        acceptance = {
+            "v2_run_id": v2["run_id"],
+            "verdict": v2["verdict"],
+            "ai01": v2.get("ai01"),
+            "ai02": v2.get("ai02"),
+            "ai03": v2.get("ai03"),
+            "corpus": v2.get("corpus"),
+            "catalogue_id": v2.get("catalogue_id"),
+            "git_sha": v2.get("git_sha"),
+        }
+    elif args.scope == "sentinel":
         acceptance = {
             "ml_run_id": ml["run_id"],
             "verdict": ml["verdict"],
@@ -311,7 +373,15 @@ def main() -> int:
     artifacts = common.ROOT / "artifacts"
     artifacts.mkdir(exist_ok=True)
     archive_path = artifacts / f"resilient-core-trading-{args.tag}-evidence.zip"
-    archive_dirs = [ml_dir] if args.scope == "sentinel" else [demo_dir, chaos_dir]
+    if args.scope == "assistant":
+        archive_dirs = [v2_dir]
+        assistant_reports = common.ROOT / "runs" / "assistant"
+        if assistant_reports.is_dir():
+            archive_dirs.append(assistant_reports)
+    elif args.scope == "sentinel":
+        archive_dirs = [ml_dir]
+    else:
+        archive_dirs = [demo_dir, chaos_dir]
     if args.scope == "sentinel":
         for run in ml.get("regression", {}).values():
             run_path = common.RUNS / run.get("run_id", "")
@@ -330,6 +400,10 @@ def main() -> int:
     print(f"manifest: {manifest_path.relative_to(common.ROOT)}")
     print(f"example:  {example_dir.relative_to(common.ROOT)}")
     print(f"archive:  {archive_path.relative_to(common.ROOT)} ({checksum})")
+    if args.scope == "assistant":
+        print(f"verdicts: assistant {v2['verdict']}, gates "
+              f"{ {key: v2.get(key, {}).get('verdict') for key in ('ai01', 'ai02', 'ai03')} }")
+        return 0 if v2["verdict"] == "PASS" else 1
     if args.scope == "sentinel":
         print(f"verdicts: sentinel {ml['verdict']}, gates {ml.get('gate_summary')}")
         return 0 if ml["verdict"] == "PASS" else 1

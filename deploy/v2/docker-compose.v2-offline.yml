@@ -1,0 +1,8 @@
+# Offline override for AI03: the whole runtime profile has no external network route. Cached
+# images and the pre-staged model weights remain available; no service can reach the internet.
+name: resilient-v2
+
+networks:
+  rctv2:
+    driver: bridge
+    internal: true

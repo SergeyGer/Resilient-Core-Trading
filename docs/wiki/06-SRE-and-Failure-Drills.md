@@ -13,6 +13,16 @@ disabled. ML01 compares the candidate and the rule baseline at a matched false-a
 identical holdout streams; thresholds are frozen before the holdout and the corpus manifest, the
 evaluator and the per-episode results are committed with the release evidence.
 
+## Assistant gates (v2.0)
+
+`make v2-gate` runs the assistant gates: AI01 checks the cause (or abstention) and every cited
+evidence item against the available signals for held-out incidents of three classes with at least
+three variants per class; AI02 records cold start, first-token, initial-report p95 and final-report
+latency on a warm CPU-only model; AI03 repeats a complete incident on an internal-only network and
+requires a denied outbound probe, no successful external connections and a peak model RSS within the
+declared bound. Evidence, report revisions and the query audit are written to an immutable run
+directory.
+
 ## Failure matrix
 
 The drills are fixed. F01–F04 apply as soon as the corresponding capability exists; F05 is

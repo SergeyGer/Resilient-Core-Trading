@@ -23,6 +23,7 @@ limit utilization, exactly **one** 80 % warning and **zero** 100 % alerts.
 | v0.2 Recovery | Client/gateway receipts, warm standby, fenced leadership, lost-reply recovery | [Released](https://github.com/SergeyGer/Resilient-Core-Trading/releases/tag/v0.2.0) |
 | v1.0 Post trade | Kafka, Avro, ClickHouse, limit monitor, operator console, public release | [Released](https://github.com/SergeyGer/Resilient-Core-Trading/releases/tag/v1.0.0) |
 | v1.1 Sentinel | ML anomaly detector for unusual utilization velocity, rule baseline, determinism and held-out evaluation | [Released](https://github.com/SergeyGer/Resilient-Core-Trading/releases/tag/v1.1.0) |
+| v2.0 Assistant | Offline incident investigation assistant with a local model, fixed read-only query catalogue, validated JSON reports and offline isolation | [Released](https://github.com/SergeyGer/Resilient-Core-Trading/releases/tag/v2.0.0) |
 | v1.1 Sentinel | Optional ML anomaly detection with held-out evaluation | Planned |
 | v2.0 Assistant | Local read-only incident investigation assistant | Planned |
 
@@ -91,6 +92,21 @@ reviewable Markdown transcription is generated from it.
   independent evaluator that freezes thresholds before the holdout, per-episode results and the
   ML01/ML02 release evidence; the v1 regression is repeated with the model enabled and disabled.
 
+### v2.0 Assistant additions
+
+- Offline v2 profile: Prometheus, Alertmanager and Loki next to the pre-staged quantized 7B Ollama
+  model and embedding model, with a committed runbook/ADR search index and a read-only assistant
+  container.
+- Alertmanager sends a structured incident ID and witnessed time; the assistant queries telemetry
+  through a fixed read-only catalogue (PromQL subset, LogQL subset, optional trace lookups), asks
+  the local model for a hypothesis, validates a JSON-first report and renders Markdown. Initial and
+  final revisions are preserved with as-of timestamps, evidence links and missing signals;
+  `INSUFFICIENT_EVIDENCE` reports name the missing signals and a deterministic summary is labelled
+  when inference is unavailable.
+- Held-out incident corpus (engine failure, stalled analytics consumer, ambiguous alarm, at least
+  three variants per class), an offline isolation profile with outbound denial and the AI01-AI03
+  gate evidence.
+
 See the [Wiki](https://github.com/SergeyGer/Resilient-Core-Trading/wiki) for the guides that
 accompany each release. The working slices are documented as GitHub issues and shipped as
 tagged releases; every release attaches its acceptance evidence to the tag.
@@ -103,6 +119,7 @@ tagged releases; every release attaches its acceptance evidence to the tag.
 | [v0.2.0](https://github.com/SergeyGer/Resilient-Core-Trading/releases/tag/v0.2.0) | Fenced leadership, gRPC gateway receipts and lost-reply recovery | Release manifest, checksums, lost-reply verdict, recovery matrix and evidence archive |
 | [v1.0.0](https://github.com/SergeyGer/Resilient-Core-Trading/releases/tag/v1.0.0) | Kafka, ClickHouse, post-trade limit monitor, operator console and public release | Acceptance trade with repeated delivery, independent analytical verdict, F06-F09 matrix, benchmark actuals and evidence archive |
 | [v1.1.0](https://github.com/SergeyGer/Resilient-Core-Trading/releases/tag/v1.1.0) | ML Sentinel anomaly detector with a rule baseline and held-out evaluation | ML01/ML02 evidence with the committed corpus manifest, per-episode results, data-quality checks, and the v1 regression with the model enabled and disabled |
+| [v2.0.0](https://github.com/SergeyGer/Resilient-Core-Trading/releases/tag/v2.0.0) | Offline incident investigation assistant | AI01 held-out incident correctness, AI02 warm/cold timing, AI03 offline isolation with outbound denial, plus the v1 regression re-run |
 
 Every release tags a commit whose quality gates pass and attaches its acceptance evidence,
 including the machine-readable failure-matrix result and independent verifier verdicts.
@@ -146,6 +163,15 @@ make bench-v1     # durable-reply throughput and latency actuals on this host
 make console-v1   # print the operator console URL (http://127.0.0.1:18080/)
 make ml-v1        # v1.1: corpus, ML01/ML02 evaluation and the v1 regression in both modes
 make down-v1      # stop the analytical profile
+```
+
+The v2.0 offline assistant profile:
+
+```bash
+make v2-index     # build the local runbook/ADR embedding index
+make v2-up        # Prometheus, Alertmanager, Loki, telemetry player, Ollama and the assistant
+make v2-gate      # AI01 correctness, AI02 timing and AI03 offline isolation
+make v2-down      # stop the v2 profile
 ```
 
 `make demo` prints the evidence directory and a PASS/FAIL/BLOCKED verdict. A passing v0.1 run

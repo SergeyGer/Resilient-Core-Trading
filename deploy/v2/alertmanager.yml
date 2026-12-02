@@ -1,0 +1,16 @@
+global:
+  resolve_timeout: 5m
+
+route:
+  receiver: assistant-webhook
+  group_by: ["incident_id"]
+  group_wait: 0s
+  group_interval: 1s
+  repeat_interval: 4h
+
+receivers:
+  - name: assistant-webhook
+    webhook_configs:
+      - url: http://assistant:8080/webhook/alert
+        send_resolved: false
+        max_alerts: 0
