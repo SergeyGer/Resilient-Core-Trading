@@ -41,6 +41,18 @@ public final class EngineDaemon {
     private final JournalEngine engine;
     private final AtomicBoolean running = new AtomicBoolean(true);
     private final AtomicReference<RoleState> state = new AtomicReference<>(RoleState.unknown());
+    private final java.util.concurrent.atomic.AtomicLong roleChanges = new java.util.concurrent.atomic.AtomicLong();
+    private final java.util.concurrent.atomic.AtomicLong blockedTransitions = new java.util.concurrent.atomic.AtomicLong();
+    private final java.util.concurrent.atomic.AtomicLong reconciles = new java.util.concurrent.atomic.AtomicLong();
+    private final java.util.concurrent.atomic.AtomicLong lastMaintainNanos = new java.util.concurrent.atomic.AtomicLong();
+    private final java.util.concurrent.atomic.AtomicLong maxMaintainNanos = new java.util.concurrent.atomic.AtomicLong();
+    private final java.util.concurrent.atomic.AtomicLong lastReconcileNanos = new java.util.concurrent.atomic.AtomicLong();
+    private final java.util.concurrent.atomic.AtomicLong maxReconcileNanos = new java.util.concurrent.atomic.AtomicLong();
+    private final java.util.concurrent.atomic.AtomicLong lastDbSequence = new java.util.concurrent.atomic.AtomicLong(-1);
+    private final java.util.concurrent.atomic.AtomicLong lastBlockedAtEpochMs = new java.util.concurrent.atomic.AtomicLong();
+    private volatile String lastBlockedReason = "";
+    private volatile long lastBlockedSequence = -1;
+    private volatile String lastDetail = "starting";
 
     private EngineDaemon(EngineConfig config, int port, long tickMillis) {
         this.config = config;
@@ -103,22 +115,50 @@ public final class EngineDaemon {
 
     private void leadershipLoop() {
         while (running.get()) {
+            String detail = "maintained";
             try {
+                long maintainStarted = System.nanoTime();
                 Map<String, Object> result = engine.maintainLeadership();
+                long maintainNanos = System.nanoTime() - maintainStarted;
+                recordMaintain(maintainNanos);
                 String role = Json.asString(result.get("role"));
                 long epoch = Json.asLong(result.get("epoch"));
                 String owner = Json.stringOrNull(result.get("owner"));
+                boolean acquired = Boolean.TRUE.equals(result.get("acquired"));
+                long reconcileStarted = System.nanoTime();
                 JournalEngine.ReconcileResult reconcile = engine.reconcileFromStorage();
-                boolean leaderReady = "LEADER".equals(role) && reconcile.lastSequence() == dbSequence();
+                long reconcileNanos = System.nanoTime() - reconcileStarted;
+                recordReconcile(reconcileNanos);
+                reconciles.incrementAndGet();
+                long dbSequence = dbSequence();
+                lastDbSequence.set(dbSequence);
+                boolean leaderReady = "LEADER".equals(role) && reconcile.lastSequence() == dbSequence;
+                if ("LEADER".equals(role) && !leaderReady) {
+                    detail = "leader_ready_false local=" + reconcile.lastSequence()
+                            + " db=" + dbSequence;
+                } else if ("FOLLOWER".equals(role)) {
+                    detail = "follower owner=" + owner + " epoch=" + epoch;
+                } else if ("LEADER".equals(role)) {
+                    detail = "leader epoch=" + epoch + " acquired=" + acquired;
+                }
                 RoleState next = new RoleState(role, owner, epoch, leaderReady, true,
                         reconcile.lastSequence(), reconcile.bookHash(), System.currentTimeMillis());
-                transition(next);
+                transition(next, detail);
             } catch (ReplayBlockedException blocked) {
+                blockedTransitions.incrementAndGet();
+                lastBlockedReason = blocked.getMessage();
+                lastBlockedSequence = blocked.firstFailingSequence();
+                lastBlockedAtEpochMs.set(System.currentTimeMillis());
+                detail = "replay_blocked sequence=" + blocked.firstFailingSequence()
+                        + " reason=" + blocked.getMessage()
+                        + " local_sequence=" + engine.localSequence()
+                        + " db_sequence=" + lastDbSequence.get();
                 transition(new RoleState("BLOCKED", null, 0, false, true, engine.localSequence(),
-                        engine.localBookHash(), System.currentTimeMillis()));
+                        engine.localBookHash(), System.currentTimeMillis()), detail);
             } catch (EngineException failure) {
+                detail = "engine_exception " + failure.getMessage();
                 transition(new RoleState("UNAVAILABLE", null, 0, false, false, engine.localSequence(),
-                        engine.localBookHash(), System.currentTimeMillis()));
+                        engine.localBookHash(), System.currentTimeMillis()), detail);
             }
             try {
                 Thread.sleep(tickMillis);
@@ -127,6 +167,16 @@ public final class EngineDaemon {
                 return;
             }
         }
+    }
+
+    private void recordMaintain(long nanos) {
+        lastMaintainNanos.set(nanos);
+        maxMaintainNanos.accumulateAndGet(nanos, Math::max);
+    }
+
+    private void recordReconcile(long nanos) {
+        lastReconcileNanos.set(nanos);
+        maxReconcileNanos.accumulateAndGet(nanos, Math::max);
     }
 
     private long dbSequence() {
@@ -138,12 +188,31 @@ public final class EngineDaemon {
     }
 
     private void transition(RoleState next) {
+        transition(next, "maintained");
+    }
+
+    private void transition(RoleState next, String detail) {
         RoleState previous = state.getAndSet(next);
+        lastDetail = detail;
         if (previous.role().equals(next.role()) && previous.epoch() == next.epoch()) {
             return;
         }
+        roleChanges.incrementAndGet();
         Map<String, Object> event = Json.object();
         event.put("event", "leadership");
+        event.put("detail", detail);
+        event.put("previous_role", previous.role());
+        event.put("maintain_ms", nanosToMillis(lastMaintainNanos.get()));
+        event.put("maintain_max_ms", nanosToMillis(maxMaintainNanos.get()));
+        event.put("reconcile_ms", nanosToMillis(lastReconcileNanos.get()));
+        event.put("reconcile_max_ms", nanosToMillis(maxReconcileNanos.get()));
+        event.put("db_sequence", lastDbSequence.get());
+        event.put("local_sequence", engine.localSequence());
+        event.put("role_changes", roleChanges.get());
+        event.put("blocked_transitions", blockedTransitions.get());
+        event.put("last_blocked_sequence", lastBlockedSequence);
+        event.put("last_blocked_reason", lastBlockedReason);
+        event.put("tick_ms", tickMillis);
         event.put("owner", config.ownerId());
         event.put("role", next.role());
         event.put("epoch", next.epoch());
@@ -177,7 +246,23 @@ public final class EngineDaemon {
         Map<String, Object> status = current.toJson(config);
         status.put("pid", ProcessHandle.current().pid());
         status.put("tick_ms", tickMillis);
+        status.put("detail", lastDetail);
+        status.put("last_db_sequence", lastDbSequence.get());
+        status.put("role_changes", roleChanges.get());
+        status.put("blocked_transitions", blockedTransitions.get());
+        status.put("last_blocked_sequence", lastBlockedSequence);
+        status.put("last_blocked_reason", lastBlockedReason);
+        status.put("last_blocked_at_epoch_ms", lastBlockedAtEpochMs.get());
+        status.put("reconciles", reconciles.get());
+        status.put("last_maintain_ms", nanosToMillis(lastMaintainNanos.get()));
+        status.put("max_maintain_ms", nanosToMillis(maxMaintainNanos.get()));
+        status.put("last_reconcile_ms", nanosToMillis(lastReconcileNanos.get()));
+        status.put("max_reconcile_ms", nanosToMillis(maxReconcileNanos.get()));
         respond(exchange, 200, Json.write(status));
+    }
+
+    private static double nanosToMillis(long nanos) {
+        return Math.round(nanos / 1000.0) / 1000.0;
     }
 
     private void handleCommand(HttpExchange exchange) throws IOException {

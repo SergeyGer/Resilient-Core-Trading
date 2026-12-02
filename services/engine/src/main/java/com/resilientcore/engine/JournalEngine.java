@@ -257,6 +257,7 @@ public final class JournalEngine implements AutoCloseable {
             try {
                 BookRow row = lockBookRow(connection);
                 long epoch = acquireOwnership(connection, row);
+                row = ensureReplicaConsistent(connection, row);
                 Map<String, Object> existing = findCommand(connection, command.clientId(), command.commandId());
                 if (existing != null) {
                     connection.commit();
@@ -539,6 +540,29 @@ public final class JournalEngine implements AutoCloseable {
                         result.getString("last_book_hash"), result.getLong("limit_version"));
             }
         }
+    }
+
+    /**
+     * Verifies the fence row describes the in-memory replica before a new command is applied.
+     * A writer whose replica is stale must rebuild from storage; otherwise it would extend a hash
+     * chain that does not match the committed event history.
+     */
+    private BookRow ensureReplicaConsistent(Connection connection, BookRow row) throws SQLException {
+        String expectedHash = row.lastBookHash();
+        boolean sequenceMatches = row.lastSequence() == lastSequence;
+        boolean hashMatches = committedHash != null && expectedHash != null
+                && expectedHash.equals(committedHash);
+        if (sequenceMatches && hashMatches) {
+            return row;
+        }
+        Recovery recovery = rebuild(connection, row.lastSequence(), expectedHash);
+        this.committed = recovery.book();
+        this.committedHash = recovery.hash();
+        this.lastSequence = recovery.book().lastSequence();
+        this.snapshotSequenceUsed = recovery.snapshotSeq() == 0 ? null : recovery.snapshotSeq();
+        this.snapshotFallbacks = recovery.fallbacks();
+        BookRow refreshed = lockBookRow(connection);
+        return refreshed;
     }
 
     private long acquireOwnership(Connection connection, BookRow row) throws SQLException {
@@ -824,11 +848,13 @@ public final class JournalEngine implements AutoCloseable {
     }
 
     /** Copies committed state from the journal into process memory when it advanced. */
-    public ReconcileResult reconcileFromStorage() {
+    public synchronized ReconcileResult reconcileFromStorage() {
         try (Connection connection = db.connect()) {
             BookRow row = readBookRow(connection, false);
             long expected = row.lastSequence();
-            if (expected == lastSequence && committedHash != null) {
+            String expectedHash = row.lastBookHash();
+            if (expected == lastSequence && committedHash != null
+                    && expectedHash != null && expectedHash.equals(committedHash)) {
                 return new ReconcileResult(false, lastSequence, lastSequence, committedHash);
             }
             long previous = lastSequence;
