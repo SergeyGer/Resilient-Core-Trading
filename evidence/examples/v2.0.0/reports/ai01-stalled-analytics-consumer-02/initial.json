@@ -1,0 +1,232 @@
+{
+  "schema_version": 1,
+  "incident_id": "ai01-stalled-analytics-consumer-02",
+  "revision": "initial",
+  "interval": {
+    "from_epoch_ms": 1796206300363,
+    "to_epoch_ms": 1796206900363
+  },
+  "evidence_cutoff_epoch_ms": 1796206900363,
+  "generated_at_epoch_ms": 1796207622352,
+  "status": "CONFIDENT",
+  "hypothesis": {
+    "cause": "stalled_analytics_consumer",
+    "summary": "The analytical consumer stopped making progress while the journal stayed available; the analytics job needs restart.",
+    "confidence": 0.8
+  },
+  "missing_signals": [
+    "log_engine_lease",
+    "log_no_leader",
+    "trace_engine_commit"
+  ],
+  "evidence": [
+    {
+      "evidence_id": "ev|metric_engine_ready|1796206900363",
+      "type": "metric",
+      "catalogue_id": "metric_engine_ready",
+      "expression": "max(rct_engine_ready)",
+      "timestamp_ms": 1796206900363,
+      "summary": "Whether any engine process reports a ready leader (1) or none (0). Latest value 1.000 at 1796206900363.",
+      "source": "prometheus"
+    },
+    {
+      "evidence_id": "ev|metric_engine_epoch|1796206900363",
+      "type": "metric",
+      "catalogue_id": "metric_engine_epoch",
+      "expression": "rct_engine_epoch",
+      "timestamp_ms": 1796206900363,
+      "summary": "Write-lease epoch per engine process; a drop or a gap indicates a leadership change. Latest value 2.000 at 1796206900363.",
+      "source": "prometheus"
+    },
+    {
+      "evidence_id": "ev|metric_journal_writable|1796206900363",
+      "type": "metric",
+      "catalogue_id": "metric_journal_writable",
+      "expression": "min(rct_journal_writable)",
+      "timestamp_ms": 1796206900363,
+      "summary": "Journal availability reported by the engines (1 available, 0 unavailable). Latest value 1.000 at 1796206900363.",
+      "source": "prometheus"
+    },
+    {
+      "evidence_id": "ev|metric_relay_backlog|1796206900363",
+      "type": "metric",
+      "catalogue_id": "metric_relay_backlog",
+      "expression": "max(rct_relay_backlog_rows)",
+      "timestamp_ms": 1796206900363,
+      "summary": "Outbox rows waiting for the analytical relay. Latest value 800.000 at 1796206900363.",
+      "source": "prometheus"
+    },
+    {
+      "evidence_id": "ev|metric_streams_state|1796206900363",
+      "type": "metric",
+      "catalogue_id": "metric_streams_state",
+      "expression": "max(rct_streams_state)",
+      "timestamp_ms": 1796206900363,
+      "summary": "Streams job state: 1 RUNNING, 0 not running. Latest value 0.000 at 1796206900363.",
+      "source": "prometheus"
+    },
+    {
+      "evidence_id": "ev|metric_streams_lag|1796206900363",
+      "type": "metric",
+      "catalogue_id": "metric_streams_lag",
+      "expression": "max(rct_consumer_lag_records)",
+      "timestamp_ms": 1796206900363,
+      "summary": "Analytical consumer lag in records. Latest value 25000.000 at 1796206900363.",
+      "source": "prometheus"
+    },
+    {
+      "evidence_id": "ev|metric_gateway_errors|1796206900363",
+      "type": "metric",
+      "catalogue_id": "metric_gateway_errors",
+      "expression": "sum(rate(rct_gateway_rejections_total[5m]))",
+      "timestamp_ms": 1796206900363,
+      "summary": "Gateway rejection rate over five minutes. Latest value 1.200 at 1796206900363.",
+      "source": "prometheus"
+    },
+    {
+      "evidence_id": "ev|metric_turnover_velocity|1796206900363",
+      "type": "metric",
+      "catalogue_id": "metric_turnover_velocity",
+      "expression": "max(rct_turnover_velocity_cents_per_sec)",
+      "timestamp_ms": 1796206900363,
+      "summary": "Post-trade turnover velocity observed by the limit monitor. Latest value 1000.000 at 1796206900363.",
+      "source": "prometheus"
+    },
+    {
+      "evidence_id": "ev|log_streams_error|1796206843291",
+      "type": "log",
+      "catalogue_id": "log_streams_error",
+      "expression": "{job=\"rct\"} |= \"StreamsException\"",
+      "timestamp_ms": 1796206843291,
+      "summary": "Analytics streams exceptions. 1 matching lines; latest: ",
+      "source": "loki"
+    },
+    {
+      "evidence_id": "ev|log_consumer_rebalance|1796206863291",
+      "type": "log",
+      "catalogue_id": "log_consumer_rebalance",
+      "expression": "{job=\"rct\"} |= \"rebalance\"",
+      "timestamp_ms": 1796206863291,
+      "summary": "Consumer group rebalance log lines. 1 matching lines; latest: ",
+      "source": "loki"
+    }
+  ],
+  "runbook": {
+    "id": "04-analytics-backlog",
+    "title": "docs/runbooks/04-analytics-backlog.md",
+    "path": "docs/runbooks/04-analytics-backlog.md",
+    "revision": "unknown"
+  },
+  "model": {
+    "name": "qwen2.5:7b-instruct",
+    "digest": "845dbda0ea48ed749caafd9e6037047aa19acfcfd82e704d7ca97d631a0b697e",
+    "runtime": "ollama",
+    "context_length": 32768,
+    "token_budget": 48,
+    "license": "Apache-2.0"
+  },
+  "deterministic_fallback": false,
+  "queries": [
+    {
+      "catalogue_id": "metric_engine_ready",
+      "expression": "max(rct_engine_ready)",
+      "start_epoch_ms": 1796206300363,
+      "end_epoch_ms": 1796206900363,
+      "result_count": 121
+    },
+    {
+      "catalogue_id": "metric_engine_epoch",
+      "expression": "rct_engine_epoch",
+      "start_epoch_ms": 1796206300363,
+      "end_epoch_ms": 1796206900363,
+      "result_count": 121
+    },
+    {
+      "catalogue_id": "metric_journal_writable",
+      "expression": "min(rct_journal_writable)",
+      "start_epoch_ms": 1796206300363,
+      "end_epoch_ms": 1796206900363,
+      "result_count": 121
+    },
+    {
+      "catalogue_id": "metric_relay_backlog",
+      "expression": "max(rct_relay_backlog_rows)",
+      "start_epoch_ms": 1796206300363,
+      "end_epoch_ms": 1796206900363,
+      "result_count": 121
+    },
+    {
+      "catalogue_id": "metric_streams_state",
+      "expression": "max(rct_streams_state)",
+      "start_epoch_ms": 1796206300363,
+      "end_epoch_ms": 1796206900363,
+      "result_count": 121
+    },
+    {
+      "catalogue_id": "metric_streams_lag",
+      "expression": "max(rct_consumer_lag_records)",
+      "start_epoch_ms": 1796206300363,
+      "end_epoch_ms": 1796206900363,
+      "result_count": 121
+    },
+    {
+      "catalogue_id": "metric_gateway_errors",
+      "expression": "sum(rate(rct_gateway_rejections_total[5m]))",
+      "start_epoch_ms": 1796206300363,
+      "end_epoch_ms": 1796206900363,
+      "result_count": 121
+    },
+    {
+      "catalogue_id": "metric_turnover_velocity",
+      "expression": "max(rct_turnover_velocity_cents_per_sec)",
+      "start_epoch_ms": 1796206300363,
+      "end_epoch_ms": 1796206900363,
+      "result_count": 121
+    },
+    {
+      "catalogue_id": "log_engine_lease",
+      "expression": "{job=\"rct\"} |= \"lease\"",
+      "start_epoch_ms": 1796206300363,
+      "end_epoch_ms": 1796206900363,
+      "result_count": 0
+    },
+    {
+      "catalogue_id": "log_no_leader",
+      "expression": "{job=\"rct\"} |= \"NOT_LEADER\"",
+      "start_epoch_ms": 1796206300363,
+      "end_epoch_ms": 1796206900363,
+      "result_count": 0
+    },
+    {
+      "catalogue_id": "log_streams_error",
+      "expression": "{job=\"rct\"} |= \"StreamsException\"",
+      "start_epoch_ms": 1796206300363,
+      "end_epoch_ms": 1796206900363,
+      "result_count": 1
+    },
+    {
+      "catalogue_id": "log_consumer_rebalance",
+      "expression": "{job=\"rct\"} |= \"rebalance\"",
+      "start_epoch_ms": 1796206300363,
+      "end_epoch_ms": 1796206900363,
+      "result_count": 1
+    },
+    {
+      "catalogue_id": "trace_engine_commit",
+      "expression": "{ service.name = \"engine\" && name = \"journal.commit\" }",
+      "start_epoch_ms": 1796206300363,
+      "end_epoch_ms": 1796206900363,
+      "result_count": 0
+    }
+  ],
+  "model_latency": {
+    "first_token_ms": 190.99893979728222,
+    "total_ms": 1895.0912086293101,
+    "eval_count": 0
+  },
+  "query_audit_count": 65,
+  "validation": {
+    "valid": true,
+    "problems": []
+  }
+}

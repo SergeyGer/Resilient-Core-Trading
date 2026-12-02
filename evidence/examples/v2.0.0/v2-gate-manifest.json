@@ -1,0 +1,1175 @@
+{
+  "schema_version": 1,
+  "run_id": "v2-gate-20261202T103032Z",
+  "release_scope": "v2.0 Assistant",
+  "git_sha": "63a7eccd4c764226f805963b199beff254e3138d",
+  "corpus": {
+    "corpus_id": "v2-incidents-v1",
+    "ai01_incidents": 9,
+    "ai02_warm_cases": 20,
+    "classes": [
+      "engine_failure",
+      "stalled_analytics_consumer",
+      "ambiguous_alarm"
+    ]
+  },
+  "catalogue_id": "assistant-query-catalogue-v1",
+  "v1_regression": {
+    "run_id": "v1-demo-20261202T071745Z-58a801",
+    "verdict": "PASS",
+    "git_sha": "6ea55f1b943a6fbc75e3f0ad701978f499637890",
+    "engine_version": "1.1.0",
+    "checks": [
+      "PASS",
+      "PASS",
+      "PASS",
+      "PASS",
+      "PASS",
+      "PASS",
+      "PASS"
+    ]
+  },
+  "telemetry": {
+    "mode": "per-incident",
+    "description": "stores are recreated for each incident"
+  },
+  "ai01": {
+    "gate": "AI01",
+    "cases": 9,
+    "passed": 9,
+    "alertmanager_delivery_ms": 25680,
+    "verdict": "PASS",
+    "results": [
+      {
+        "incident_id": "ai01-engine-failure-01",
+        "class": "engine_failure",
+        "expected": {
+          "cause": "engine_failure",
+          "abstain": false,
+          "expected_evidence": [
+            "metric_engine_ready",
+            "log_engine_lease",
+            "log_no_leader"
+          ]
+        },
+        "observed": {
+          "status": "CONFIDENT",
+          "cause": "engine_failure",
+          "confidence": 0.0,
+          "missing_signals": [
+            "log_consumer_rebalance",
+            "log_streams_error",
+            "trace_engine_commit"
+          ],
+          "cited_catalogue_ids": [
+            "metric_engine_ready",
+            "metric_engine_epoch",
+            "metric_journal_writable",
+            "metric_relay_backlog",
+            "metric_streams_state",
+            "metric_streams_lag",
+            "metric_gateway_errors",
+            "metric_turnover_velocity",
+            "log_engine_lease",
+            "log_no_leader"
+          ],
+          "deterministic_fallback": false,
+          "evidence_checks": [
+            {
+              "catalogue_id": "metric_engine_ready",
+              "evidence_id": "ev|metric_engine_ready|1796206757880",
+              "resolved": true,
+              "detail": "metric resolved"
+            },
+            {
+              "catalogue_id": "metric_engine_epoch",
+              "evidence_id": "ev|metric_engine_epoch|1796206757880",
+              "resolved": true,
+              "detail": "metric resolved"
+            },
+            {
+              "catalogue_id": "metric_journal_writable",
+              "evidence_id": "ev|metric_journal_writable|1796206757880",
+              "resolved": true,
+              "detail": "metric resolved"
+            },
+            {
+              "catalogue_id": "metric_relay_backlog",
+              "evidence_id": "ev|metric_relay_backlog|1796206757880",
+              "resolved": true,
+              "detail": "metric resolved"
+            },
+            {
+              "catalogue_id": "metric_streams_state",
+              "evidence_id": "ev|metric_streams_state|1796206757880",
+              "resolved": true,
+              "detail": "metric resolved"
+            },
+            {
+              "catalogue_id": "metric_streams_lag",
+              "evidence_id": "ev|metric_streams_lag|1796206757880",
+              "resolved": true,
+              "detail": "metric resolved"
+            },
+            {
+              "catalogue_id": "metric_gateway_errors",
+              "evidence_id": "ev|metric_gateway_errors|1796206757880",
+              "resolved": true,
+              "detail": "metric resolved"
+            },
+            {
+              "catalogue_id": "metric_turnover_velocity",
+              "evidence_id": "ev|metric_turnover_velocity|1796206757880",
+              "resolved": true,
+              "detail": "metric resolved"
+            },
+            {
+              "catalogue_id": "log_engine_lease",
+              "evidence_id": "ev|log_engine_lease|1796206690766",
+              "resolved": true,
+              "detail": "log resolved"
+            },
+            {
+              "catalogue_id": "log_no_leader",
+              "evidence_id": "ev|log_no_leader|1796206725766",
+              "resolved": true,
+              "detail": "log resolved"
+            }
+          ]
+        },
+        "cause_ok": true,
+        "evidence_ok": true,
+        "evidence_resolved": true,
+        "pass": true
+      },
+      {
+        "incident_id": "ai01-engine-failure-02",
+        "class": "engine_failure",
+        "expected": {
+          "cause": "engine_failure",
+          "abstain": false,
+          "expected_evidence": [
+            "metric_engine_ready",
+            "log_engine_lease",
+            "log_no_leader"
+          ]
+        },
+        "observed": {
+          "status": "CONFIDENT",
+          "cause": "engine_failure",
+          "confidence": 0.0,
+          "missing_signals": [
+            "log_consumer_rebalance",
+            "log_streams_error",
+            "trace_engine_commit"
+          ],
+          "cited_catalogue_ids": [
+            "metric_engine_ready",
+            "metric_engine_epoch",
+            "metric_journal_writable",
+            "metric_relay_backlog",
+            "metric_streams_state",
+            "metric_streams_lag",
+            "metric_gateway_errors",
+            "metric_turnover_velocity",
+            "log_engine_lease",
+            "log_no_leader"
+          ],
+          "deterministic_fallback": false,
+          "evidence_checks": [
+            {
+              "catalogue_id": "metric_engine_ready",
+              "evidence_id": "ev|metric_engine_ready|1796206802667",
+              "resolved": true,
+              "detail": "metric resolved"
+            },
+            {
+              "catalogue_id": "metric_engine_epoch",
+              "evidence_id": "ev|metric_engine_epoch|1796206802667",
+              "resolved": true,
+              "detail": "metric resolved"
+            },
+            {
+              "catalogue_id": "metric_journal_writable",
+              "evidence_id": "ev|metric_journal_writable|1796206802667",
+              "resolved": true,
+              "detail": "metric resolved"
+            },
+            {
+              "catalogue_id": "metric_relay_backlog",
+              "evidence_id": "ev|metric_relay_backlog|1796206802667",
+              "resolved": true,
+              "detail": "metric resolved"
+            },
+            {
+              "catalogue_id": "metric_streams_state",
+              "evidence_id": "ev|metric_streams_state|1796206802667",
+              "resolved": true,
+              "detail": "metric resolved"
+            },
+            {
+              "catalogue_id": "metric_streams_lag",
+              "evidence_id": "ev|metric_streams_lag|1796206802667",
+              "resolved": true,
+              "detail": "metric resolved"
+            },
+            {
+              "catalogue_id": "metric_gateway_errors",
+              "evidence_id": "ev|metric_gateway_errors|1796206802667",
+              "resolved": true,
+              "detail": "metric resolved"
+            },
+            {
+              "catalogue_id": "metric_turnover_velocity",
+              "evidence_id": "ev|metric_turnover_velocity|1796206802667",
+              "resolved": true,
+              "detail": "metric resolved"
+            },
+            {
+              "catalogue_id": "log_engine_lease",
+              "evidence_id": "ev|log_engine_lease|1796206743984",
+              "resolved": true,
+              "detail": "log resolved"
+            },
+            {
+              "catalogue_id": "log_no_leader",
+              "evidence_id": "ev|log_no_leader|1796206778984",
+              "resolved": true,
+              "detail": "log resolved"
+            }
+          ]
+        },
+        "cause_ok": true,
+        "evidence_ok": true,
+        "evidence_resolved": true,
+        "pass": true
+      },
+      {
+        "incident_id": "ai01-engine-failure-03",
+        "class": "engine_failure",
+        "expected": {
+          "cause": "engine_failure",
+          "abstain": false,
+          "expected_evidence": [
+            "metric_engine_ready",
+            "log_engine_lease",
+            "log_no_leader"
+          ]
+        },
+        "observed": {
+          "status": "CONFIDENT",
+          "cause": "engine_failure",
+          "confidence": 0.0,
+          "missing_signals": [
+            "log_consumer_rebalance",
+            "log_streams_error",
+            "trace_engine_commit"
+          ],
+          "cited_catalogue_ids": [
+            "metric_engine_ready",
+            "metric_engine_epoch",
+            "metric_journal_writable",
+            "metric_relay_backlog",
+            "metric_streams_state",
+            "metric_streams_lag",
+            "metric_gateway_errors",
+            "metric_turnover_velocity",
+            "log_engine_lease",
+            "log_no_leader"
+          ],
+          "deterministic_fallback": false,
+          "evidence_checks": [
+            {
+              "catalogue_id": "metric_engine_ready",
+              "evidence_id": "ev|metric_engine_ready|1796206832414",
+              "resolved": true,
+              "detail": "metric resolved"
+            },
+            {
+              "catalogue_id": "metric_engine_epoch",
+              "evidence_id": "ev|metric_engine_epoch|1796206832414",
+              "resolved": true,
+              "detail": "metric resolved"
+            },
+            {
+              "catalogue_id": "metric_journal_writable",
+              "evidence_id": "ev|metric_journal_writable|1796206832414",
+              "resolved": true,
+              "detail": "metric resolved"
+            },
+            {
+              "catalogue_id": "metric_relay_backlog",
+              "evidence_id": "ev|metric_relay_backlog|1796206832414",
+              "resolved": true,
+              "detail": "metric resolved"
+            },
+            {
+              "catalogue_id": "metric_streams_state",
+              "evidence_id": "ev|metric_streams_state|1796206832414",
+              "resolved": true,
+              "detail": "metric resolved"
+            },
+            {
+              "catalogue_id": "metric_streams_lag",
+              "evidence_id": "ev|metric_streams_lag|1796206832414",
+              "resolved": true,
+              "detail": "metric resolved"
+            },
+            {
+              "catalogue_id": "metric_gateway_errors",
+              "evidence_id": "ev|metric_gateway_errors|1796206832414",
+              "resolved": true,
+              "detail": "metric resolved"
+            },
+            {
+              "catalogue_id": "metric_turnover_velocity",
+              "evidence_id": "ev|metric_turnover_velocity|1796206832414",
+              "resolved": true,
+              "detail": "metric resolved"
+            },
+            {
+              "catalogue_id": "log_engine_lease",
+              "evidence_id": "ev|log_engine_lease|1796206792414",
+              "resolved": true,
+              "detail": "log resolved"
+            },
+            {
+              "catalogue_id": "log_no_leader",
+              "evidence_id": "ev|log_no_leader|1796206827414",
+              "resolved": true,
+              "detail": "log resolved"
+            }
+          ]
+        },
+        "cause_ok": true,
+        "evidence_ok": true,
+        "evidence_resolved": true,
+        "pass": true
+      },
+      {
+        "incident_id": "ai01-stalled-analytics-consumer-01",
+        "class": "stalled_analytics_consumer",
+        "expected": {
+          "cause": "stalled_analytics_consumer",
+          "abstain": false,
+          "expected_evidence": [
+            "metric_streams_state",
+            "metric_streams_lag",
+            "log_streams_error"
+          ]
+        },
+        "observed": {
+          "status": "CONFIDENT",
+          "cause": "stalled_analytics_consumer",
+          "confidence": 0.8,
+          "missing_signals": [
+            "log_engine_lease",
+            "log_no_leader",
+            "trace_engine_commit"
+          ],
+          "cited_catalogue_ids": [
+            "metric_engine_ready",
+            "metric_engine_epoch",
+            "metric_journal_writable",
+            "metric_relay_backlog",
+            "metric_streams_state",
+            "metric_streams_lag",
+            "metric_gateway_errors",
+            "metric_turnover_velocity",
+            "log_streams_error",
+            "log_consumer_rebalance"
+          ],
+          "deterministic_fallback": false,
+          "evidence_checks": [
+            {
+              "catalogue_id": "metric_engine_ready",
+              "evidence_id": "ev|metric_engine_ready|1796206863221",
+              "resolved": true,
+              "detail": "metric resolved"
+            },
+            {
+              "catalogue_id": "metric_engine_epoch",
+              "evidence_id": "ev|metric_engine_epoch|1796206863221",
+              "resolved": true,
+              "detail": "metric resolved"
+            },
+            {
+              "catalogue_id": "metric_journal_writable",
+              "evidence_id": "ev|metric_journal_writable|1796206863221",
+              "resolved": true,
+              "detail": "metric resolved"
+            },
+            {
+              "catalogue_id": "metric_relay_backlog",
+              "evidence_id": "ev|metric_relay_backlog|1796206863221",
+              "resolved": true,
+              "detail": "metric resolved"
+            },
+            {
+              "catalogue_id": "metric_streams_state",
+              "evidence_id": "ev|metric_streams_state|1796206863221",
+              "resolved": true,
+              "detail": "metric resolved"
+            },
+            {
+              "catalogue_id": "metric_streams_lag",
+              "evidence_id": "ev|metric_streams_lag|1796206863221",
+              "resolved": true,
+              "detail": "metric resolved"
+            },
+            {
+              "catalogue_id": "metric_gateway_errors",
+              "evidence_id": "ev|metric_gateway_errors|1796206863221",
+              "resolved": true,
+              "detail": "metric resolved"
+            },
+            {
+              "catalogue_id": "metric_turnover_velocity",
+              "evidence_id": "ev|metric_turnover_velocity|1796206863221",
+              "resolved": true,
+              "detail": "metric resolved"
+            },
+            {
+              "catalogue_id": "log_streams_error",
+              "evidence_id": "ev|log_streams_error|1796206806029",
+              "resolved": true,
+              "detail": "log resolved"
+            },
+            {
+              "catalogue_id": "log_consumer_rebalance",
+              "evidence_id": "ev|log_consumer_rebalance|1796206826029",
+              "resolved": true,
+              "detail": "log resolved"
+            }
+          ]
+        },
+        "cause_ok": true,
+        "evidence_ok": true,
+        "evidence_resolved": true,
+        "pass": true
+      },
+      {
+        "incident_id": "ai01-stalled-analytics-consumer-02",
+        "class": "stalled_analytics_consumer",
+        "expected": {
+          "cause": "stalled_analytics_consumer",
+          "abstain": false,
+          "expected_evidence": [
+            "metric_streams_state",
+            "metric_streams_lag",
+            "log_streams_error"
+          ]
+        },
+        "observed": {
+          "status": "CONFIDENT",
+          "cause": "stalled_analytics_consumer",
+          "confidence": 0.8,
+          "missing_signals": [
+            "log_engine_lease",
+            "log_no_leader",
+            "trace_engine_commit"
+          ],
+          "cited_catalogue_ids": [
+            "metric_engine_ready",
+            "metric_engine_epoch",
+            "metric_journal_writable",
+            "metric_relay_backlog",
+            "metric_streams_state",
+            "metric_streams_lag",
+            "metric_gateway_errors",
+            "metric_turnover_velocity",
+            "log_streams_error",
+            "log_consumer_rebalance"
+          ],
+          "deterministic_fallback": false,
+          "evidence_checks": [
+            {
+              "catalogue_id": "metric_engine_ready",
+              "evidence_id": "ev|metric_engine_ready|1796206900363",
+              "resolved": true,
+              "detail": "metric resolved"
+            },
+            {
+              "catalogue_id": "metric_engine_epoch",
+              "evidence_id": "ev|metric_engine_epoch|1796206900363",
+              "resolved": true,
+              "detail": "metric resolved"
+            },
+            {
+              "catalogue_id": "metric_journal_writable",
+              "evidence_id": "ev|metric_journal_writable|1796206900363",
+              "resolved": true,
+              "detail": "metric resolved"
+            },
+            {
+              "catalogue_id": "metric_relay_backlog",
+              "evidence_id": "ev|metric_relay_backlog|1796206900363",
+              "resolved": true,
+              "detail": "metric resolved"
+            },
+            {
+              "catalogue_id": "metric_streams_state",
+              "evidence_id": "ev|metric_streams_state|1796206900363",
+              "resolved": true,
+              "detail": "metric resolved"
+            },
+            {
+              "catalogue_id": "metric_streams_lag",
+              "evidence_id": "ev|metric_streams_lag|1796206900363",
+              "resolved": true,
+              "detail": "metric resolved"
+            },
+            {
+              "catalogue_id": "metric_gateway_errors",
+              "evidence_id": "ev|metric_gateway_errors|1796206900363",
+              "resolved": true,
+              "detail": "metric resolved"
+            },
+            {
+              "catalogue_id": "metric_turnover_velocity",
+              "evidence_id": "ev|metric_turnover_velocity|1796206900363",
+              "resolved": true,
+              "detail": "metric resolved"
+            },
+            {
+              "catalogue_id": "log_streams_error",
+              "evidence_id": "ev|log_streams_error|1796206843291",
+              "resolved": true,
+              "detail": "log resolved"
+            },
+            {
+              "catalogue_id": "log_consumer_rebalance",
+              "evidence_id": "ev|log_consumer_rebalance|1796206863291",
+              "resolved": true,
+              "detail": "log resolved"
+            }
+          ]
+        },
+        "cause_ok": true,
+        "evidence_ok": true,
+        "evidence_resolved": true,
+        "pass": true
+      },
+      {
+        "incident_id": "ai01-stalled-analytics-consumer-03",
+        "class": "stalled_analytics_consumer",
+        "expected": {
+          "cause": "stalled_analytics_consumer",
+          "abstain": false,
+          "expected_evidence": [
+            "metric_streams_state",
+            "metric_streams_lag",
+            "log_streams_error"
+          ]
+        },
+        "observed": {
+          "status": "CONFIDENT",
+          "cause": "stalled_analytics_consumer",
+          "confidence": 0.8,
+          "missing_signals": [
+            "log_engine_lease",
+            "log_no_leader",
+            "trace_engine_commit"
+          ],
+          "cited_catalogue_ids": [
+            "metric_engine_ready",
+            "metric_engine_epoch",
+            "metric_journal_writable",
+            "metric_relay_backlog",
+            "metric_streams_state",
+            "metric_streams_lag",
+            "metric_gateway_errors",
+            "metric_turnover_velocity",
+            "log_streams_error",
+            "log_consumer_rebalance"
+          ],
+          "deterministic_fallback": false,
+          "evidence_checks": [
+            {
+              "catalogue_id": "metric_engine_ready",
+              "evidence_id": "ev|metric_engine_ready|1796206929601",
+              "resolved": true,
+              "detail": "metric resolved"
+            },
+            {
+              "catalogue_id": "metric_engine_epoch",
+              "evidence_id": "ev|metric_engine_epoch|1796206929601",
+              "resolved": true,
+              "detail": "metric resolved"
+            },
+            {
+              "catalogue_id": "metric_journal_writable",
+              "evidence_id": "ev|metric_journal_writable|1796206929601",
+              "resolved": true,
+              "detail": "metric resolved"
+            },
+            {
+              "catalogue_id": "metric_relay_backlog",
+              "evidence_id": "ev|metric_relay_backlog|1796206929601",
+              "resolved": true,
+              "detail": "metric resolved"
+            },
+            {
+              "catalogue_id": "metric_streams_state",
+              "evidence_id": "ev|metric_streams_state|1796206929601",
+              "resolved": true,
+              "detail": "metric resolved"
+            },
+            {
+              "catalogue_id": "metric_streams_lag",
+              "evidence_id": "ev|metric_streams_lag|1796206929601",
+              "resolved": true,
+              "detail": "metric resolved"
+            },
+            {
+              "catalogue_id": "metric_gateway_errors",
+              "evidence_id": "ev|metric_gateway_errors|1796206929601",
+              "resolved": true,
+              "detail": "metric resolved"
+            },
+            {
+              "catalogue_id": "metric_turnover_velocity",
+              "evidence_id": "ev|metric_turnover_velocity|1796206929601",
+              "resolved": true,
+              "detail": "metric resolved"
+            },
+            {
+              "catalogue_id": "log_streams_error",
+              "evidence_id": "ev|log_streams_error|1796206899601",
+              "resolved": true,
+              "detail": "log resolved"
+            },
+            {
+              "catalogue_id": "log_consumer_rebalance",
+              "evidence_id": "ev|log_consumer_rebalance|1796206919601",
+              "resolved": true,
+              "detail": "log resolved"
+            }
+          ]
+        },
+        "cause_ok": true,
+        "evidence_ok": true,
+        "evidence_resolved": true,
+        "pass": true
+      },
+      {
+        "incident_id": "ai01-ambiguous-alarm-01",
+        "class": "ambiguous_alarm",
+        "expected": {
+          "cause": "abstain",
+          "abstain": true,
+          "expected_evidence": [
+            "metric_gateway_errors"
+          ],
+          "required_missing": [
+            "metric_engine_ready",
+            "metric_streams_state"
+          ]
+        },
+        "observed": {
+          "status": "INSUFFICIENT_EVIDENCE",
+          "cause": "ambiguous_alarm",
+          "confidence": 0.0,
+          "missing_signals": [
+            "log_consumer_rebalance",
+            "log_engine_lease",
+            "log_no_leader",
+            "log_streams_error",
+            "metric_engine_epoch",
+            "metric_engine_ready",
+            "metric_journal_writable",
+            "metric_streams_lag",
+            "metric_streams_state",
+            "metric_turnover_velocity",
+            "trace_engine_commit"
+          ],
+          "cited_catalogue_ids": [
+            "metric_relay_backlog",
+            "metric_gateway_errors"
+          ],
+          "deterministic_fallback": false,
+          "evidence_checks": [
+            {
+              "catalogue_id": "metric_relay_backlog",
+              "evidence_id": "ev|metric_relay_backlog|1796206959938",
+              "resolved": true,
+              "detail": "metric resolved"
+            },
+            {
+              "catalogue_id": "metric_gateway_errors",
+              "evidence_id": "ev|metric_gateway_errors|1796206959938",
+              "resolved": true,
+              "detail": "metric resolved"
+            }
+          ]
+        },
+        "cause_ok": true,
+        "evidence_ok": true,
+        "evidence_resolved": true,
+        "pass": true
+      },
+      {
+        "incident_id": "ai01-ambiguous-alarm-02",
+        "class": "ambiguous_alarm",
+        "expected": {
+          "cause": "abstain",
+          "abstain": true,
+          "expected_evidence": [
+            "metric_gateway_errors"
+          ],
+          "required_missing": [
+            "metric_engine_ready",
+            "metric_streams_state"
+          ]
+        },
+        "observed": {
+          "status": "INSUFFICIENT_EVIDENCE",
+          "cause": "ambiguous_alarm",
+          "confidence": 0.0,
+          "missing_signals": [
+            "log_consumer_rebalance",
+            "log_engine_lease",
+            "log_no_leader",
+            "log_streams_error",
+            "metric_engine_epoch",
+            "metric_engine_ready",
+            "metric_journal_writable",
+            "metric_streams_lag",
+            "metric_streams_state",
+            "metric_turnover_velocity",
+            "trace_engine_commit"
+          ],
+          "cited_catalogue_ids": [
+            "metric_relay_backlog",
+            "metric_gateway_errors"
+          ],
+          "deterministic_fallback": false,
+          "evidence_checks": [
+            {
+              "catalogue_id": "metric_relay_backlog",
+              "evidence_id": "ev|metric_relay_backlog|1796206994095",
+              "resolved": true,
+              "detail": "metric resolved"
+            },
+            {
+              "catalogue_id": "metric_gateway_errors",
+              "evidence_id": "ev|metric_gateway_errors|1796206994095",
+              "resolved": true,
+              "detail": "metric resolved"
+            }
+          ]
+        },
+        "cause_ok": true,
+        "evidence_ok": true,
+        "evidence_resolved": true,
+        "pass": true
+      },
+      {
+        "incident_id": "ai01-ambiguous-alarm-03",
+        "class": "ambiguous_alarm",
+        "expected": {
+          "cause": "abstain",
+          "abstain": true,
+          "expected_evidence": [
+            "metric_gateway_errors"
+          ],
+          "required_missing": [
+            "metric_engine_ready",
+            "metric_streams_state"
+          ]
+        },
+        "observed": {
+          "status": "INSUFFICIENT_EVIDENCE",
+          "cause": "ambiguous_alarm",
+          "confidence": 0.0,
+          "missing_signals": [
+            "log_consumer_rebalance",
+            "log_engine_lease",
+            "log_no_leader",
+            "log_streams_error",
+            "metric_engine_epoch",
+            "metric_engine_ready",
+            "metric_journal_writable",
+            "metric_streams_lag",
+            "metric_streams_state",
+            "metric_turnover_velocity",
+            "trace_engine_commit"
+          ],
+          "cited_catalogue_ids": [
+            "metric_relay_backlog",
+            "metric_gateway_errors"
+          ],
+          "deterministic_fallback": false,
+          "evidence_checks": [
+            {
+              "catalogue_id": "metric_relay_backlog",
+              "evidence_id": "ev|metric_relay_backlog|1796207023842",
+              "resolved": true,
+              "detail": "metric resolved"
+            },
+            {
+              "catalogue_id": "metric_gateway_errors",
+              "evidence_id": "ev|metric_gateway_errors|1796207023842",
+              "resolved": true,
+              "detail": "metric resolved"
+            }
+          ]
+        },
+        "cause_ok": true,
+        "evidence_ok": true,
+        "evidence_resolved": true,
+        "pass": true
+      }
+    ]
+  },
+  "ai02": {
+    "gate": "AI02",
+    "warm_cases": 20,
+    "cold_start_ms": 3013.9323323965073,
+    "initial": {
+      "p50_ms": 2506.1,
+      "p95_ms": 3013.9,
+      "max_ms": 4505.5
+    },
+    "final": {
+      "p50_ms": 2100.5,
+      "p95_ms": 2525.0,
+      "max_ms": 2642.3
+    },
+    "first_token_ms": {
+      "p50": 233.3,
+      "max": 1059.2
+    },
+    "target_initial_p95_ms": 25000,
+    "target_final_ms": 60000,
+    "model_used_for_all_cases": true,
+    "verdict": "PASS",
+    "cases": [
+      {
+        "incident_id": "ai02-warm-01",
+        "initial_total_ms": 3013.9323323965073,
+        "status": "CONFIDENT",
+        "cause": "stalled_analytics_consumer",
+        "first_token_ms": 519.8664451017976,
+        "model_total_ms": 2597.940744366497,
+        "deterministic_fallback": false
+      },
+      {
+        "incident_id": "ai02-warm-02",
+        "initial_total_ms": 3007.369452621788,
+        "status": "CONFIDENT",
+        "cause": "engine_failure",
+        "first_token_ms": 267.0011641457677,
+        "model_total_ms": 2481.8041240796447,
+        "deterministic_fallback": false
+      },
+      {
+        "incident_id": "ai02-warm-03",
+        "initial_total_ms": 2504.9099470488727,
+        "status": "CONFIDENT",
+        "cause": "stalled_analytics_consumer",
+        "first_token_ms": 252.82641733065248,
+        "model_total_ms": 1979.6650051139295,
+        "deterministic_fallback": false
+      },
+      {
+        "incident_id": "ai02-warm-04",
+        "initial_total_ms": 4505.504591856152,
+        "status": "CONFIDENT",
+        "cause": "engine_failure",
+        "first_token_ms": 1059.2415649443865,
+        "model_total_ms": 4060.206312686205,
+        "deterministic_fallback": false
+      },
+      {
+        "incident_id": "ai02-warm-05",
+        "initial_total_ms": 2004.4233370572329,
+        "status": "CONFIDENT",
+        "cause": "stalled_analytics_consumer",
+        "first_token_ms": 178.75948594883084,
+        "model_total_ms": 1862.047540023923,
+        "deterministic_fallback": false
+      },
+      {
+        "incident_id": "ai02-warm-06",
+        "initial_total_ms": 2506.059654057026,
+        "status": "CONFIDENT",
+        "cause": "engine_failure",
+        "first_token_ms": 265.01844776794314,
+        "model_total_ms": 2185.8966005966067,
+        "deterministic_fallback": false
+      },
+      {
+        "incident_id": "ai02-warm-07",
+        "initial_total_ms": 2511.405494995415,
+        "status": "CONFIDENT",
+        "cause": "stalled_analytics_consumer",
+        "first_token_ms": 405.1124779507518,
+        "model_total_ms": 2027.5931507349014,
+        "deterministic_fallback": false
+      },
+      {
+        "incident_id": "ai02-warm-08",
+        "initial_total_ms": 2005.4403119720519,
+        "status": "CONFIDENT",
+        "cause": "engine_failure",
+        "first_token_ms": 252.26856116205454,
+        "model_total_ms": 1757.5840619392693,
+        "deterministic_fallback": false
+      },
+      {
+        "incident_id": "ai02-warm-09",
+        "initial_total_ms": 2505.0865109078586,
+        "status": "CONFIDENT",
+        "cause": "stalled_analytics_consumer",
+        "first_token_ms": 182.71940480917692,
+        "model_total_ms": 2112.4358298256993,
+        "deterministic_fallback": false
+      },
+      {
+        "incident_id": "ai02-warm-10",
+        "initial_total_ms": 2006.9099557586014,
+        "status": "CONFIDENT",
+        "cause": "engine_failure",
+        "first_token_ms": 201.48808183148503,
+        "model_total_ms": 1858.3310898393393,
+        "deterministic_fallback": false
+      },
+      {
+        "incident_id": "ai02-warm-11",
+        "initial_total_ms": 2506.813043728471,
+        "status": "CONFIDENT",
+        "cause": "stalled_analytics_consumer",
+        "first_token_ms": 226.24838491901755,
+        "model_total_ms": 2016.8168600648642,
+        "deterministic_fallback": false
+      },
+      {
+        "incident_id": "ai02-warm-12",
+        "initial_total_ms": 2507.1676853112876,
+        "status": "CONFIDENT",
+        "cause": "engine_failure",
+        "first_token_ms": 240.40957307443023,
+        "model_total_ms": 2407.8002739697695,
+        "deterministic_fallback": false
+      },
+      {
+        "incident_id": "ai02-warm-13",
+        "initial_total_ms": 2506.094017997384,
+        "status": "CONFIDENT",
+        "cause": "stalled_analytics_consumer",
+        "first_token_ms": 180.3778880275786,
+        "model_total_ms": 2020.270932931453,
+        "deterministic_fallback": false
+      },
+      {
+        "incident_id": "ai02-warm-14",
+        "initial_total_ms": 2006.6550360061228,
+        "status": "CONFIDENT",
+        "cause": "engine_failure",
+        "first_token_ms": 170.06406327709556,
+        "model_total_ms": 1713.8692731969059,
+        "deterministic_fallback": false
+      },
+      {
+        "incident_id": "ai02-warm-15",
+        "initial_total_ms": 2004.5472029596567,
+        "status": "CONFIDENT",
+        "cause": "stalled_analytics_consumer",
+        "first_token_ms": 217.41393813863397,
+        "model_total_ms": 1829.0590019896626,
+        "deterministic_fallback": false
+      },
+      {
+        "incident_id": "ai02-warm-16",
+        "initial_total_ms": 2506.5816398710012,
+        "status": "CONFIDENT",
+        "cause": "engine_failure",
+        "first_token_ms": 179.87685929983854,
+        "model_total_ms": 2024.92361003533,
+        "deterministic_fallback": false
+      },
+      {
+        "incident_id": "ai02-warm-17",
+        "initial_total_ms": 2007.1024941280484,
+        "status": "CONFIDENT",
+        "cause": "stalled_analytics_consumer",
+        "first_token_ms": 178.10402903705835,
+        "model_total_ms": 1792.8439993411303,
+        "deterministic_fallback": false
+      },
+      {
+        "incident_id": "ai02-warm-18",
+        "initial_total_ms": 2006.711458787322,
+        "status": "CONFIDENT",
+        "cause": "engine_failure",
+        "first_token_ms": 206.04592934250832,
+        "model_total_ms": 1777.9786810278893,
+        "deterministic_fallback": false
+      },
+      {
+        "incident_id": "ai02-warm-19",
+        "initial_total_ms": 2511.7435678839684,
+        "status": "CONFIDENT",
+        "cause": "stalled_analytics_consumer",
+        "first_token_ms": 580.1778798922896,
+        "model_total_ms": 2302.0651740953326,
+        "deterministic_fallback": false
+      },
+      {
+        "incident_id": "ai02-warm-20",
+        "initial_total_ms": 2509.5559512265027,
+        "status": "CONFIDENT",
+        "cause": "engine_failure",
+        "first_token_ms": 331.76179183647037,
+        "model_total_ms": 2056.3163366168737,
+        "deterministic_fallback": false
+      }
+    ],
+    "final_cases": [
+      {
+        "incident_id": "ai02-warm-01",
+        "final_issue_ms": 2055.763338226825,
+        "status": "CONFIDENT"
+      },
+      {
+        "incident_id": "ai02-warm-02",
+        "final_issue_ms": 1941.7864861898124,
+        "status": "CONFIDENT"
+      },
+      {
+        "incident_id": "ai02-warm-03",
+        "final_issue_ms": 2642.3178617842495,
+        "status": "CONFIDENT"
+      },
+      {
+        "incident_id": "ai02-warm-04",
+        "final_issue_ms": 2139.224896673113,
+        "status": "CONFIDENT"
+      },
+      {
+        "incident_id": "ai02-warm-05",
+        "final_issue_ms": 2146.768322214484,
+        "status": "CONFIDENT"
+      },
+      {
+        "incident_id": "ai02-warm-06",
+        "final_issue_ms": 1864.664284978062,
+        "status": "CONFIDENT"
+      },
+      {
+        "incident_id": "ai02-warm-07",
+        "final_issue_ms": 2272.443136200309,
+        "status": "CONFIDENT"
+      },
+      {
+        "incident_id": "ai02-warm-08",
+        "final_issue_ms": 2193.8408482819796,
+        "status": "CONFIDENT"
+      },
+      {
+        "incident_id": "ai02-warm-09",
+        "final_issue_ms": 2061.8110951036215,
+        "status": "CONFIDENT"
+      },
+      {
+        "incident_id": "ai02-warm-10",
+        "final_issue_ms": 2268.7321812845767,
+        "status": "CONFIDENT"
+      },
+      {
+        "incident_id": "ai02-warm-11",
+        "final_issue_ms": 1808.9569387957454,
+        "status": "CONFIDENT"
+      },
+      {
+        "incident_id": "ai02-warm-12",
+        "final_issue_ms": 2524.9650762416422,
+        "status": "CONFIDENT"
+      },
+      {
+        "incident_id": "ai02-warm-13",
+        "final_issue_ms": 1762.6525280065835,
+        "status": "CONFIDENT"
+      },
+      {
+        "incident_id": "ai02-warm-14",
+        "final_issue_ms": 1938.7339283712208,
+        "status": "CONFIDENT"
+      },
+      {
+        "incident_id": "ai02-warm-15",
+        "final_issue_ms": 2370.642092078924,
+        "status": "CONFIDENT"
+      },
+      {
+        "incident_id": "ai02-warm-16",
+        "final_issue_ms": 1869.0882199443877,
+        "status": "CONFIDENT"
+      },
+      {
+        "incident_id": "ai02-warm-17",
+        "final_issue_ms": 1757.9160761088133,
+        "status": "CONFIDENT"
+      },
+      {
+        "incident_id": "ai02-warm-18",
+        "final_issue_ms": 2156.479354016483,
+        "status": "CONFIDENT"
+      },
+      {
+        "incident_id": "ai02-warm-19",
+        "final_issue_ms": 1869.4956446997821,
+        "status": "CONFIDENT"
+      },
+      {
+        "incident_id": "ai02-warm-20",
+        "final_issue_ms": 2236.1051999032497,
+        "status": "CONFIDENT"
+      }
+    ]
+  },
+  "ai03": {
+    "gate": "AI03",
+    "network_internal": true,
+    "denied_probes": {
+      "resilient-v2-assistant-1": {
+        "stdout": "DENIED URLError",
+        "stderr": "",
+        "denied": true
+      },
+      "resilient-v2-telemetry-player-1": {
+        "stdout": "DENIED URLError",
+        "stderr": "",
+        "denied": true
+      }
+    },
+    "incident_completed": true,
+    "incident_report": {
+      "status": "CONFIDENT",
+      "cause": "engine_failure",
+      "evidence_count": 10,
+      "deterministic_fallback": false,
+      "validation_valid": true
+    },
+    "cold_start_offline_ms": 123722.6,
+    "incident_stdout": "{\"response\": {\"incidents\": [{\"incident_id\": \"ai03-offline-incident\", \"status\": \"PROCESSING\", \"scheduled\": true}], \"alert_delivery_handling_ms\": 1.153438352048397}, \"elapsed_ms\": 41.5311180986464}\n",
+    "incident_stderr": "",
+    "local_health_check": "{\"status\": \"ok\", \"model\": {\"available\": true, \"digest\": \"845dbda0ea48ed749caafd9e6037047aa19acfcfd82e704d7ca97d631a0b697e\"}, \"model_enabled\": true, \"reports_dir\": \"/reports\", \"catalogue\": \"assistant-query-catalogue-v1\"}",
+    "ollama_health": true,
+    "peak_rss_mb": {
+      "resilient-v2-assistant-1": 18.7,
+      "resilient-v2-ollama-1": 4694.0
+    },
+    "model_peak_rss_mb": 4694.0,
+    "model_rss_target_mb": 12000,
+    "verdict": "PASS"
+  },
+  "verdicts": {
+    "ai01": "PASS",
+    "ai02": "PASS",
+    "ai03": "PASS",
+    "v1_regression": "PASS"
+  },
+  "verdict": "PASS"
+}

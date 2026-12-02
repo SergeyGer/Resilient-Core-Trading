@@ -1,0 +1,6 @@
+{
+  "path": "fixtures/v2_incidents/corpus-v1.json",
+  "sha256": "82bf2601a5505a2c8901ffad15065a6fe8b3e0976416e734401b5a84cf88d7df",
+  "corpus_id": "v2-incidents-v1",
+  "incidents": 30
+}

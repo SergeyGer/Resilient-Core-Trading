@@ -1,0 +1,168 @@
+{
+  "schema_version": 1,
+  "incident_id": "ai01-ambiguous-alarm-03",
+  "revision": "initial",
+  "interval": {
+    "from_epoch_ms": 1796206423842,
+    "to_epoch_ms": 1796207023842
+  },
+  "evidence_cutoff_epoch_ms": 1796207023842,
+  "generated_at_epoch_ms": 1796207745990,
+  "status": "INSUFFICIENT_EVIDENCE",
+  "hypothesis": {
+    "cause": "ambiguous_alarm",
+    "summary": "Signals are mixed without a dominant failure signature; the alarm is ambiguous and needs manual investigation.",
+    "confidence": 0.0
+  },
+  "missing_signals": [
+    "log_consumer_rebalance",
+    "log_engine_lease",
+    "log_no_leader",
+    "log_streams_error",
+    "metric_engine_epoch",
+    "metric_engine_ready",
+    "metric_journal_writable",
+    "metric_streams_lag",
+    "metric_streams_state",
+    "metric_turnover_velocity",
+    "trace_engine_commit"
+  ],
+  "evidence": [
+    {
+      "evidence_id": "ev|metric_relay_backlog|1796207023842",
+      "type": "metric",
+      "catalogue_id": "metric_relay_backlog",
+      "expression": "max(rct_relay_backlog_rows)",
+      "timestamp_ms": 1796207023842,
+      "summary": "Outbox rows waiting for the analytical relay. Latest value 3.000 at 1796207023842.",
+      "source": "prometheus"
+    },
+    {
+      "evidence_id": "ev|metric_gateway_errors|1796207023842",
+      "type": "metric",
+      "catalogue_id": "metric_gateway_errors",
+      "expression": "sum(rate(rct_gateway_rejections_total[5m]))",
+      "timestamp_ms": 1796207023842,
+      "summary": "Gateway rejection rate over five minutes. Latest value 0.017 at 1796207023842.",
+      "source": "prometheus"
+    }
+  ],
+  "runbook": {
+    "id": "07-rollback-and-recovery",
+    "title": "docs/runbooks/07-rollback-and-recovery.md",
+    "path": "docs/runbooks/07-rollback-and-recovery.md",
+    "revision": "unknown"
+  },
+  "model": {
+    "name": "qwen2.5:7b-instruct",
+    "digest": "845dbda0ea48ed749caafd9e6037047aa19acfcfd82e704d7ca97d631a0b697e",
+    "runtime": "ollama",
+    "context_length": 32768,
+    "token_budget": 48,
+    "license": "Apache-2.0"
+  },
+  "deterministic_fallback": false,
+  "queries": [
+    {
+      "catalogue_id": "metric_engine_ready",
+      "expression": "max(rct_engine_ready)",
+      "start_epoch_ms": 1796206423842,
+      "end_epoch_ms": 1796207023842,
+      "result_count": 0
+    },
+    {
+      "catalogue_id": "metric_engine_epoch",
+      "expression": "rct_engine_epoch",
+      "start_epoch_ms": 1796206423842,
+      "end_epoch_ms": 1796207023842,
+      "result_count": 0
+    },
+    {
+      "catalogue_id": "metric_journal_writable",
+      "expression": "min(rct_journal_writable)",
+      "start_epoch_ms": 1796206423842,
+      "end_epoch_ms": 1796207023842,
+      "result_count": 0
+    },
+    {
+      "catalogue_id": "metric_relay_backlog",
+      "expression": "max(rct_relay_backlog_rows)",
+      "start_epoch_ms": 1796206423842,
+      "end_epoch_ms": 1796207023842,
+      "result_count": 121
+    },
+    {
+      "catalogue_id": "metric_streams_state",
+      "expression": "max(rct_streams_state)",
+      "start_epoch_ms": 1796206423842,
+      "end_epoch_ms": 1796207023842,
+      "result_count": 0
+    },
+    {
+      "catalogue_id": "metric_streams_lag",
+      "expression": "max(rct_consumer_lag_records)",
+      "start_epoch_ms": 1796206423842,
+      "end_epoch_ms": 1796207023842,
+      "result_count": 0
+    },
+    {
+      "catalogue_id": "metric_gateway_errors",
+      "expression": "sum(rate(rct_gateway_rejections_total[5m]))",
+      "start_epoch_ms": 1796206423842,
+      "end_epoch_ms": 1796207023842,
+      "result_count": 121
+    },
+    {
+      "catalogue_id": "metric_turnover_velocity",
+      "expression": "max(rct_turnover_velocity_cents_per_sec)",
+      "start_epoch_ms": 1796206423842,
+      "end_epoch_ms": 1796207023842,
+      "result_count": 0
+    },
+    {
+      "catalogue_id": "log_engine_lease",
+      "expression": "{job=\"rct\"} |= \"lease\"",
+      "start_epoch_ms": 1796206423842,
+      "end_epoch_ms": 1796207023842,
+      "result_count": 0
+    },
+    {
+      "catalogue_id": "log_no_leader",
+      "expression": "{job=\"rct\"} |= \"NOT_LEADER\"",
+      "start_epoch_ms": 1796206423842,
+      "end_epoch_ms": 1796207023842,
+      "result_count": 0
+    },
+    {
+      "catalogue_id": "log_streams_error",
+      "expression": "{job=\"rct\"} |= \"StreamsException\"",
+      "start_epoch_ms": 1796206423842,
+      "end_epoch_ms": 1796207023842,
+      "result_count": 0
+    },
+    {
+      "catalogue_id": "log_consumer_rebalance",
+      "expression": "{job=\"rct\"} |= \"rebalance\"",
+      "start_epoch_ms": 1796206423842,
+      "end_epoch_ms": 1796207023842,
+      "result_count": 0
+    },
+    {
+      "catalogue_id": "trace_engine_commit",
+      "expression": "{ service.name = \"engine\" && name = \"journal.commit\" }",
+      "start_epoch_ms": 1796206423842,
+      "end_epoch_ms": 1796207023842,
+      "result_count": 0
+    }
+  ],
+  "model_latency": {
+    "first_token_ms": 230.61320092529058,
+    "total_ms": 2041.293229907751,
+    "eval_count": 0
+  },
+  "query_audit_count": 117,
+  "validation": {
+    "valid": true,
+    "problems": []
+  }
+}
