@@ -165,6 +165,7 @@ runner registered for SergeyGer/Resilient-Core-Trading: NUC-MINI-rct-perf (label
 | `Cannot connect to the Docker daemon` | Docker Desktop не запущен | запустить Docker Desktop и дождаться "Engine running" |
 | `sudo: command not found` | вы в минимальном образе/не Ubuntu | установить Ubuntu 24.04 через шаг 1 |
 | токен отклонён (`Invalid token`, 401) | токен старше часа или скопирован с `< >` / вместе с текстом | сгенерировать новый registration token на шаге 4 |
+| `git clone` в WSL: `Failed to connect to github.com port 443 ... Couldn't connect to server` | у WSL2 нет сети/маршрута/VPN не проброшен | [`WSL-NETWORK-TROUBLESHOOTING.md`](WSL-NETWORK-TROUBLESHOOTING.md): mirrored networking, прокси Windows, DNS или локальный клон с Windows-диска |
 
 ## Если вместо WSL хочется запускать всё нативно в Windows
 
