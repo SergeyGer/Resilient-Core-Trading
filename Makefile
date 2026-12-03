@@ -8,7 +8,7 @@ ORACLE_JAR := tests/oracle/target/resilient-oracle.jar
 JOURNAL_TEST_URL ?= jdbc:postgresql://127.0.0.1:55432/resilient
 export JOURNAL_TEST_URL
 
-.PHONY: help build test test-unit test-integration up-core down demo verify chaos-test console reset-demo clean
+.PHONY: help bench up-v2 offline-verify build test test-unit test-integration up-core down demo verify chaos-test console reset-demo clean
 
 help: ## Show the available commands
 	@grep -E '^[a-zA-Z0-9_-]+:.*?## ' $(MAKEFILE_LIST) | sort | \
@@ -77,6 +77,9 @@ v2-down: ## Stop the v2 profile
 	docker compose -f deploy/v2/docker-compose.v2.yml down -v --remove-orphans
 	docker compose -f deploy/v2/docker-compose.v2.yml -f deploy/v2/docker-compose.v2-offline.yml down -v --remove-orphans
 
+bench: bench-v1 ## Alias: benchmark protocol actuals (same as bench-v1)
+up-v2: v2-up ## Alias: start the offline assistant profile (same as v2-up)
+offline-verify: v2-gate ## Alias: offline incident verification with outbound denial
 v2-gate: v2-index ## Run the v2.0 assistant gate: AI01 correctness, AI02 timing, AI03 offline isolation
 	$(PYTHON) scripts/v2_gate.py
 

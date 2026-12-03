@@ -38,6 +38,7 @@ DATE_PATTERNS = [
 DATE_EXEMPT = re.compile(r"(?i)copyright|licen[cs]e|Apache|SPDX")
 
 LINK_PATTERN = re.compile(r"\[[^\]]*\]\(([^)]+)\)")
+MAKE_REFERENCE = re.compile(r"`make\s+([a-z][a-z0-9-]*)[^`]*`|^\s*make\s+([a-z][a-z0-9-]*)")
 
 
 class Report:
@@ -107,6 +108,32 @@ def check_dates(report: Report) -> None:
         report.ok()
 
 
+def check_make_targets(report: Report) -> None:
+    """Every `make <target>` instruction in the documentation must name a real Makefile target."""
+    makefile = ROOT / "Makefile"
+    if not makefile.exists():
+        report.fail("Makefile is missing")
+        return
+    targets = set()
+    for line in makefile.read_text().splitlines():
+        if line.startswith(".PHONY:"):
+            targets.update(line.split(":", 1)[1].split())
+            continue
+        match = re.match(r"^([A-Za-z0-9_.-]+):", line)
+        if match and not match.group(1).startswith("."):
+            targets.add(match.group(1))
+    files = DOC_FILES + [path for directory in DOC_DIRS for path in directory.rglob("*.md")]
+    for path in files:
+        relative = path.relative_to(ROOT).as_posix()
+        for line_number, line in enumerate(path.read_text().splitlines(), start=1):
+            for groups in MAKE_REFERENCE.findall(line):
+                target = groups[0] or groups[1]
+                if target not in targets:
+                    report.fail(f"unknown make target '{target}' in {relative}:{line_number}")
+                    break
+        report.ok()
+
+
 def check_issue_manifest(report: Report) -> None:
     manifest_path = ROOT / "docs" / "issues" / "issue-manifest.json"
     try:
@@ -136,6 +163,7 @@ def main() -> int:
     check_wiki(report)
     check_links(report)
     check_dates(report)
+    check_make_targets(report)
     check_issue_manifest(report)
     if report.errors:
         for error in report.errors:
