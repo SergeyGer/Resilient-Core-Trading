@@ -83,9 +83,9 @@ def fresh_stack(session: str, analytics: bool = False) -> None:
         "java", "-jar", str(common.GATEWAY_JAR), "--port", str(v1_admin.GATEWAY_PORT)],
         v1_admin.host_env({
             "GATEWAY_PORT": str(v1_admin.GATEWAY_PORT),
-            "ADMISSION_RATE_PER_SEC": "100000",
-            "ADMISSION_BURST": "100000",
-            "ADMISSION_MAX_INFLIGHT": "65536",
+            "ADMISSION_RATE_PER_SEC": "6000",
+            "ADMISSION_BURST": "12000",
+            "ADMISSION_MAX_INFLIGHT": "2048",
             "ENGINE_ENDPOINTS": ("engine-a=http://127.0.0.1:7101,"
                                  "engine-b=http://127.0.0.1:7102"),
         }))
@@ -110,7 +110,7 @@ def run_generator(label: str, rate: float, warmup: int | None, duration: int | N
         "--crossing-every", "2",
         "--out", str(out),
         "--drain-seconds", str(drain_seconds),
-        "--max-inflight", "16384",
+        "--max-inflight", "4096",
         "--resolve-max", str(resolve_max),
     ]
     if warmup is not None:
@@ -121,6 +121,20 @@ def run_generator(label: str, rate: float, warmup: int | None, duration: int | N
     if result.returncode != 0:
         raise RuntimeError(f"generator failed rc={result.returncode}: {result.stderr[-800:]}")
     return json.loads(out.read_text())
+
+
+def available_memory_mb() -> int:
+    for line in Path("/proc/meminfo").read_text().splitlines():
+        if line.startswith("MemAvailable:"):
+            return int(line.split()[1]) // 1024
+    return 0
+
+
+def require_memory_headroom(stage: str, minimum_mb: int = 3500) -> None:
+    available = available_memory_mb()
+    if available < minimum_mb:
+        raise RuntimeError(f"{stage}: only {available} MB available, need {minimum_mb} MB; "
+                           "refusing to start a run that could trigger the OOM killer")
 
 
 def host_record() -> dict:
@@ -271,7 +285,9 @@ def main() -> int:
     try:
         for index, (warmup, duration) in enumerate(steady):
             label = f"steady-{index + 1}"
+            require_memory_headroom(f"{label} before stack")
             fresh_stack("fx1")
+            require_memory_headroom(f"{label} after stack")
             raw_path = raw_dir / f"{label}.json"
             generator = run_generator(label, steady_rate, warmup, duration, raw_path,
                                       f"certify/{run_id}/{label}",
