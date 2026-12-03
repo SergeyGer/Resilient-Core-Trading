@@ -12,6 +12,7 @@ Exit codes: 0 PASS, 1 FAIL, 2 BLOCKED.
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 import os
 import re
@@ -35,6 +36,47 @@ ALERTMANAGER_URL = "http://127.0.0.1:19093"
 TELEMETRY_URL = "http://127.0.0.1:19100"
 REPORTS_DIR = ROOT / "runs" / "assistant"
 CATALOGUE = json.loads((ROOT / "contracts" / "assistant" / "query-catalogue-v1.json").read_text())
+
+
+def _sha256(path: Path) -> str:
+    digest = hashlib.sha256()
+    with path.open("rb") as handle:
+        for block in iter(lambda: handle.read(1 << 20), b""):
+            digest.update(block)
+    return digest.hexdigest()
+
+
+def provenance() -> dict:
+    """Pins the candidate and the offline model/tooling inputs used by the assistant gate."""
+    assistant_sources = sorted(ROOT.glob("services/assistant/src/**/*.java"))
+    source_digest = hashlib.sha256()
+    for path in assistant_sources:
+        source_digest.update(path.relative_to(ROOT).as_posix().encode())
+        source_digest.update(b"\0")
+        source_digest.update(_sha256(path).encode())
+    inputs = {}
+    for relative in ("scripts/v2_gate.py", "fixtures/v2_incidents/corpus-v1.json",
+                     "contracts/assistant/query-catalogue-v1.json",
+                     "deploy/v2/docker-compose.v2.yml", "deploy/v2/docker-compose.v2-offline.yml",
+                     "deploy/assistant/Dockerfile"):
+        path = ROOT / relative
+        if path.exists():
+            inputs[relative] = _sha256(path)
+    dirty = subprocess.run(["git", "status", "--porcelain"], cwd=str(ROOT),
+                           capture_output=True, text=True).stdout.strip()
+    return {
+        "git_commit": subprocess.run(["git", "rev-parse", "HEAD"], cwd=str(ROOT),
+                                     capture_output=True, text=True).stdout.strip(),
+        "dirty_worktree": bool(dirty),
+        "dirty_entries": dirty.splitlines()[:20],
+        "assistant_source_files": len(assistant_sources),
+        "assistant_sources_sha256": source_digest.hexdigest(),
+        "input_digests": inputs,
+        "model": {"name": "qwen2.5:7b-instruct", "license": "Apache-2.0",
+                  "context": 32768,
+                  "embedding": "nomic-embed-text",
+                  "location": "host /usr/local/bin/ollama with staged /usr/share/ollama/.ollama/models"},
+    }
 QUERIES = {entry["id"]: entry for entry in CATALOGUE["queries"]}
 AI01_WINDOW_MS = 600_000
 FINAL_AFTER_MS = 600_000
@@ -645,6 +687,7 @@ def main() -> int:
                    "ai02_warm_cases": corpus["ai02_warm_case_count"],
                    "classes": corpus["classes"]},
         "catalogue_id": CATALOGUE["catalogue_id"],
+        "provenance": provenance(),
     }
     v1_manifest = ROOT / "runs" / "latest-v1" / "demo-v1-manifest.json"
     if v1_manifest.exists():
@@ -699,12 +742,30 @@ def main() -> int:
         except Exception:  # noqa: BLE001
             pass
         return 2
+    candidate = (manifest.get("provenance") or {}).get("git_commit")
+    v1_sha = (manifest.get("v1_regression") or {}).get("git_sha")
+    provenance_ok = (bool(candidate)
+                     and (manifest.get("provenance") or {}).get("dirty_worktree") is False
+                     and (manifest.get("provenance") or {}).get("assistant_source_files", 0) > 0
+                     and v1_sha == candidate)
+    manifest["operational_timings"] = {
+        "ai02_initial_p95_ms": ((manifest.get("ai02") or {}).get("initial") or {}).get("p95_ms"),
+        "ai02_final_p95_ms": ((manifest.get("ai02") or {}).get("final") or {}).get("p95_ms"),
+        "ai03_offline_verdict": (manifest.get("ai03") or {}).get("verdict"),
+        "stages": ["incident ingestion", "assistant cold report", "assistant warm report",
+                   "validated report persisted"],
+    }
     verdicts = {key: manifest[key]["verdict"] for key in ("ai01", "ai02", "ai03")
                 if key in manifest and "verdict" in manifest[key]}
     verdicts["v1_regression"] = manifest["v1_regression"].get("verdict")
     manifest["verdicts"] = verdicts
-    manifest["verdict"] = "PASS" if all(
-        value == "PASS" for value in verdicts.values()) else "FAIL"
+    if not provenance_ok:
+        manifest["verdict"] = "BLOCKED"
+        manifest["error"] = ("the candidate provenance is incomplete or the inherited v1 regression "
+                             "was not re-run on the same candidate commit")
+    else:
+        manifest["verdict"] = "PASS" if all(
+            value == "PASS" for value in verdicts.values()) else "FAIL"
     common_write(run_dir, manifest)
     print(json.dumps({"verdicts": verdicts, "verdict": manifest["verdict"]}, indent=2))
     print(f"evidence: {run_dir}")
