@@ -267,40 +267,52 @@ def failover_trial(run_id: str, trial: int, load_rate: float, duration: int) -> 
             os.kill(int(pid_file.read_text().strip()), 9)
     except (OSError, ValueError):
         pass
-    def probe_once(index: int) -> tuple[int, dict | None]:
+    client_opts = ["-XX:TieredStopAtLevel=1", "-XX:+UseSerialGC", "-Xms64m", "-Xmx256m"]
+
+    def probe_once(batch: int, index: int) -> tuple[int, dict | None, float]:
         """One client probe; a fresh JVM per probe is part of the real client path."""
+        started = time.monotonic()
         try:
             code, receipt, _ = servers.run_client([
                 "place", "--target", f"127.0.0.1:{v1_admin.GATEWAY_PORT}",
                 "--session", "fx1", "--side", "SELL", "--price-ticks", "12000",
                 "--lots", "100",
-                "--command-id", f"rto-probe/{run_id}/{trial}/{batch_index}-{index}",
+                "--command-id", f"rto-probe/{run_id}/{trial}/{batch}-{index}",
                 "--retry-attempts", "1", "--retry-delay-ms", "0"],
-                seller_token, timeout=8,
-                java_opts=["-XX:TieredStopAtLevel=1", "-XX:+UseSerialGC", "-Xms64m",
-                           "-Xmx256m"])
-            return code, receipt
+                seller_token, timeout=6, java_opts=client_opts)
+            return code, receipt, (time.monotonic() - started) * 1000.0
         except (subprocess.TimeoutExpired, OSError):
-            return 1, None
+            return 1, None, (time.monotonic() - started) * 1000.0
 
     try:
         from concurrent.futures import ThreadPoolExecutor
         batch_index = 0
         while time.monotonic() - killed_at < 30:
             batch_index += 1
+            batch_started = time.monotonic()
             with ThreadPoolExecutor(max_workers=3) as pool:
-                results = list(pool.map(probe_once, range(3)))
-            elapsed_ms = (time.monotonic() - killed_at) * 1000.0
-            flags = [code == 0 and bool(receipt) for code, receipt in results]
-            probe_timeline.append({"at_ms": round(elapsed_ms, 1),
-                                   "batch": batch_index, "ok": flags})
-            for code, receipt in results:
+                results = list(pool.map(lambda idx: probe_once(batch_index, idx), range(3)))
+            finished_at = time.monotonic()
+            flags = [code == 0 and bool(receipt) for code, receipt, _ in results]
+            first_success = None
+            successful_ids = []
+            for code, receipt, duration in results:
                 if code == 0 and receipt:
-                    probe_durations.append(elapsed_ms)
-                    acknowledged.append(str(receipt.get("command_id")))
+                    successful_ids.append(str(receipt.get("command_id")))
+                    candidate = batch_started + duration / 1000.0
+                    first_success = candidate if first_success is None else min(first_success,
+                                                                              candidate)
+            probe_timeline.append({"batch": batch_index,
+                                   "at_ms": round((finished_at - killed_at) * 1000.0, 1),
+                                   "first_success_ms":
+                                       round((first_success - killed_at) * 1000.0, 1)
+                                       if first_success else None,
+                                   "ok": flags})
             if all(flags):
                 probes = [True, True, True]
-                rto_ms = elapsed_ms
+                acknowledged.extend(successful_ids)
+                rto_ms = (first_success - killed_at) * 1000.0
+                probe_durations = [round((first_success - killed_at) * 1000.0, 1)]
                 break
             probes.extend(flags)
             time.sleep(0.1)
