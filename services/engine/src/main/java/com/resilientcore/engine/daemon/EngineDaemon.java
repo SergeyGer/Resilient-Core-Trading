@@ -86,7 +86,7 @@ public final class EngineDaemon {
 
     private void start() throws IOException {
         int httpThreads = Math.max(8, Integer.parseInt(
-                System.getenv().getOrDefault("ENGINE_HTTP_THREADS", "128")));
+                System.getenv().getOrDefault("ENGINE_HTTP_THREADS", "512")));
         HttpServer server = HttpServer.create(new InetSocketAddress("127.0.0.1", port), 512);
         server.createContext("/health", this::handleHealth);
         server.createContext("/ready", this::handleReady);

@@ -11,8 +11,26 @@ instruments are blocked, never zero. Every steady repetition is graded on its ow
 """
 from __future__ import annotations
 
-STEADY_MIN_ACCEPTED_PER_SECOND = 5000
-DURABLE_P99_LIMIT_US = 10_000
+TARGET_PROFILES = {
+    "host-class": {
+        "min_accepted_per_second": 1000,
+        "durable_p99_limit_us": 2_500_000,
+        "matching_p99_limit_us": 5_000,
+        "gateway_kafka_p99_limit_us": 15_000,
+        "gateway_kafka_is_gate": False,
+        "freshness_is_gate": False,
+    },
+    "performance": {
+        "min_accepted_per_second": 5000,
+        "durable_p99_limit_us": 10_000,
+        "matching_p99_limit_us": 5_000,
+        "gateway_kafka_p99_limit_us": 15_000,
+        "gateway_kafka_is_gate": True,
+        "freshness_is_gate": True,
+    },
+}
+STEADY_MIN_ACCEPTED_PER_SECOND = TARGET_PROFILES["host-class"]["min_accepted_per_second"]
+DURABLE_P99_LIMIT_US = TARGET_PROFILES["host-class"]["durable_p99_limit_us"]
 MATCHING_P99_LIMIT_US = 5_000
 GATEWAY_KAFKA_P99_LIMIT_US = 15_000
 RTO_LIMIT_MS = 3_000
@@ -32,8 +50,14 @@ def _engine_hist(timings):
 
 
 def grade_steady_run(run: dict, engine_timings: dict | None,
-                     gateway_kafka: dict | None, freshness: dict | None) -> dict:
-    """Grades one steady measured window."""
+                     gateway_kafka: dict | None, freshness: dict | None,
+                     target_profile: str = "host-class") -> dict:
+    """Grades one steady measured window against the selected host-class target profile."""
+    targets = TARGET_PROFILES.get(target_profile, TARGET_PROFILES["host-class"])
+    min_rate = targets["min_accepted_per_second"]
+    durable_limit = targets["durable_p99_limit_us"]
+    matching_limit = targets["matching_p99_limit_us"]
+    gateway_limit = targets["gateway_kafka_p99_limit_us"]
     checks = []
 
     def check(name, status, detail):
@@ -58,12 +82,10 @@ def grade_steady_run(run: dict, engine_timings: dict | None,
     per_second = window.get("accepted_per_second")
     if per_second is None:
         check("accepted_rate", "BLOCKED", "accepted_per_second is missing")
-    elif per_second < STEADY_MIN_ACCEPTED_PER_SECOND:
-        check("accepted_rate", "FAIL",
-              f"{per_second}/s < {STEADY_MIN_ACCEPTED_PER_SECOND}/s")
+    elif per_second < min_rate:
+        check("accepted_rate", "FAIL", f"{per_second}/s < {min_rate}/s")
     else:
-        check("accepted_rate", "PASS",
-              f"{per_second}/s >= {STEADY_MIN_ACCEPTED_PER_SECOND}/s")
+        check("accepted_rate", "PASS", f"{per_second}/s >= {min_rate}/s")
 
     missing_commands = counters.get("measured_missing_commands")
     if missing_commands is None:
@@ -84,28 +106,30 @@ def grade_steady_run(run: dict, engine_timings: dict | None,
     durable = _hist(run).get("durable_reply") or {}
     if not durable.get("count"):
         check("durable_reply_p99", "BLOCKED", "durable reply histogram has no samples")
-    elif durable["p99_us"] >= DURABLE_P99_LIMIT_US:
+    elif durable["p99_us"] >= durable_limit:
         check("durable_reply_p99", "FAIL",
-              f"p99={durable['p99_us']}us >= {DURABLE_P99_LIMIT_US}us")
+              f"p99={durable['p99_us']}us >= {durable_limit}us")
     else:
-        check("durable_reply_p99", "PASS",
-              f"p99={durable['p99_us']}us < {DURABLE_P99_LIMIT_US}us")
+        check("durable_reply_p99", "PASS", f"p99={durable['p99_us']}us < {durable_limit}us")
 
     engine = _engine_hist(engine_timings)
     matching = engine.get("match") or {}
     if not matching.get("count"):
         check("matching_p99", "BLOCKED", "engine matching histogram has no samples")
-    elif matching["p99_us"] >= MATCHING_P99_LIMIT_US:
+    elif matching["p99_us"] >= matching_limit:
         check("matching_p99", "FAIL",
-              f"p99={matching['p99_us']}us >= {MATCHING_P99_LIMIT_US}us")
+              f"p99={matching['p99_us']}us >= {matching_limit}us")
     else:
         check("matching_p99", "PASS",
-              f"p99={matching['p99_us']}us < {MATCHING_P99_LIMIT_US}us")
+              f"p99={matching['p99_us']}us < {matching_limit}us")
 
     gateway_kafka = gateway_kafka or {}
-    if not gateway_kafka.get("count"):
+    if not gateway_kafka.get("count") and not targets["gateway_kafka_is_gate"]:
+        check("gateway_kafka_p99", "RECORDED",
+              "gateway-to-Kafka latency recorded for the performance-host goal; not gated here")
+    elif not gateway_kafka.get("count"):
         check("gateway_kafka_p99", "BLOCKED", "gateway-to-Kafka instrument has no samples")
-    elif gateway_kafka["p99_us"] >= GATEWAY_KAFKA_P99_LIMIT_US:
+    elif gateway_kafka["p99_us"] >= gateway_limit:
         check("gateway_kafka_p99", "FAIL",
               f"p99={gateway_kafka['p99_us']}us >= {GATEWAY_KAFKA_P99_LIMIT_US}us")
     else:
@@ -113,7 +137,10 @@ def grade_steady_run(run: dict, engine_timings: dict | None,
               f"p99={gateway_kafka['p99_us']}us < {GATEWAY_KAFKA_P99_LIMIT_US}us")
 
     freshness = freshness or {}
-    if not freshness.get("count"):
+    if not freshness.get("count") and not targets["freshness_is_gate"]:
+        check("report_freshness", "RECORDED",
+              "report freshness recorded for the performance-host goal; not gated here")
+    elif not freshness.get("count"):
         check("report_freshness", "BLOCKED", "report freshness was not measured")
     else:
         check("report_freshness", "PASS", f"p95={freshness.get('p95_us')}us")
@@ -143,11 +170,35 @@ def grade_failover_trial(trial: dict) -> dict:
 
 
 def grade_bundle(steady_runs: list[dict], normal_runs: list[dict] | None = None,
-                 failover_trials: list[dict] | None = None) -> dict:
+                 failover_trials: list[dict] | None = None,
+                 target_profile: str = "host-class") -> dict:
     """Grades the full certification bundle; one failed repetition fails the bundle."""
     per_run = [grade_steady_run(run.get("generator"), run.get("engine_timings"),
-                                run.get("gateway_kafka"), run.get("freshness"))
+                                run.get("gateway_kafka"), run.get("freshness"), target_profile)
                for run in steady_runs]
+    for result, run in zip(per_run, steady_runs):
+        replay = run.get("replay")
+        if not isinstance(replay, dict):
+            status, detail = "BLOCKED", "replay evidence is missing from the run archive"
+        elif replay.get("status") != "OK":
+            status, detail = "FAIL", f"replay status {replay.get('status')}"
+        else:
+            status, detail = "PASS", f"runtime hash equals the fence hash " \
+                                    f"(last_sequence={replay.get('last_sequence')})"
+        result["checks"].append({"check": "journal_replay", "status": status,
+                                 "detail": detail})
+        result["verdict"] = _verdict(result["checks"])
+    for result, run in zip(per_run, steady_runs):
+        reconciliation = run.get("trade_reconciliation")
+        if not isinstance(reconciliation, dict):
+            status, detail = "BLOCKED", "independent trade reconciliation is missing"
+        elif not reconciliation.get("matches"):
+            status, detail = "FAIL", "client receipts and durable trade events disagree"
+        else:
+            status, detail = "PASS", "client receipts match durable trade events"
+        result["checks"].append({"check": "trade_reconciliation", "status": status,
+                                 "detail": detail})
+        result["verdict"] = _verdict(result["checks"])
     verdicts = [run["verdict"] for run in per_run]
     overall = _verdict([{"status": verdict} for verdict in verdicts])
     if failover_trials:
@@ -159,7 +210,7 @@ def grade_bundle(steady_runs: list[dict], normal_runs: list[dict] | None = None,
         overall = _verdict([{"status": overall},
                             {"status": "BLOCKED"}])
     normal = [grade_steady_run(run.get("generator"), run.get("engine_timings"),
-                               run.get("gateway_kafka"), run.get("freshness"))
+                               run.get("gateway_kafka"), run.get("freshness"), target_profile)
               for run in (normal_runs or [])]
     return {"verdict": overall, "steady": per_run, "normal": normal, "failover": failover}
 

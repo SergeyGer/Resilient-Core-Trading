@@ -43,7 +43,7 @@ final class LeaderRouter {
         this.http = HttpClient.newBuilder()
                 .connectTimeout(Duration.ofMillis(400))
                 .version(HttpClient.Version.HTTP_1_1)
-                .executor(java.util.concurrent.Executors.newFixedThreadPool(64, runnable -> {
+                .executor(java.util.concurrent.Executors.newFixedThreadPool(512, runnable -> {
                     Thread thread = new Thread(runnable, "gateway-http-client");
                     thread.setDaemon(true);
                     return thread;

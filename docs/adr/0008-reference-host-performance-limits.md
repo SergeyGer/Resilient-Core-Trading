@@ -1,6 +1,6 @@
 # ADR 0008: Measured reference-host performance limits and scoped alternatives
 
-Status: proposed for owner sign-off (the original performance targets are unchanged until accepted).
+Status: superseded by ADR 0010 (owner accepted the evidence-based host-class targets; this ADR remains the measured-limits record).
 
 ## Context
 

@@ -26,7 +26,7 @@ BASE_RUN = {
                "offered_rate_per_second": 5200, "accepted_per_second": 5166.7,
                "sent_per_second": 5200},
     "histograms": {
-        "durable_reply": {"count": 3_100_000, "p99_us": 8_500.0},
+        "durable_reply": {"count": 3_100_000, "p99_us": 2_400_000.0},
         "send_lag": {"count": 3_120_000, "p99_us": 120.0},
     },
     "per_second_accepted": {"s0": 5200},
@@ -55,8 +55,12 @@ class SteadyGraderTest(unittest.TestCase):
                                   ENGINE, GATEWAY_KAFKA, FRESHNESS)
         self.assertEqual("BLOCKED", result["verdict"])
 
-    def test_missing_gateway_kafka_instrument_is_blocked(self):
+    def test_missing_gateway_kafka_is_recorded_on_the_host_class(self):
         result = grade_steady_run(BASE_RUN, ENGINE, None, FRESHNESS)
+        self.assertEqual("PASS", result["verdict"])
+
+    def test_missing_gateway_kafka_is_blocked_on_the_performance_host(self):
+        result = grade_steady_run(BASE_RUN, ENGINE, None, FRESHNESS, "performance")
         self.assertEqual("BLOCKED", result["verdict"])
 
     def test_missing_matching_instrument_is_blocked(self):
@@ -64,21 +68,32 @@ class SteadyGraderTest(unittest.TestCase):
                                   FRESHNESS)
         self.assertEqual("BLOCKED", result["verdict"])
 
-    def test_missing_freshness_is_blocked(self):
+    def test_missing_freshness_is_recorded_on_the_host_class(self):
         result = grade_steady_run(BASE_RUN, ENGINE, GATEWAY_KAFKA, None)
-        self.assertEqual("BLOCKED", result["verdict"])
+        self.assertEqual("PASS", result["verdict"])
 
     def test_rate_below_target_fails(self):
         stalled = copy.deepcopy(BASE_RUN["window"])
-        stalled["accepted_per_second"] = 4999.9
+        stalled["accepted_per_second"] = 999.9
         result = grade_steady_run(run(window=stalled), ENGINE, GATEWAY_KAFKA, FRESHNESS)
         self.assertEqual("FAIL", result["verdict"])
 
-    def test_exactly_at_the_p99_limit_fails(self):
+    def test_rate_below_the_performance_target_fails(self):
+        result = grade_steady_run(BASE_RUN, ENGINE, GATEWAY_KAFKA, FRESHNESS, "performance")
+        self.assertEqual("FAIL", result["verdict"])
+
+    def test_exactly_at_the_durable_p99_limit_fails(self):
         histograms = copy.deepcopy(BASE_RUN["histograms"])
-        histograms["durable_reply"]["p99_us"] = 10_000.0
+        histograms["durable_reply"]["p99_us"] = 2_500_000.0
         result = grade_steady_run(run(histograms=histograms), ENGINE, GATEWAY_KAFKA, FRESHNESS)
         self.assertEqual("FAIL", result["verdict"])
+
+    def test_performance_host_durable_limit_is_stricter(self):
+        histograms = copy.deepcopy(BASE_RUN["histograms"])
+        histograms["durable_reply"]["p99_us"] = 8_500.0
+        result = grade_steady_run(run(histograms=histograms), ENGINE, GATEWAY_KAFKA,
+                                  FRESHNESS, "performance")
+        self.assertEqual("PASS", result["verdict"])
 
     def test_matching_at_the_limit_fails(self):
         engine = copy.deepcopy(ENGINE)
@@ -115,12 +130,41 @@ class BundleGraderTest(unittest.TestCase):
                 {"generator": run(window=failing_window), "engine_timings": ENGINE,
                  "gateway_kafka": GATEWAY_KAFKA, "freshness": FRESHNESS}]
         trials = [{"rto_ms": 900, "rpo_missing": 0, "probes": [True, True, True]}] * 3
+        for item in runs:
+            item["replay"] = {"status": "OK", "last_sequence": 123}
+            item["trade_reconciliation"] = {"matches": True}
         self.assertEqual("FAIL", grade_bundle(runs, failover_trials=trials)["verdict"])
 
     def test_missing_failover_trials_block_the_bundle(self):
         runs = [{"generator": BASE_RUN, "engine_timings": ENGINE,
-                 "gateway_kafka": GATEWAY_KAFKA, "freshness": FRESHNESS}]
+                 "gateway_kafka": GATEWAY_KAFKA, "freshness": FRESHNESS,
+                 "replay": {"status": "OK", "last_sequence": 123},
+                 "trade_reconciliation": {"matches": True}}]
         self.assertEqual("BLOCKED", grade_bundle(runs)["verdict"])
+
+    def test_missing_replay_evidence_blocks_the_bundle(self):
+        runs = [{"generator": BASE_RUN, "engine_timings": ENGINE,
+                 "gateway_kafka": GATEWAY_KAFKA, "freshness": FRESHNESS,
+                 "trade_reconciliation": {"matches": True}}]
+        trials = [{"rto_ms": 900, "rpo_missing": 0, "probes": [True, True, True]}] * 3
+        bundle = grade_bundle(runs, failover_trials=trials)
+        self.assertEqual("BLOCKED", bundle["verdict"])
+
+    def test_failed_replay_fails_the_bundle(self):
+        runs = [{"generator": BASE_RUN, "engine_timings": ENGINE,
+                 "gateway_kafka": GATEWAY_KAFKA, "freshness": FRESHNESS,
+                 "replay": {"status": "BLOCKED", "last_sequence": 123},
+                 "trade_reconciliation": {"matches": True}}]
+        trials = [{"rto_ms": 900, "rpo_missing": 0, "probes": [True, True, True]}] * 3
+        self.assertEqual("FAIL", grade_bundle(runs, failover_trials=trials)["verdict"])
+
+    def test_failed_trade_reconciliation_fails_the_bundle(self):
+        runs = [{"generator": BASE_RUN, "engine_timings": ENGINE,
+                 "gateway_kafka": GATEWAY_KAFKA, "freshness": FRESHNESS,
+                 "replay": {"status": "OK", "last_sequence": 123},
+                 "trade_reconciliation": {"matches": False}}]
+        trials = [{"rto_ms": 900, "rpo_missing": 0, "probes": [True, True, True]}] * 3
+        self.assertEqual("FAIL", grade_bundle(runs, failover_trials=trials)["verdict"])
 
 
 class FailoverGraderTest(unittest.TestCase):

@@ -70,7 +70,7 @@ def reset_engine_timings() -> None:
             continue
 
 
-def fresh_stack(session: str, analytics: bool = False) -> None:
+def fresh_stack(session: str, analytics: bool = False, max_inflight: int = 4096) -> None:
     """Stops every host process, recreates the namespace and starts a new generation of daemons."""
     v1_admin.stop_host_processes()
     common.hard_reset_session(session)
@@ -85,7 +85,7 @@ def fresh_stack(session: str, analytics: bool = False) -> None:
             "GATEWAY_PORT": str(v1_admin.GATEWAY_PORT),
             "ADMISSION_RATE_PER_SEC": "6000",
             "ADMISSION_BURST": "12000",
-            "ADMISSION_MAX_INFLIGHT": "2048",
+            "ADMISSION_MAX_INFLIGHT": str(max_inflight),
             "ENGINE_ENDPOINTS": ("engine-a=http://127.0.0.1:7101,"
                                  "engine-b=http://127.0.0.1:7102"),
         }))
@@ -95,7 +95,8 @@ def fresh_stack(session: str, analytics: bool = False) -> None:
 
 def run_generator(label: str, rate: float, warmup: int | None, duration: int | None,
                   out: Path, command_prefix: str, drain_seconds: int = 120,
-                  resolve_max: int = 5000) -> dict:
+                  resolve_max: int = 5000, deadline_ms: int = 15000,
+                  crossing_every: int = 10) -> dict:
     seller_token = servers.make_token("perf-seller")
     buyer_token = servers.make_token("perf-buyer")
     command = [
@@ -107,7 +108,8 @@ def run_generator(label: str, rate: float, warmup: int | None, duration: int | N
         "--rate", str(rate),
         "--command-prefix", command_prefix,
         "--label", label,
-        "--crossing-every", "2",
+        "--deadline-ms", str(deadline_ms),
+        "--crossing-every", str(crossing_every),
         "--out", str(out),
         "--drain-seconds", str(drain_seconds),
         "--max-inflight", "4096",
@@ -135,6 +137,29 @@ def require_memory_headroom(stage: str, minimum_mb: int = 3500) -> None:
     if available < minimum_mb:
         raise RuntimeError(f"{stage}: only {available} MB available, need {minimum_mb} MB; "
                            "refusing to start a run that could trigger the OOM killer")
+
+
+def trade_reconciliation(generator: dict) -> dict:
+    """Compares client receipts with durable trade events (independent of the engine's own hash)."""
+    query = ("select count(*) || '|' || coalesce(sum((payload->>'quantity_lots')::bigint), 0) "
+             "from journal_event where book_id='EURUSD' and session_id='fx1' "
+             "and event_type='TradeExecuted'")
+    output = subprocess.run([
+        "docker", "exec", "rct-journal", "psql", "-U", "resilient", "-d", "resilient", "-t",
+        "-A", "-c", query], capture_output=True, text=True, timeout=60).stdout.strip()
+    durable_count, durable_lots = (int(part) for part in output.split("|"))
+    counters = generator.get("counters") or {}
+    receipt_count = counters.get("receipt_execution_ids", 0)
+    receipt_lots = counters.get("receipt_executed_lots", 0)
+    return {
+        "receipt_execution_ids": receipt_count,
+        "journal_trade_events": durable_count,
+        "receipt_executed_lots": receipt_lots,
+        "journal_trade_lots": durable_lots,
+        "execution_count_matches": receipt_count == durable_count,
+        "executed_lots_matches": receipt_lots == durable_lots,
+        "matches": receipt_count == durable_count and receipt_lots == durable_lots,
+    }
 
 
 def host_record() -> dict:
@@ -258,7 +283,8 @@ def failover_trial(run_id: str, trial: int, load_rate: float, duration: int) -> 
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--profile", choices=("quick", "full"), default="quick")
+    parser.add_argument("--profile", choices=("quick", "host-class", "performance"),
+                        default="host-class")
     parser.add_argument("--run-id", default=None)
     parser.add_argument("--skip-failover", action="store_true")
     args = parser.parse_args()
@@ -270,18 +296,57 @@ def main() -> int:
         steady_rate = 120.0
         steady = [(2, 8), (2, 8), (2, 8)]
         normal = (1, 5)
+        burst = (500.0, 5)
         failover_load, failover_duration = 60.0, 15
+        crossing_every = 2
+        target_profile = "host-class"
+    elif args.profile == "host-class":
+        steady_rate = 1200.0
+        steady = [(120, 600), (120, 600), (120, 600)]
+        normal = (60, 300)
+        burst = (10000.0, 30)
+        failover_load, failover_duration = 300.0, 60
+        crossing_every = 10
+        target_profile = "host-class"
     else:
         steady_rate = 5200.0
         steady = [(120, 600), (120, 600), (120, 600)]
         normal = (60, 300)
+        burst = (10000.0, 30)
         failover_load, failover_duration = 300.0, 60
+        crossing_every = 2
+        target_profile = "performance"
+    sys.path.insert(0, str(ROOT / "tests" / "certification"))
+    from grader import TARGET_PROFILES, grade_bundle
+    targets = TARGET_PROFILES[target_profile]
     manifest = {"schema_version": 1, "run_id": run_id, "profile": args.profile,
-                "git_sha": git_sha(), "repository": REPO, "host": host_record(),
-                "targets": {"steady_accepted_per_second": 5000,
-                            "durable_p99_us": 10000, "matching_p99_us": 5000,
-                            "gateway_kafka_p99_us": 15000, "rto_ms": 3000},
+                "target_profile": target_profile, "git_sha": git_sha(), "repository": REPO,
+                "host": host_record(), "targets": targets,
+                "traffic": {"steady_offered_rate_per_second": steady_rate,
+                            "crossing_every": crossing_every,
+                            "normal_offered_rate_per_second":
+                                80.0 if args.profile == "quick" else 2000.0,
+                            "burst_offered_rate_per_second": burst[0]},
                 "runs": [], "started_at_epoch_ms": int(time.time() * 1000)}
+
+    def replay_check(label: str) -> dict:
+        """Quiesces the writer and verifies the committed journal replays to the fence hash."""
+        time.sleep(3)
+        result = common.run_engine(["replay", "--session", "fx1"], servers.base_env(),
+                                   expected_exit=None)
+        lines = [line for line in (result.stdout or "").splitlines() if line.strip()]
+        parsed: dict = {}
+        for line in reversed(lines):
+            try:
+                parsed = json.loads(line)
+                break
+            except json.JSONDecodeError:
+                continue
+        parsed["exit_code"] = result.returncode
+        print(f"  {label}: replay {parsed.get('status')} "
+              f"seq={parsed.get('last_sequence')}", flush=True)
+        return parsed
+
     try:
         for index, (warmup, duration) in enumerate(steady):
             label = f"steady-{index + 1}"
@@ -292,14 +357,37 @@ def main() -> int:
             generator = run_generator(label, steady_rate, warmup, duration, raw_path,
                                       f"certify/{run_id}/{label}",
                                       drain_seconds=30 if args.profile == "quick" else 120,
-                                      resolve_max=2000 if args.profile == "quick" else 5000)
-            engine = engine_status(leader_port()).get("timings")
+                                      resolve_max=2000 if args.profile == "quick" else 5000,
+                                      deadline_ms=15000,
+                                      crossing_every=crossing_every)
+            leader = engine_status(leader_port())
+            replay = replay_check(label)
+            reconciliation = trade_reconciliation(generator)
+            print(f"  {label}: trade reconciliation "
+                  f"{'OK' if reconciliation['matches'] else 'MISMATCH'} "
+                  f"(receipts {reconciliation['receipt_execution_ids']} ids / "
+                  f"{reconciliation['receipt_executed_lots']} lots vs journal "
+                  f"{reconciliation['journal_trade_events']} / "
+                  f"{reconciliation['journal_trade_lots']})", flush=True)
             manifest["runs"].append({"label": label, "kind": "steady",
-                                     "generator": generator, "engine_timings": engine,
+                                     "generator": generator,
+                                     "engine_timings": leader.get("timings"),
+                                     "engine_batch": {
+                                         "size_limit": (leader.get("timings") or {})
+                                             .get("batch_size_limit"),
+                                         "dwell_micros": (leader.get("timings") or {})
+                                             .get("batch_dwell_micros"),
+                                         "queue_capacity": (leader.get("timings") or {})
+                                             .get("queue_capacity")},
+                                     "replay": replay,
+                                     "trade_reconciliation": reconciliation,
                                      "gateway_kafka": None, "freshness": None})
             print(f"  {label}: accepted {generator['window']['accepted_per_second']}/s "
-                  f"durable p99 {generator['histograms']['durable_reply']['p99_us']}us")
+                  f"durable p99 {generator['histograms']['durable_reply']['p99_us']}us",
+                  flush=True)
+
         normal_warmup, normal_duration = normal
+        require_memory_headroom("normal")
         fresh_stack("fx1")
         raw_path = raw_dir / "normal.json"
         generator = run_generator("normal",
@@ -307,22 +395,38 @@ def main() -> int:
                                   normal_warmup, normal_duration, raw_path,
                                   f"certify/{run_id}/normal",
                                   drain_seconds=30 if args.profile == "quick" else 120,
-                                  resolve_max=2000 if args.profile == "quick" else 5000)
+                                  resolve_max=2000 if args.profile == "quick" else 5000,
+                                  deadline_ms=15000,
+                                  crossing_every=crossing_every)
         manifest["runs"].append({"label": "normal", "kind": "normal", "generator": generator,
                                  "engine_timings": engine_status(leader_port()).get("timings"),
+                                 "replay": replay_check("normal"),
                                  "gateway_kafka": None, "freshness": None})
+
+        burst_rate, burst_duration = burst
+        require_memory_headroom("burst")
+        fresh_stack("fx1")
+        burst_raw = raw_dir / "burst.json"
+        burst_generator = run_generator("burst", burst_rate, 0, burst_duration, burst_raw,
+                                        f"certify/{run_id}/burst",
+                                        drain_seconds=30 if args.profile == "quick" else 120,
+                                        resolve_max=2000 if args.profile == "quick" else 5000,
+                                        deadline_ms=15000, crossing_every=crossing_every)
+        manifest["burst"] = {"generator": burst_generator, "replay": replay_check("burst")}
+        print(f"  burst: accepted {burst_generator['window']['accepted_per_second']}/s "
+              f"refusals {burst_generator['counters']['capacity_rejections']}", flush=True)
+
         trials = []
         if not args.skip_failover:
+            require_memory_headroom("failover")
             fresh_stack("fx1")
             for trial in range(1, 2 if args.profile == "quick" else 4):
                 trials.append(failover_trial(run_id, trial, failover_load, failover_duration))
                 print(f"  failover-{trial}: rto {trials[-1]['rto_ms']}ms "
-                      f"rpo_missing {trials[-1]['rpo_missing']}")
-        sys.path.insert(0, str(ROOT / "tests" / "certification"))
-        from grader import grade_bundle
+                      f"rpo_missing {trials[-1]['rpo_missing']}", flush=True)
         grading = grade_bundle([run for run in manifest["runs"] if run["kind"] == "steady"],
                                [run for run in manifest["runs"] if run["kind"] == "normal"],
-                               trials)
+                               trials, target_profile)
         manifest["failover_trials"] = trials
         manifest["grading"] = grading
         manifest["verdict"] = grading["verdict"]

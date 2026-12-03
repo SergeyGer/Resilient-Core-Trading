@@ -74,6 +74,8 @@ public final class CertifyMain {
     private final LongAdder measuredConflicts = new LongAdder();
     private final LongAdder drainResolved = new LongAdder();
     private final LongAdder drainMissing = new LongAdder();
+    private final LongAdder receiptExecutedLots = new LongAdder();
+    private final LongAdder receiptExecutionIds = new LongAdder();
     private final TimingHistogram sendLag = new TimingHistogram();
     private final TimingHistogram durableReply = new TimingHistogram();
     private final AtomicInteger inFlight = new AtomicInteger();
@@ -234,6 +236,8 @@ public final class CertifyMain {
         CommandOutcome outcome = receipt.getOutcome();
         if (outcome == CommandOutcome.COMMAND_OUTCOME_ACCEPTED) {
             accepted.increment();
+            receiptExecutedLots.add(receipt.getExecutedLots());
+            receiptExecutionIds.add(receipt.getExecutionIdsCount());
             if (attempt.measured) {
                 measuredAccepted.increment();
             }
@@ -334,6 +338,8 @@ public final class CertifyMain {
         counters.put("drain_resolved", drainResolved.sum());
         counters.put("drain_missing", drainMissing.sum());
         counters.put("measured_missing_commands", missing);
+        counters.put("receipt_executed_lots", receiptExecutedLots.sum());
+        counters.put("receipt_execution_ids", receiptExecutionIds.sum());
         Map<String, Object> window = new LinkedHashMap<>();
         window.put("warmup_seconds", options.warmupSeconds);
         window.put("duration_seconds", options.durationSeconds);

@@ -97,3 +97,23 @@ profile is a 64 GiB laptop with NVMe-backed storage, partitioned and bounded as 
 `make host-budget` and runs the certification with `make certify-laptop`; the archive is attached to
 the acceptance issue. The current declared host record above remains the baseline and is never
 rewritten; the laptop run is a separate evidence set.
+
+## Accepted v1.0 targets by host class (ADR 0010, owner-accepted)
+
+| Target | Declared host class (this host) | Designated performance host class (64 GiB laptop) |
+| --- | --- | --- |
+| Steady load | 1,200 offered/s, 120 s warm-up + 600 s measurement, 3 fresh runs | 5,200 offered/s, same procedure |
+| Unique accepted | **>= 1,000/s** in every run | >= 5,000/s in every run |
+| Missing commands / capacity rejections | 0 / 0 | 0 / 0 |
+| Durable-reply p99 | **<= 2,500 ms** | < 10 ms |
+| Matching p99 | **<= 5 ms** | < 5 ms |
+| Gateway-to-Kafka p99 | recorded measurement | < 15 ms |
+| Report freshness | recorded measurement | recorded, mandatory |
+| Replay after each run | required (hash equals fence) | required |
+| Failover | 3 witnessed stops, RPO = 0, RTO < 3,000 ms | same |
+| Burst | 10,000/s offered for 30 s, accounted drain | same |
+
+The 5,000/s capacity goal and the original p99 limits stay in force for the designated performance
+host class; they are recorded as the capacity goal, not a prerequisite for the declared-host
+certificate. The certification driver selects the profile with `--profile host-class` (default,
+`make certify-v1`) or `--profile performance` (`make certify-laptop`).

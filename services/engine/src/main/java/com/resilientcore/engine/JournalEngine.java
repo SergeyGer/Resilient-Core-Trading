@@ -392,6 +392,7 @@ public final class JournalEngine implements AutoCloseable {
         Map<String, Object> diagnostics = new LinkedHashMap<>();
         diagnostics.put("batch_size_limit", batchSize);
         diagnostics.put("batch_dwell_micros", batchDwellNanos / 1000);
+        diagnostics.put("queue_capacity", pendingQueue.size() + pendingQueue.remainingCapacity());
         diagnostics.put("queue_depth", pendingQueue.size());
         diagnostics.put("queue_full_rejections", queueFullCount.sum());
         diagnostics.put("batches_committed", batchCount.sum());
