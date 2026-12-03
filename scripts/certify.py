@@ -48,8 +48,23 @@ def http_json(url: str, method: str = "GET", body: dict | None = None, timeout: 
         return json.loads(raw) if raw else {}
 
 
+RELAY_STATUS_URL = "http://127.0.0.1:7301/status"
+
+
 def engine_status(port: int) -> dict:
     return http_json(f"http://127.0.0.1:{port}/v1/status")
+
+
+def gateway_kafka_instrument() -> dict | None:
+    """Reads the relay histogram of gateway-ingress to broker-ack latency when the relay is running."""
+    try:
+        status = http_json(RELAY_STATUS_URL, timeout=5)
+    except (OSError, ValueError):
+        return None
+    instrument = status.get("gateway_kafka")
+    if not isinstance(instrument, dict):
+        return None
+    return instrument
 
 
 def leader_port() -> int:
@@ -383,9 +398,11 @@ def main() -> int:
                   f"{reconciliation['receipt_executed_lots']} lots vs journal "
                   f"{reconciliation['journal_trade_events']} / "
                   f"{reconciliation['journal_trade_lots']})", flush=True)
+            gateway_kafka = gateway_kafka_instrument()
             manifest["runs"].append({"label": label, "kind": "steady",
                                      "generator": generator,
                                      "engine_timings": leader.get("timings"),
+                                     "gateway_kafka": gateway_kafka,
                                      "engine_batch": {
                                          "size_limit": (leader.get("timings") or {})
                                              .get("batch_size_limit"),
@@ -395,7 +412,7 @@ def main() -> int:
                                              .get("queue_capacity")},
                                      "replay": replay,
                                      "trade_reconciliation": reconciliation,
-                                     "gateway_kafka": None, "freshness": None})
+                                     "freshness": None})
             print(f"  {label}: accepted {generator['window']['accepted_per_second']}/s "
                   f"durable p99 {generator['histograms']['durable_reply']['p99_us']}us",
                   flush=True)
