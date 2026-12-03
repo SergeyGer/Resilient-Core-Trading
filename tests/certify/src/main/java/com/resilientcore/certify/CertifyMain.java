@@ -99,7 +99,21 @@ public final class CertifyMain {
         this.buyerBlocking = blockingStub(options.buyerToken);
     }
 
+    static java.util.Map<String, String> parseRawOptions(String[] args) {
+        java.util.Map<String, String> result = new java.util.LinkedHashMap<>();
+        for (int index = 0; index < args.length - 1; index++) {
+            if (args[index].startsWith("--")) {
+                result.put(args[index].substring(2), args[index + 1]);
+            }
+        }
+        return result;
+    }
+
     public static void main(String[] args) throws Exception {
+        if (java.util.Arrays.asList(args).contains("--probe")) {
+            ProbeMain.main(args);
+            return;
+        }
         Options options;
         try {
             options = Options.parse(args);

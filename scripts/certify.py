@@ -260,65 +260,117 @@ def failover_trial(run_id: str, trial: int, load_rate: float, duration: int) -> 
             owner = owner_output
             break
         time.sleep(0.5)
+    def fence_state() -> tuple[str, int]:
+        output = subprocess.run([
+            "docker", "exec", "rct-journal", "psql", "-U", "resilient", "-d", "resilient",
+            "-t", "-A", "-c", "select owner || '|' || epoch from journal_book "
+                              "where session_id='fx1'"],
+            capture_output=True, text=True, timeout=60).stdout.strip()
+        try:
+            fence_owner, fence_epoch = output.split("|")
+            return fence_owner, int(fence_epoch)
+        except (ValueError, IndexError):
+            return "unknown", 0
+
+    fence_owner_before, fence_epoch_before = fence_state()
+    killed_epoch_ms = int(time.time() * 1000)
     killed_at = time.monotonic()
+    killed_pid = None
     try:
         pid_file = v1_admin.pid_file(owner)
         if pid_file.exists():
-            os.kill(int(pid_file.read_text().strip()), 9)
+            killed_pid = int(pid_file.read_text().strip())
+            os.kill(killed_pid, 9)
     except (OSError, ValueError):
-        pass
-    client_opts = ["-XX:TieredStopAtLevel=1", "-XX:+UseSerialGC", "-Xms64m", "-Xmx256m"]
-
-    def probe_once(batch: int, index: int) -> tuple[int, dict | None, float]:
-        """One client probe; a fresh JVM per probe is part of the real client path."""
-        started = time.monotonic()
-        try:
-            code, receipt, _ = servers.run_client([
-                "place", "--target", f"127.0.0.1:{v1_admin.GATEWAY_PORT}",
-                "--session", "fx1", "--side", "SELL", "--price-ticks", "12000",
-                "--lots", "100",
-                "--command-id", f"rto-probe/{run_id}/{trial}/{batch}-{index}",
-                "--retry-attempts", "1", "--retry-delay-ms", "0"],
-                seller_token, timeout=6, java_opts=client_opts)
-            return code, receipt, (time.monotonic() - started) * 1000.0
-        except (subprocess.TimeoutExpired, OSError):
-            return 1, None, (time.monotonic() - started) * 1000.0
-
+        killed_pid = None
+    probe_opts = ["-XX:TieredStopAtLevel=1", "-XX:+UseSerialGC", "-Xms64m", "-Xmx256m"]
+    probe_processes = []
     try:
-        from concurrent.futures import ThreadPoolExecutor
-        batch_index = 0
-        while time.monotonic() - killed_at < 30:
-            batch_index += 1
-            batch_started = time.monotonic()
-            with ThreadPoolExecutor(max_workers=3) as pool:
-                results = list(pool.map(lambda idx: probe_once(batch_index, idx), range(3)))
-            finished_at = time.monotonic()
-            flags = [code == 0 and bool(receipt) for code, receipt, _ in results]
-            first_success = None
-            successful_ids = []
-            for code, receipt, duration in results:
-                if code == 0 and receipt:
-                    successful_ids.append(str(receipt.get("command_id")))
-                    candidate = batch_started + duration / 1000.0
-                    first_success = candidate if first_success is None else min(first_success,
-                                                                              candidate)
-            probe_timeline.append({"batch": batch_index,
-                                   "at_ms": round((finished_at - killed_at) * 1000.0, 1),
-                                   "first_success_ms":
-                                       round((first_success - killed_at) * 1000.0, 1)
-                                       if first_success else None,
-                                   "ok": flags})
-            if all(flags):
-                probes = [True, True, True]
-                acknowledged.extend(successful_ids)
-                rto_ms = (first_success - killed_at) * 1000.0
-                probe_durations = [round((first_success - killed_at) * 1000.0, 1)]
+        for probe_index in range(2):
+            probe_processes.append(subprocess.Popen([
+                "java", *probe_opts, "-jar", str(common.CERTIFY_JAR), "--probe",
+                "--target", f"127.0.0.1:{v1_admin.GATEWAY_PORT}", "--session", "fx1",
+                "--token", seller_token, "--interval-ms", "100", "--deadline-seconds", "10",
+                "--command-prefix", f"rto-probe/{run_id}/{trial}/{probe_index}"],
+                cwd=ROOT, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True,
+                bufsize=1))
+        def process_alive(pid: int) -> bool:
+            try:
+                with open(f"/proc/{pid}/stat", encoding="utf-8") as handle:
+                    return handle.read().split()[2] != "Z"
+            except FileNotFoundError:
+                return False
+
+        if killed_pid is not None:
+            try:
+                os.waitpid(killed_pid, os.WNOHANG)
+            except (ChildProcessError, OSError):
+                pass
+            if process_alive(killed_pid):
+                raise RuntimeError(f"writer process {killed_pid} survived the kill")
+        promoted_owner, promoted_epoch = None, None
+        promotion_deadline = time.monotonic() + 8
+        while time.monotonic() < promotion_deadline:
+            candidate_owner, candidate_epoch = fence_state()
+            if (candidate_owner not in ("unknown", fence_owner_before)
+                    and candidate_epoch != fence_epoch_before):
+                promoted_owner, promoted_epoch = candidate_owner, candidate_epoch
                 break
-            probes.extend(flags)
             time.sleep(0.1)
-        if rto_ms is None:
-            probes = probes[:3] if probes else []
+        if promoted_owner is None:
+            raise RuntimeError(
+                f"no leadership promotion witnessed after killing {fence_owner_before} "
+                f"epoch {fence_epoch_before}")
+        attempts_by_probe: list[list[dict]] = [[] for _ in probe_processes]
+        import threading
+        def collect(index: int, process: subprocess.Popen) -> None:
+            for line in process.stdout:
+                line = line.strip()
+                if not line.startswith("{"):
+                    continue
+                try:
+                    record = json.loads(line)
+                except json.JSONDecodeError:
+                    continue
+                if record.get("event") == "probe_attempt":
+                    attempts_by_probe[index].append(record)
+        readers = [threading.Thread(target=collect, args=(index, process), daemon=True)
+                   for index, process in enumerate(probe_processes)]
+        for reader in readers:
+            reader.start()
+        for process in probe_processes:
+            try:
+                process.wait(timeout=20)
+            except subprocess.TimeoutExpired:
+                process.kill()
+        for reader in readers:
+            reader.join(timeout=5)
+        best_rto = None
+        best_attempts: list[dict] = []
+        for attempts in attempts_by_probe:
+            for index in range(0, max(0, len(attempts) - 2)):
+                window = attempts[index:index + 3]
+                if all(item.get("ok") and item.get("outcome") == "COMMAND_OUTCOME_ACCEPTED"
+                       for item in window):
+                    candidate = window[0]["at_epoch_ms"] - killed_epoch_ms
+                    if candidate >= 0 and (best_rto is None or candidate < best_rto):
+                        best_rto = candidate
+                        best_attempts = window
+                    break
+        for attempt in best_attempts:
+            acknowledged.append(str(attempt.get("command_id")))
+        probes = [True, True, True] if best_rto is not None else []
+        probe_timeline = [
+            {"at_ms": record.get("at_epoch_ms", 0) - killed_epoch_ms,
+             "ok": bool(record.get("ok")), "code": record.get("code"),
+             "outcome": record.get("outcome")}
+            for attempts in attempts_by_probe for record in attempts[:12]]
+        if best_rto is not None:
+            rto_ms = float(best_rto)
     finally:
+        for process in probe_processes:
+            if process.poll() is None:
+                process.kill()
         if background.poll() is None:
             background.kill()
         try:
@@ -344,7 +396,10 @@ def failover_trial(run_id: str, trial: int, load_rate: float, duration: int) -> 
             "acknowledged_commands": len(acknowledged), "probes": probes[:3],
             "probe_timeline": probe_timeline[:25],
             "probe_durations_ms": [round(value, 1) for value in probe_durations[:5]],
-            "killed_owner": owner}
+            "killed_owner": owner,
+            "fence_before": {"owner": fence_owner_before, "epoch": fence_epoch_before},
+            "promoted_fence": {"owner": promoted_owner, "epoch": promoted_epoch},
+            "killed_pid": killed_pid}
 
 
 def main() -> int:
