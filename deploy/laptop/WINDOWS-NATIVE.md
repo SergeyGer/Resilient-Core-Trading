@@ -1,8 +1,10 @@
 # Native Windows 11 + MSYS2 UCRT64 (без WSL) - тяжёлые прогоны на ноутбуке
 
 Если в WSL2 нет сети к GitHub (а из Windows всё работает), тяжёлые прогоны можно выполнять
-нативно в Windows через **MSYS2 UCRT64**: git, Python, Docker Desktop и bash уже есть; не хватает
-только JDK 21 и Maven. Этот режим подтверждён на ноутбуке `NUC-MINI` (16 vCPU, 64 GiB, 3.5 TiB
+нативно в Windows через **Git for Windows** (или MSYS2 UCRT64): git, Python, Docker Desktop и bash
+уже есть; не хватает только JDK 21 и Maven. Workflow сам находит bash: Git for Windows
+(`C:\Program Files\Git\bin\bash.exe`), MSYS2 или путь из input `msys_root`; Windows Store
+WSL-relay (`WindowsApps\bash.exe`) намеренно не используется. Этот режим подтверждён на ноутбуке `NUC-MINI` (16 vCPU, 64 GiB, 3.5 TiB
 свободно, Docker Desktop 29.8.1).
 
 ## 1. Установить JDK 21 и Maven (один раз)

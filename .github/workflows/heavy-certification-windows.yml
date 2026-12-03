@@ -13,9 +13,9 @@ on:
         options: [performance, host-class]
         default: performance
       msys_root:
-        description: MSYS2 installation root on the laptop
+        description: Optional Git for Windows / MSYS2 installation root (empty = auto-detect)
         type: string
-        default: C:\msys64
+        default: ""
       maven_bin:
         description: Directory containing mvn.cmd on the laptop
         type: string
@@ -38,17 +38,10 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
-      - name: Verify MSYS2 UCRT64 tools
+      - name: Verify POSIX toolchain
         shell: cmd
         run: |
-          set "MSYSTEM=UCRT64"
-          set "BASH="
-          if exist "%INPUT_MSYS_ROOT%\usr\bin\bash.exe" set "BASH=%INPUT_MSYS_ROOT%\usr\bin\bash.exe"
-          if not defined BASH if exist "C:\msys64\usr\bin\bash.exe" set "BASH=C:\msys64\usr\bin\bash.exe"
-          if not defined BASH if exist "C:\msys2\usr\bin\bash.exe" set "BASH=C:\msys2\usr\bin\bash.exe"
-          if not defined BASH if exist "%USERPROFILE%\msys64\usr\bin\bash.exe" set "BASH=%USERPROFILE%\msys64\usr\bin\bash.exe"
-          if not defined BASH for /f "delims=" %%i in ('where bash 2^>nul') do if not defined BASH set "BASH=%%i"
-          if not defined BASH (echo MSYS2 bash not found; echo set msys_root input to the MSYS2 root & exit /b 2)
+          call deploy\laptop\find-bash.cmd || exit /b 2
           echo using bash: %BASH%
           "%BASH%" deploy/laptop/msys-run.sh check
         env:
@@ -58,14 +51,7 @@ jobs:
       - name: Host capability report
         shell: cmd
         run: |
-          set "MSYSTEM=UCRT64"
-          set "BASH="
-          if exist "%INPUT_MSYS_ROOT%\usr\bin\bash.exe" set "BASH=%INPUT_MSYS_ROOT%\usr\bin\bash.exe"
-          if not defined BASH if exist "C:\msys64\usr\bin\bash.exe" set "BASH=C:\msys64\usr\bin\bash.exe"
-          if not defined BASH if exist "C:\msys2\usr\bin\bash.exe" set "BASH=C:\msys2\usr\bin\bash.exe"
-          if not defined BASH if exist "%USERPROFILE%\msys64\usr\bin\bash.exe" set "BASH=%USERPROFILE%\msys64\usr\bin\bash.exe"
-          if not defined BASH for /f "delims=" %%i in ('where bash 2^>nul') do if not defined BASH set "BASH=%%i"
-          if not defined BASH (echo MSYS2 bash not found; echo set msys_root input to the MSYS2 root & exit /b 2)
+          call deploy\laptop\find-bash.cmd || exit /b 2
           echo using bash: %BASH%
           "%BASH%" deploy/laptop/msys-run.sh host
         env:
@@ -75,14 +61,7 @@ jobs:
       - name: Build reactor
         shell: cmd
         run: |
-          set "MSYSTEM=UCRT64"
-          set "BASH="
-          if exist "%INPUT_MSYS_ROOT%\usr\bin\bash.exe" set "BASH=%INPUT_MSYS_ROOT%\usr\bin\bash.exe"
-          if not defined BASH if exist "C:\msys64\usr\bin\bash.exe" set "BASH=C:\msys64\usr\bin\bash.exe"
-          if not defined BASH if exist "C:\msys2\usr\bin\bash.exe" set "BASH=C:\msys2\usr\bin\bash.exe"
-          if not defined BASH if exist "%USERPROFILE%\msys64\usr\bin\bash.exe" set "BASH=%USERPROFILE%\msys64\usr\bin\bash.exe"
-          if not defined BASH for /f "delims=" %%i in ('where bash 2^>nul') do if not defined BASH set "BASH=%%i"
-          if not defined BASH (echo MSYS2 bash not found; echo set msys_root input to the MSYS2 root & exit /b 2)
+          call deploy\laptop\find-bash.cmd || exit /b 2
           echo using bash: %BASH%
           "%BASH%" deploy/laptop/msys-run.sh build
         env:
@@ -92,14 +71,7 @@ jobs:
       - name: Start core infrastructure
         shell: cmd
         run: |
-          set "MSYSTEM=UCRT64"
-          set "BASH="
-          if exist "%INPUT_MSYS_ROOT%\usr\bin\bash.exe" set "BASH=%INPUT_MSYS_ROOT%\usr\bin\bash.exe"
-          if not defined BASH if exist "C:\msys64\usr\bin\bash.exe" set "BASH=C:\msys64\usr\bin\bash.exe"
-          if not defined BASH if exist "C:\msys2\usr\bin\bash.exe" set "BASH=C:\msys2\usr\bin\bash.exe"
-          if not defined BASH if exist "%USERPROFILE%\msys64\usr\bin\bash.exe" set "BASH=%USERPROFILE%\msys64\usr\bin\bash.exe"
-          if not defined BASH for /f "delims=" %%i in ('where bash 2^>nul') do if not defined BASH set "BASH=%%i"
-          if not defined BASH (echo MSYS2 bash not found; echo set msys_root input to the MSYS2 root & exit /b 2)
+          call deploy\laptop\find-bash.cmd || exit /b 2
           echo using bash: %BASH%
           "%BASH%" deploy/laptop/msys-run.sh infra
         env:
@@ -109,14 +81,7 @@ jobs:
       - name: Run certification
         shell: cmd
         run: |
-          set "MSYSTEM=UCRT64"
-          set "BASH="
-          if exist "%INPUT_MSYS_ROOT%\usr\bin\bash.exe" set "BASH=%INPUT_MSYS_ROOT%\usr\bin\bash.exe"
-          if not defined BASH if exist "C:\msys64\usr\bin\bash.exe" set "BASH=C:\msys64\usr\bin\bash.exe"
-          if not defined BASH if exist "C:\msys2\usr\bin\bash.exe" set "BASH=C:\msys2\usr\bin\bash.exe"
-          if not defined BASH if exist "%USERPROFILE%\msys64\usr\bin\bash.exe" set "BASH=%USERPROFILE%\msys64\usr\bin\bash.exe"
-          if not defined BASH for /f "delims=" %%i in ('where bash 2^>nul') do if not defined BASH set "BASH=%%i"
-          if not defined BASH (echo MSYS2 bash not found; echo set msys_root input to the MSYS2 root & exit /b 2)
+          call deploy\laptop\find-bash.cmd || exit /b 2
           echo using bash: %BASH%
           "%BASH%" deploy/laptop/msys-run.sh certify ${{ inputs.profile }}
         env:
