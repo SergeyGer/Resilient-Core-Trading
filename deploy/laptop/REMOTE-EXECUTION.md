@@ -84,3 +84,7 @@ exposed SSH port. Never expose SSH directly to the public internet.
 See [`WINDOWS-QUICKSTART.md`](WINDOWS-QUICKSTART.md) for the exact PowerShell/WSL2 steps, including the
 reported `No such file or directory` error when the script is started from a Windows shell or from
 outside the repository clone.
+
+## Начните здесь
+
+Пошаговая инструкция с двумя оболочками (PowerShell и Ubuntu/WSL), проверкой окружения и траблшутингом: [`START-HERE.md`](START-HERE.md).

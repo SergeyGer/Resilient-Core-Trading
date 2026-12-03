@@ -100,3 +100,7 @@ absolute path all work once you are inside Ubuntu:
 - One heavy campaign at a time (the workflow has `concurrency: rct-heavy`).
 - Do not run the assistant/ollama profile during a certification campaign.
 - Rotate/remove the runner in GitHub Settings after a campaign if the laptop leaves the network.
+
+## Начните здесь
+
+Пошаговая инструкция с двумя оболочками (PowerShell и Ubuntu/WSL), проверкой окружения и траблшутингом: [`START-HERE.md`](START-HERE.md).

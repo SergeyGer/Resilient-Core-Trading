@@ -1,4 +1,5 @@
-# One-time Windows 11 setup helper for the 64 GiB laptop (run PowerShell as administrator).
+# ЗАПУСКАТЬ ТОЛЬКО В POWERSHELL (Windows), НЕ в Ubuntu/WSL bash.
+# One-time Windows 11 setup helper for the 64 GiB laptop (PowerShell as administrator).
 # Installs WSL2 + Ubuntu 24.04, sets the 48 GiB / 12 vCPU limit and stops WSL so it takes effect.
 $ErrorActionPreference = "Stop"
 Write-Host "== installing WSL2 with Ubuntu 24.04 (this can take a few minutes)"
