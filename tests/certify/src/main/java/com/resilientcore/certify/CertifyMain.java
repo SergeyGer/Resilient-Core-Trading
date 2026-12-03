@@ -74,6 +74,7 @@ public final class CertifyMain {
     private final LongAdder measuredConflicts = new LongAdder();
     private final LongAdder drainResolved = new LongAdder();
     private final LongAdder drainMissing = new LongAdder();
+    private final LongAdder droppedUnresolved = new LongAdder();
     private final LongAdder receiptExecutedLots = new LongAdder();
     private final LongAdder receiptExecutionIds = new LongAdder();
     private final TimingHistogram sendLag = new TimingHistogram();
@@ -235,7 +236,7 @@ public final class CertifyMain {
                 otherErrors.increment();
             }
             errorCodes.merge(errorCode, 1L, Long::sum);
-            unresolved.add(attempt);
+            recordUnresolved(attempt);
             return;
         }
         CommandOutcome outcome = receipt.getOutcome();
@@ -282,9 +283,18 @@ public final class CertifyMain {
                 inFlight.decrementAndGet();
                 deadlines.increment();
                 attempt.errorCode = "DRAIN_DEADLINE";
-                unresolved.add(attempt);
+                recordUnresolved(attempt);
             }
         }
+    }
+
+    /** Keeps the durable re-resolution queue bounded during a saturated campaign. */
+    private void recordUnresolved(Attempt attempt) {
+        if (unresolved.size() >= 200_000) {
+            droppedUnresolved.increment();
+            return;
+        }
+        unresolved.add(attempt);
     }
 
     private void reconcile() {
@@ -345,6 +355,7 @@ public final class CertifyMain {
         counters.put("generator_backpressure", generatorBackpressure.sum());
         counters.put("drain_resolved", drainResolved.sum());
         counters.put("drain_missing", drainMissing.sum());
+        counters.put("unresolved_dropped", droppedUnresolved.sum());
         counters.put("measured_missing_commands", missing);
         counters.put("receipt_executed_lots", receiptExecutedLots.sum());
         counters.put("receipt_execution_ids", receiptExecutionIds.sum());
