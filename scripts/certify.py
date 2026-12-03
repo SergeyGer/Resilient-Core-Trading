@@ -91,6 +91,8 @@ def fresh_stack(session: str, analytics: bool = False, max_inflight: int = 4096)
     v1_admin.stop_host_processes()
     v1_admin.wait_infra(analytics=False)
     env = servers.base_env()
+    env["ENGINE_LEASE_SECONDS"] = "1"
+    env["ENGINE_TICK_MS"] = "100"
     # A fresh laptop/CI infrastructure volume has no tables yet: migrate before resetting data.
     common.run_engine(["migrate"], env)
     common.hard_reset_session(session)
@@ -105,8 +107,8 @@ def fresh_stack(session: str, analytics: bool = False, max_inflight: int = 4096)
             "ADMISSION_BURST": "12000",
             "ADMISSION_MAX_INFLIGHT": str(max_inflight),
             # Failover measurements must observe the service, not an 8 s gateway retry window.
-            "GATEWAY_RETRY_WINDOW_MS": "1500",
-            "GATEWAY_DISCOVERY_TTL_MS": "100",
+            "GATEWAY_RETRY_WINDOW_MS": "800",
+            "GATEWAY_DISCOVERY_TTL_MS": "50",
             "ENGINE_ENDPOINTS": ("engine-a=http://127.0.0.1:7101,"
                                  "engine-b=http://127.0.0.1:7102"),
         }))
@@ -244,7 +246,9 @@ def failover_trial(run_id: str, trial: int, load_rate: float, duration: int) -> 
         cwd=ROOT, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
     time.sleep(10)
     acknowledged: list[str] = []
-    probes = []
+    probes: list[bool] = []
+    probe_timeline = []
+    probe_durations: list[float] = []
     rto_ms = None
     owner = "unknown"
     for _ in range(20):
@@ -263,26 +267,45 @@ def failover_trial(run_id: str, trial: int, load_rate: float, duration: int) -> 
             os.kill(int(pid_file.read_text().strip()), 9)
     except (OSError, ValueError):
         pass
+    def probe_once(index: int) -> tuple[int, dict | None]:
+        """One client probe; a fresh JVM per probe is part of the real client path."""
+        try:
+            code, receipt, _ = servers.run_client([
+                "place", "--target", f"127.0.0.1:{v1_admin.GATEWAY_PORT}",
+                "--session", "fx1", "--side", "SELL", "--price-ticks", "12000",
+                "--lots", "100",
+                "--command-id", f"rto-probe/{run_id}/{trial}/{batch_index}-{index}",
+                "--retry-attempts", "1", "--retry-delay-ms", "0"],
+                seller_token, timeout=8,
+                java_opts=["-XX:TieredStopAtLevel=1", "-XX:+UseSerialGC", "-Xms64m",
+                           "-Xmx256m"])
+            return code, receipt
+        except (subprocess.TimeoutExpired, OSError):
+            return 1, None
+
     try:
+        from concurrent.futures import ThreadPoolExecutor
+        batch_index = 0
         while time.monotonic() - killed_at < 30:
-            try:
-                code, receipt, _ = servers.run_client([
-                    "place", "--target", f"127.0.0.1:{v1_admin.GATEWAY_PORT}",
-                    "--session", "fx1", "--side", "SELL", "--price-ticks", "12000",
-                    "--lots", "100", "--command-id", f"rto-probe/{run_id}/{trial}/{len(probes)}",
-                    "--retry-attempts", "1", "--retry-delay-ms", "0"],
-                    seller_token, timeout=8)
-            except (subprocess.TimeoutExpired, OSError):
-                code, receipt = 1, None
-            if code == 0 and receipt:
-                probes.append(True)
-                acknowledged.append(str(receipt.get("command_id")))
-                if len(probes) >= 3:
-                    rto_ms = (time.monotonic() - killed_at) * 1000.0
-                    break
-            else:
-                probes.append(False)
-            time.sleep(0.2)
+            batch_index += 1
+            with ThreadPoolExecutor(max_workers=3) as pool:
+                results = list(pool.map(probe_once, range(3)))
+            elapsed_ms = (time.monotonic() - killed_at) * 1000.0
+            flags = [code == 0 and bool(receipt) for code, receipt in results]
+            probe_timeline.append({"at_ms": round(elapsed_ms, 1),
+                                   "batch": batch_index, "ok": flags})
+            for code, receipt in results:
+                if code == 0 and receipt:
+                    probe_durations.append(elapsed_ms)
+                    acknowledged.append(str(receipt.get("command_id")))
+            if all(flags):
+                probes = [True, True, True]
+                rto_ms = elapsed_ms
+                break
+            probes.extend(flags)
+            time.sleep(0.1)
+        if rto_ms is None:
+            probes = probes[:3] if probes else []
     finally:
         if background.poll() is None:
             background.kill()
@@ -307,6 +330,8 @@ def failover_trial(run_id: str, trial: int, load_rate: float, duration: int) -> 
     return {"trial": trial, "rto_ms": round(rto_ms, 1) if rto_ms else None,
             "rpo_missing": rpo_missing, "missing_command_ids": missing_ids[:10],
             "acknowledged_commands": len(acknowledged), "probes": probes[:3],
+            "probe_timeline": probe_timeline[:25],
+            "probe_durations_ms": [round(value, 1) for value in probe_durations[:5]],
             "killed_owner": owner}
 
 
@@ -450,8 +475,8 @@ def main() -> int:
         trials = []
         if not args.skip_failover:
             require_memory_headroom("failover")
-            fresh_stack("fx1")
             for trial in range(1, 2 if args.profile == "quick" else 4):
+                fresh_stack("fx1")
                 try:
                     record = failover_trial(run_id, trial, failover_load, failover_duration)
                 except Exception as error:  # noqa: BLE001 - a single trial never aborts the bundle

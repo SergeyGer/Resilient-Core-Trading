@@ -234,9 +234,10 @@ def make_token(client: str, role: str = "trader", secret: str = DEFAULT_JWT_SECR
     return result.stdout.strip()
 
 
-def run_client(args: list[str], token: str, timeout: float = 120.0) -> tuple[int, dict | None, str]:
+def run_client(args: list[str], token: str, timeout: float = 120.0,
+               java_opts: list[str] | None = None) -> tuple[int, dict | None, str]:
     result = subprocess.run(
-        ["java", "-jar", str(CLIENT_JAR), *args, "--token", token],
+        ["java", *(java_opts or []), "-jar", str(CLIENT_JAR), *args, "--token", token],
         cwd=str(ROOT), capture_output=True, text=True, timeout=timeout,
     )
     output = None

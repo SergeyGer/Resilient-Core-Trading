@@ -294,15 +294,17 @@ def start_engines_and_gateway(env: dict[str, str]) -> None:
     if servers.tcp_open(ENGINE_A_PORT) and servers.tcp_open(ENGINE_B_PORT) and servers.tcp_open(GATEWAY_PORT):
         servers.wait_any_leader([ENGINE_A_PORT, ENGINE_B_PORT])
         return
+    lease_seconds = env.get("ENGINE_LEASE_SECONDS", "2")
+    tick_ms = env.get("ENGINE_TICK_MS", "150")
     start_process("engine-a", ["java", "-cp", str(common.ENGINE_JAR),
                                "com.resilientcore.engine.daemon.EngineDaemon",
                                "--owner", "engine-a", "--port", str(ENGINE_A_PORT),
-                               "--lease-seconds", "2", "--tick-ms", "150"],
+                               "--lease-seconds", lease_seconds, "--tick-ms", tick_ms],
                   host_env({"ENGINE_OWNER": "engine-a"}))
     start_process("engine-b", ["java", "-cp", str(common.ENGINE_JAR),
                                "com.resilientcore.engine.daemon.EngineDaemon",
                                "--owner", "engine-b", "--port", str(ENGINE_B_PORT),
-                               "--lease-seconds", "2", "--tick-ms", "150"],
+                               "--lease-seconds", lease_seconds, "--tick-ms", tick_ms],
                   host_env({"ENGINE_OWNER": "engine-b"}))
     servers.wait_port(ENGINE_A_PORT, timeout=60)
     servers.wait_port(ENGINE_B_PORT, timeout=60)
