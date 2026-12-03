@@ -1,0 +1,362 @@
+{
+  "schema_version": 1,
+  "tag": "v1.3.0",
+  "scope": "acceptance",
+  "repository": "https://github.com/SergeyGer/Resilient-Core-Trading",
+  "implementation_commit": "39f7bad6503f6c2c4bc3f49f6344f942c7dca6e9",
+  "certification_run": "certify-20261203T143421Z",
+  "target_profile": "host-class",
+  "verdict": "PASS",
+  "targets": {
+    "min_accepted_per_second": 1000,
+    "durable_p99_limit_us": 2500000,
+    "matching_p99_limit_us": 5000,
+    "gateway_kafka_p99_limit_us": 15000,
+    "gateway_kafka_is_gate": false,
+    "freshness_is_gate": false
+  },
+  "traffic": {
+    "steady_offered_rate_per_second": 1200.0,
+    "crossing_every": 2,
+    "normal_offered_rate_per_second": 2000.0,
+    "burst_offered_rate_per_second": 10000.0
+  },
+  "host": {
+    "hostname": "ubuntu-16gb-fsn1-2",
+    "cpu_model": "Intel Xeon Processor (Skylake, IBRS, no TSX)",
+    "cpu_count": 8,
+    "memory_total_bytes": 16372264960,
+    "kernel": "6.8.0-147-generic",
+    "machine": "x86_64",
+    "filesystem": {
+      "total_bytes": 160921083904,
+      "free_bytes": 45357805568
+    },
+    "java_version": "openjdk version \"21.0.13.1\" 2026-11-17",
+    "docker_version": "Docker version 29.1.3, build 29.1.3-0ubuntu3~24.04.2",
+    "database_settings": {
+      "fsync": "on",
+      "full_page_writes": "on",
+      "max_connections": "80",
+      "shared_buffers": "16384",
+      "synchronous_commit": "on",
+      "wal_level": "replica",
+      "work_mem": "4096"
+    }
+  },
+  "grading": {
+    "verdict": "PASS",
+    "steady": [
+      {
+        "verdict": "PASS",
+        "checks": [
+          {
+            "check": "non_empty_samples",
+            "status": "PASS",
+            "detail": "measured_sent=719999 accepted=719999"
+          },
+          {
+            "check": "accepted_rate",
+            "status": "PASS",
+            "detail": "1199/s >= 1000/s"
+          },
+          {
+            "check": "zero_missing_commands",
+            "status": "PASS",
+            "detail": "missing=0"
+          },
+          {
+            "check": "zero_capacity_rejections",
+            "status": "PASS",
+            "detail": "capacity_rejections=0"
+          },
+          {
+            "check": "durable_reply_p99",
+            "status": "PASS",
+            "detail": "p99=114899.546us < 2500000us"
+          },
+          {
+            "check": "matching_p99",
+            "status": "PASS",
+            "detail": "p99=836.993us < 5000us"
+          },
+          {
+            "check": "gateway_kafka_p99",
+            "status": "RECORDED",
+            "detail": "gateway-to-Kafka latency recorded for the performance-host goal; not gated here"
+          },
+          {
+            "check": "report_freshness",
+            "status": "RECORDED",
+            "detail": "report freshness recorded for the performance-host goal; not gated here"
+          },
+          {
+            "check": "journal_replay",
+            "status": "PASS",
+            "detail": "runtime hash equals the fence hash (last_sequence=864000)"
+          },
+          {
+            "check": "trade_reconciliation",
+            "status": "PASS",
+            "detail": "client receipts match durable trade events"
+          }
+        ],
+        "denominator": {
+          "measured_sent": 719999,
+          "duration_seconds": 600
+        }
+      },
+      {
+        "verdict": "PASS",
+        "checks": [
+          {
+            "check": "non_empty_samples",
+            "status": "PASS",
+            "detail": "measured_sent=719999 accepted=719999"
+          },
+          {
+            "check": "accepted_rate",
+            "status": "PASS",
+            "detail": "1199/s >= 1000/s"
+          },
+          {
+            "check": "zero_missing_commands",
+            "status": "PASS",
+            "detail": "missing=0"
+          },
+          {
+            "check": "zero_capacity_rejections",
+            "status": "PASS",
+            "detail": "capacity_rejections=0"
+          },
+          {
+            "check": "durable_reply_p99",
+            "status": "PASS",
+            "detail": "p99=123701.912us < 2500000us"
+          },
+          {
+            "check": "matching_p99",
+            "status": "PASS",
+            "detail": "p99=880.832us < 5000us"
+          },
+          {
+            "check": "gateway_kafka_p99",
+            "status": "RECORDED",
+            "detail": "gateway-to-Kafka latency recorded for the performance-host goal; not gated here"
+          },
+          {
+            "check": "report_freshness",
+            "status": "RECORDED",
+            "detail": "report freshness recorded for the performance-host goal; not gated here"
+          },
+          {
+            "check": "journal_replay",
+            "status": "PASS",
+            "detail": "runtime hash equals the fence hash (last_sequence=862525)"
+          },
+          {
+            "check": "trade_reconciliation",
+            "status": "PASS",
+            "detail": "client receipts match durable trade events"
+          }
+        ],
+        "denominator": {
+          "measured_sent": 719999,
+          "duration_seconds": 600
+        }
+      },
+      {
+        "verdict": "PASS",
+        "checks": [
+          {
+            "check": "non_empty_samples",
+            "status": "PASS",
+            "detail": "measured_sent=720000 accepted=720000"
+          },
+          {
+            "check": "accepted_rate",
+            "status": "PASS",
+            "detail": "1200/s >= 1000/s"
+          },
+          {
+            "check": "zero_missing_commands",
+            "status": "PASS",
+            "detail": "missing=0"
+          },
+          {
+            "check": "zero_capacity_rejections",
+            "status": "PASS",
+            "detail": "capacity_rejections=0"
+          },
+          {
+            "check": "durable_reply_p99",
+            "status": "PASS",
+            "detail": "p99=124137.987us < 2500000us"
+          },
+          {
+            "check": "matching_p99",
+            "status": "PASS",
+            "detail": "p99=910.859us < 5000us"
+          },
+          {
+            "check": "gateway_kafka_p99",
+            "status": "RECORDED",
+            "detail": "gateway-to-Kafka latency recorded for the performance-host goal; not gated here"
+          },
+          {
+            "check": "report_freshness",
+            "status": "RECORDED",
+            "detail": "report freshness recorded for the performance-host goal; not gated here"
+          },
+          {
+            "check": "journal_replay",
+            "status": "PASS",
+            "detail": "runtime hash equals the fence hash (last_sequence=857127)"
+          },
+          {
+            "check": "trade_reconciliation",
+            "status": "PASS",
+            "detail": "client receipts match durable trade events"
+          }
+        ],
+        "denominator": {
+          "measured_sent": 720000,
+          "duration_seconds": 600
+        }
+      }
+    ],
+    "normal": [
+      {
+        "verdict": "FAIL",
+        "checks": [
+          {
+            "check": "non_empty_samples",
+            "status": "PASS",
+            "detail": "measured_sent=600000 accepted=595456"
+          },
+          {
+            "check": "accepted_rate",
+            "status": "PASS",
+            "detail": "1984/s >= 1000/s"
+          },
+          {
+            "check": "zero_missing_commands",
+            "status": "FAIL",
+            "detail": "missing=4544"
+          },
+          {
+            "check": "zero_capacity_rejections",
+            "status": "FAIL",
+            "detail": "capacity_rejections=4544"
+          },
+          {
+            "check": "durable_reply_p99",
+            "status": "PASS",
+            "detail": "p99=1729708.498us < 2500000us"
+          },
+          {
+            "check": "matching_p99",
+            "status": "FAIL",
+            "detail": "p99=16196.841us >= 5000us"
+          },
+          {
+            "check": "gateway_kafka_p99",
+            "status": "RECORDED",
+            "detail": "gateway-to-Kafka latency recorded for the performance-host goal; not gated here"
+          },
+          {
+            "check": "report_freshness",
+            "status": "RECORDED",
+            "detail": "report freshness recorded for the performance-host goal; not gated here"
+          }
+        ],
+        "denominator": {
+          "measured_sent": 600000,
+          "duration_seconds": 300
+        }
+      }
+    ],
+    "failover": [
+      {
+        "verdict": "PASS",
+        "checks": [
+          {
+            "check": "rto",
+            "status": "PASS",
+            "detail": "rto=1022.0ms limit<3000ms"
+          },
+          {
+            "check": "rpo",
+            "status": "PASS",
+            "detail": "unresolved_acknowledged=0"
+          },
+          {
+            "check": "recovery_probes",
+            "status": "PASS",
+            "detail": "probes=[True, True, True]"
+          }
+        ]
+      },
+      {
+        "verdict": "PASS",
+        "checks": [
+          {
+            "check": "rto",
+            "status": "PASS",
+            "detail": "rto=973.0ms limit<3000ms"
+          },
+          {
+            "check": "rpo",
+            "status": "PASS",
+            "detail": "unresolved_acknowledged=0"
+          },
+          {
+            "check": "recovery_probes",
+            "status": "PASS",
+            "detail": "probes=[True, True, True]"
+          }
+        ]
+      },
+      {
+        "verdict": "PASS",
+        "checks": [
+          {
+            "check": "rto",
+            "status": "PASS",
+            "detail": "rto=852.0ms limit<3000ms"
+          },
+          {
+            "check": "rpo",
+            "status": "PASS",
+            "detail": "unresolved_acknowledged=0"
+          },
+          {
+            "check": "recovery_probes",
+            "status": "PASS",
+            "detail": "probes=[True, True, True]"
+          }
+        ]
+      }
+    ]
+  },
+  "tooling": {
+    "java": "openjdk version \"21.0.13.1\" 2026-11-17",
+    "maven": "\u001b[1mApache Maven 3.8.7\u001b[m",
+    "python": "Python 3.12.3"
+  },
+  "evidence_archive": {
+    "name": "resilient-core-trading-v1.3.0-evidence.zip",
+    "sha256": "64c53d6c3ad0c1ac226b078e10a0862e73a72d1b58cb5f722a67c17740ab5a07",
+    "size_bytes": 29297
+  },
+  "example_files": [
+    "evidence/examples/v1.3.0/acceptance-matrix.md",
+    "evidence/examples/v1.3.0/manifest.json",
+    "evidence/examples/v1.3.0/raw/burst.json",
+    "evidence/examples/v1.3.0/raw/normal.json",
+    "evidence/examples/v1.3.0/raw/steady-1.json",
+    "evidence/examples/v1.3.0/raw/steady-2.json",
+    "evidence/examples/v1.3.0/raw/steady-3.json"
+  ],
+  "release_note": "releases/v1.3.0/README.md"
+}

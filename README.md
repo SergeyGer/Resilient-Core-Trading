@@ -24,8 +24,7 @@ limit utilization, exactly **one** 80 % warning and **zero** 100 % alerts.
 | v1.0 Post trade | Kafka, Avro, ClickHouse, limit monitor, operator console, public release | [Released](https://github.com/SergeyGer/Resilient-Core-Trading/releases/tag/v1.0.0) |
 | v1.1 Sentinel | ML anomaly detector for unusual utilization velocity, rule baseline, determinism and held-out evaluation | [Released](https://github.com/SergeyGer/Resilient-Core-Trading/releases/tag/v1.1.0) |
 | v2.0 Assistant | Offline incident investigation assistant with a local model, fixed read-only query catalogue, validated JSON reports and offline isolation | [Released](https://github.com/SergeyGer/Resilient-Core-Trading/releases/tag/v2.0.0) |
-| v1.1 Sentinel | Optional ML anomaly detection with held-out evaluation | Planned |
-| v2.0 Assistant | Local read-only incident investigation assistant | Planned |
+| v1.3 Acceptance certificate | Independently graded v1.0 acceptance certificate on the declared host class under the owner-accepted targets of ADR 0010 | [Released](https://github.com/SergeyGer/Resilient-Core-Trading/releases/tag/v1.3.0) |
 
 The full development and acceptance specification is versioned in
 [`docs/specification/`](docs/specification/). The DOCX file is the binding document; a
@@ -120,9 +119,18 @@ tagged releases; every release attaches its acceptance evidence to the tag.
 | [v1.0.0](https://github.com/SergeyGer/Resilient-Core-Trading/releases/tag/v1.0.0) | Kafka, ClickHouse, post-trade limit monitor, operator console and public release | Acceptance trade with repeated delivery, independent analytical verdict, F06-F09 matrix, benchmark actuals and evidence archive |
 | [v1.1.0](https://github.com/SergeyGer/Resilient-Core-Trading/releases/tag/v1.1.0) | ML Sentinel anomaly detector with a rule baseline and held-out evaluation | ML01/ML02 evidence with the committed corpus manifest, per-episode results, data-quality checks, and the v1 regression with the model enabled and disabled |
 | [v2.0.0](https://github.com/SergeyGer/Resilient-Core-Trading/releases/tag/v2.0.0) | Offline incident investigation assistant | AI01 held-out incident correctness, AI02 warm/cold timing, AI03 offline isolation with outbound denial, plus the v1 regression re-run |
+| [v1.3.0](https://github.com/SergeyGer/Resilient-Core-Trading/releases/tag/v1.3.0) | Acceptance certificate on the declared host class (no functional change) | Three graded steady runs, burst, three witnessed failovers with RPO/RTO, replay and independent trade reconciliation; full archive and acceptance matrix attached to the tag |
 
 Every release tags a commit whose quality gates pass and attaches its acceptance evidence,
 including the machine-readable failure-matrix result and independent verifier verdicts.
+
+The v1.0 numerical performance gate is certified in two host classes under ADR
+[0008](docs/adr/0008-reference-host-performance-limits.md),
+[0009](docs/adr/0009-64gib-certification-host.md) and
+[0010](docs/adr/0010-accepted-v1-targets-declared-host.md): the declared host class is certified by
+`make certify-v1` (at least 1,000 accepted placements/s and durable p99 at most 2,500 ms in three
+graded runs), while the original 5,000/s and p99 limits remain the capacity goal for the designated
+performance host certified by `make certify-laptop`.
 
 ## Layout
 
