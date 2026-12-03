@@ -44,3 +44,4 @@ logs/
 
 # Maven shade plugin working copy
 **/dependency-reduced-pom.xml
+host-report.json

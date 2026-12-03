@@ -26,6 +26,9 @@ test: build ## Run unit, property and oracle tests plus the verifier and docs ga
 test-integration: build ## Run the PostgreSQL journal integration suite (requires the core profile)
 	$(MVN) -B -pl services/engine test -Dtest=JournalEngineIntegrationTest
 
+up-infra: build ## Start the core Compose infrastructure without host services (certification driver owns the hosts)
+	@docker compose -f deploy/compose/docker-compose.core.yml up -d --wait
+
 up-core: build ## Start the minimal core profile, apply migrations and wait for readiness
 	docker compose -f $(COMPOSE_CORE) up -d --wait
 	java -jar $(ENGINE_JAR) migrate

@@ -1,0 +1,55 @@
+name: Heavy certification (64 GiB laptop runner)
+
+# Heavy campaigns run only on the operator laptop through a self-hosted runner; the runner polls
+# GitHub outbound, so no inbound ports are required. Never enable this workflow for fork PRs.
+on:
+  workflow_dispatch:
+    inputs:
+      profile:
+        description: Certification profile
+        type: choice
+        options: [performance, host-class]
+        default: performance
+      failover_trials:
+        description: Include failover trials (slower)
+        type: boolean
+        default: true
+
+concurrency:
+  group: rct-heavy
+  cancel-in-progress: false
+
+jobs:
+  certify:
+    name: certify-${{ inputs.profile }}
+    runs-on: [self-hosted, linux, x64, rct-perf]
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Host capability report
+        run: python3 scripts/host_budget.py --json --out host-report.json
+      - name: Build the reactor
+        run: mvn -B -q -DskipTests package
+      - name: Start the core infrastructure
+        run: make up-infra
+      - name: Run the certification
+        run: python3 scripts/certify.py --profile ${{ inputs.profile }}
+      - name: Upload evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: certify-${{ inputs.profile }}-${{ github.run_id }}
+          path: |
+            runs/certify-*/
+            runs/latest-certify
+            host-report.json
+          retention-days: 90
+      - name: Upload failure logs
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: certify-logs-${{ github.run_id }}
+          path: runs/v1-stack/logs/
+          retention-days: 30
