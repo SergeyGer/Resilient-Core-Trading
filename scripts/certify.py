@@ -243,24 +243,33 @@ def failover_trial(run_id: str, trial: int, load_rate: float, duration: int) -> 
             os.kill(int(pid_file.read_text().strip()), 9)
     except (OSError, ValueError):
         pass
-    while time.monotonic() - killed_at < 30:
+    try:
+        while time.monotonic() - killed_at < 30:
+            try:
+                code, receipt, _ = servers.run_client([
+                    "place", "--target", f"127.0.0.1:{v1_admin.GATEWAY_PORT}",
+                    "--session", "fx1", "--side", "SELL", "--price-ticks", "12000",
+                    "--lots", "100", "--command-id", f"rto-probe/{run_id}/{trial}/{len(probes)}",
+                    "--retry-attempts", "1", "--retry-delay-ms", "0"],
+                    seller_token, timeout=8)
+            except (subprocess.TimeoutExpired, OSError):
+                code, receipt = 1, None
+            if code == 0 and receipt:
+                probes.append(True)
+                acknowledged.append(str(receipt.get("command_id")))
+                if len(probes) >= 3:
+                    rto_ms = (time.monotonic() - killed_at) * 1000.0
+                    break
+            else:
+                probes.append(False)
+            time.sleep(0.2)
+    finally:
+        if background.poll() is None:
+            background.kill()
         try:
-            code, receipt, _ = servers.run_client([
-                "place", "--target", f"127.0.0.1:{v1_admin.GATEWAY_PORT}",
-                "--session", "fx1", "--side", "SELL", "--price-ticks", "12000",
-                "--lots", "100", "--command-id", f"rto-probe/{run_id}/{trial}/{len(probes)}"],
-                seller_token, timeout=10)
-        except OSError:
-            code, receipt = 1, None
-        if code == 0 and receipt:
-            probes.append(True)
-            acknowledged.append(str(receipt.get("command_id")))
-            if len(probes) >= 3:
-                rto_ms = (time.monotonic() - killed_at) * 1000.0
-                break
-        else:
-            probes.append(False)
-        time.sleep(0.2)
+            background.wait(timeout=30)
+        except subprocess.TimeoutExpired:
+            background.kill()
     background.wait(timeout=300)
     # RPO is authoritative from the durable journal: every acknowledged command must be present.
     rpo_missing = 0
@@ -421,9 +430,14 @@ def main() -> int:
             require_memory_headroom("failover")
             fresh_stack("fx1")
             for trial in range(1, 2 if args.profile == "quick" else 4):
-                trials.append(failover_trial(run_id, trial, failover_load, failover_duration))
-                print(f"  failover-{trial}: rto {trials[-1]['rto_ms']}ms "
-                      f"rpo_missing {trials[-1]['rpo_missing']}", flush=True)
+                try:
+                    record = failover_trial(run_id, trial, failover_load, failover_duration)
+                except Exception as error:  # noqa: BLE001 - a single trial never aborts the bundle
+                    record = {"trial": trial, "rto_ms": None, "rpo_missing": None,
+                              "probes": [], "driver_error": str(error)[:600]}
+                trials.append(record)
+                print(f"  failover-{trial}: rto {record.get('rto_ms')}ms "
+                      f"rpo_missing {record.get('rpo_missing')}", flush=True)
         grading = grade_bundle([run for run in manifest["runs"] if run["kind"] == "steady"],
                                [run for run in manifest["runs"] if run["kind"] == "normal"],
                                trials, target_profile)
@@ -445,6 +459,18 @@ def main() -> int:
         if grading["verdict"] == "PASS":
             return 0
         return 1 if grading["verdict"] == "FAIL" else 2
+    except Exception as error:  # noqa: BLE001 - archive partial evidence instead of crashing
+        import traceback
+        traceback.print_exc()
+        manifest["driver_error"] = str(error)[:1000]
+        manifest["verdict"] = "BLOCKED"
+        manifest["finished_at_epoch_ms"] = int(time.time() * 1000)
+        try:
+            (run_dir / "manifest.json").write_text(json.dumps(manifest, indent=2) + "\n")
+        finally:
+            print(f"  driver error: {manifest['driver_error']}")
+            print(f"evidence: {run_dir}")
+        return 2
     finally:
         v1_admin.stop_host_processes()
 
