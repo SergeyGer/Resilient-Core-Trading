@@ -72,7 +72,8 @@ def fsync_probe(directory: Path, samples: int = 40) -> dict:
         with open(path, "wb") as handle:
             handle.write(b"x" * PROBE_BYTES)
             handle.flush()
-            os.fdatasync(handle.fileno())
+            # fdatasync is Unix-only; Windows uses fsync for the same durability point.
+            getattr(os, "fdatasync", os.fsync)(handle.fileno())
     finally:
         path.unlink(missing_ok=True)
     ordered = sorted(latencies)
