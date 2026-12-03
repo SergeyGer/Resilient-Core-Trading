@@ -40,35 +40,85 @@ jobs:
           fetch-depth: 0
       - name: Verify MSYS2 UCRT64 tools
         shell: cmd
-        run: '"%INPUT_MSYS_ROOT%\usr\bin\bash.exe" deploy/laptop/msys-run.sh check'
+        run: |
+          set "MSYSTEM=UCRT64"
+          set "BASH="
+          if exist "%INPUT_MSYS_ROOT%\usr\bin\bash.exe" set "BASH=%INPUT_MSYS_ROOT%\usr\bin\bash.exe"
+          if not defined BASH if exist "C:\msys64\usr\bin\bash.exe" set "BASH=C:\msys64\usr\bin\bash.exe"
+          if not defined BASH if exist "C:\msys2\usr\bin\bash.exe" set "BASH=C:\msys2\usr\bin\bash.exe"
+          if not defined BASH if exist "%USERPROFILE%\msys64\usr\bin\bash.exe" set "BASH=%USERPROFILE%\msys64\usr\bin\bash.exe"
+          if not defined BASH for /f "delims=" %%i in ('where bash 2^>nul') do if not defined BASH set "BASH=%%i"
+          if not defined BASH (echo MSYS2 bash not found; echo set msys_root input to the MSYS2 root & exit /b 2)
+          echo using bash: %BASH%
+          "%BASH%" deploy/laptop/msys-run.sh check
         env:
           INPUT_MSYS_ROOT: ${{ inputs.msys_root }}
           INPUT_MAVEN_BIN: ${{ inputs.maven_bin }}
           INPUT_JAVA_HOME: ${{ inputs.java_home }}
       - name: Host capability report
         shell: cmd
-        run: '"%INPUT_MSYS_ROOT%\usr\bin\bash.exe" deploy/laptop/msys-run.sh host'
+        run: |
+          set "MSYSTEM=UCRT64"
+          set "BASH="
+          if exist "%INPUT_MSYS_ROOT%\usr\bin\bash.exe" set "BASH=%INPUT_MSYS_ROOT%\usr\bin\bash.exe"
+          if not defined BASH if exist "C:\msys64\usr\bin\bash.exe" set "BASH=C:\msys64\usr\bin\bash.exe"
+          if not defined BASH if exist "C:\msys2\usr\bin\bash.exe" set "BASH=C:\msys2\usr\bin\bash.exe"
+          if not defined BASH if exist "%USERPROFILE%\msys64\usr\bin\bash.exe" set "BASH=%USERPROFILE%\msys64\usr\bin\bash.exe"
+          if not defined BASH for /f "delims=" %%i in ('where bash 2^>nul') do if not defined BASH set "BASH=%%i"
+          if not defined BASH (echo MSYS2 bash not found; echo set msys_root input to the MSYS2 root & exit /b 2)
+          echo using bash: %BASH%
+          "%BASH%" deploy/laptop/msys-run.sh host
         env:
           INPUT_MSYS_ROOT: ${{ inputs.msys_root }}
           INPUT_MAVEN_BIN: ${{ inputs.maven_bin }}
           INPUT_JAVA_HOME: ${{ inputs.java_home }}
       - name: Build reactor
         shell: cmd
-        run: '"%INPUT_MSYS_ROOT%\usr\bin\bash.exe" deploy/laptop/msys-run.sh build'
+        run: |
+          set "MSYSTEM=UCRT64"
+          set "BASH="
+          if exist "%INPUT_MSYS_ROOT%\usr\bin\bash.exe" set "BASH=%INPUT_MSYS_ROOT%\usr\bin\bash.exe"
+          if not defined BASH if exist "C:\msys64\usr\bin\bash.exe" set "BASH=C:\msys64\usr\bin\bash.exe"
+          if not defined BASH if exist "C:\msys2\usr\bin\bash.exe" set "BASH=C:\msys2\usr\bin\bash.exe"
+          if not defined BASH if exist "%USERPROFILE%\msys64\usr\bin\bash.exe" set "BASH=%USERPROFILE%\msys64\usr\bin\bash.exe"
+          if not defined BASH for /f "delims=" %%i in ('where bash 2^>nul') do if not defined BASH set "BASH=%%i"
+          if not defined BASH (echo MSYS2 bash not found; echo set msys_root input to the MSYS2 root & exit /b 2)
+          echo using bash: %BASH%
+          "%BASH%" deploy/laptop/msys-run.sh build
         env:
           INPUT_MSYS_ROOT: ${{ inputs.msys_root }}
           INPUT_MAVEN_BIN: ${{ inputs.maven_bin }}
           INPUT_JAVA_HOME: ${{ inputs.java_home }}
       - name: Start core infrastructure
         shell: cmd
-        run: '"%INPUT_MSYS_ROOT%\usr\bin\bash.exe" deploy/laptop/msys-run.sh infra'
+        run: |
+          set "MSYSTEM=UCRT64"
+          set "BASH="
+          if exist "%INPUT_MSYS_ROOT%\usr\bin\bash.exe" set "BASH=%INPUT_MSYS_ROOT%\usr\bin\bash.exe"
+          if not defined BASH if exist "C:\msys64\usr\bin\bash.exe" set "BASH=C:\msys64\usr\bin\bash.exe"
+          if not defined BASH if exist "C:\msys2\usr\bin\bash.exe" set "BASH=C:\msys2\usr\bin\bash.exe"
+          if not defined BASH if exist "%USERPROFILE%\msys64\usr\bin\bash.exe" set "BASH=%USERPROFILE%\msys64\usr\bin\bash.exe"
+          if not defined BASH for /f "delims=" %%i in ('where bash 2^>nul') do if not defined BASH set "BASH=%%i"
+          if not defined BASH (echo MSYS2 bash not found; echo set msys_root input to the MSYS2 root & exit /b 2)
+          echo using bash: %BASH%
+          "%BASH%" deploy/laptop/msys-run.sh infra
         env:
           INPUT_MSYS_ROOT: ${{ inputs.msys_root }}
           INPUT_MAVEN_BIN: ${{ inputs.maven_bin }}
           INPUT_JAVA_HOME: ${{ inputs.java_home }}
       - name: Run certification
         shell: cmd
-        run: '"%INPUT_MSYS_ROOT%\usr\bin\bash.exe" deploy/laptop/msys-run.sh certify ${{ inputs.profile }}'
+        run: |
+          set "MSYSTEM=UCRT64"
+          set "BASH="
+          if exist "%INPUT_MSYS_ROOT%\usr\bin\bash.exe" set "BASH=%INPUT_MSYS_ROOT%\usr\bin\bash.exe"
+          if not defined BASH if exist "C:\msys64\usr\bin\bash.exe" set "BASH=C:\msys64\usr\bin\bash.exe"
+          if not defined BASH if exist "C:\msys2\usr\bin\bash.exe" set "BASH=C:\msys2\usr\bin\bash.exe"
+          if not defined BASH if exist "%USERPROFILE%\msys64\usr\bin\bash.exe" set "BASH=%USERPROFILE%\msys64\usr\bin\bash.exe"
+          if not defined BASH for /f "delims=" %%i in ('where bash 2^>nul') do if not defined BASH set "BASH=%%i"
+          if not defined BASH (echo MSYS2 bash not found; echo set msys_root input to the MSYS2 root & exit /b 2)
+          echo using bash: %BASH%
+          "%BASH%" deploy/laptop/msys-run.sh certify ${{ inputs.profile }}
         env:
           INPUT_MSYS_ROOT: ${{ inputs.msys_root }}
           INPUT_MAVEN_BIN: ${{ inputs.maven_bin }}

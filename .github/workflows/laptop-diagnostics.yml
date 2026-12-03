@@ -18,7 +18,17 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: Collect environment report
         shell: cmd
-        run: '"%INPUT_MSYS_ROOT%\usr\bin\bash.exe" deploy/laptop/msys-run.sh diag > diag.txt 2>&1'
+        run: |
+          set "MSYSTEM=UCRT64"
+          set "BASH="
+          if exist "%INPUT_MSYS_ROOT%\usr\bin\bash.exe" set "BASH=%INPUT_MSYS_ROOT%\usr\bin\bash.exe"
+          if not defined BASH if exist "C:\msys64\usr\bin\bash.exe" set "BASH=C:\msys64\usr\bin\bash.exe"
+          if not defined BASH if exist "C:\msys2\usr\bin\bash.exe" set "BASH=C:\msys2\usr\bin\bash.exe"
+          if not defined BASH if exist "%USERPROFILE%\msys64\usr\bin\bash.exe" set "BASH=%USERPROFILE%\msys64\usr\bin\bash.exe"
+          if not defined BASH for /f "delims=" %%i in ('where bash 2^>nul') do if not defined BASH set "BASH=%%i"
+          if not defined BASH (echo MSYS2 bash not found > diag.txt & exit /b 2)
+          echo using bash: %BASH%> diag.txt
+          "%BASH%" deploy/laptop/msys-run.sh diag >> diag.txt 2>&1
         env:
           INPUT_MSYS_ROOT: ${{ inputs.msys_root }}
       - name: Show report
