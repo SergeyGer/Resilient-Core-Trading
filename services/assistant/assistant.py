@@ -495,23 +495,33 @@ def validate_report(report: dict) -> list[str]:
 
 def build_report(incident_id: str, revision: str, t0_ms: int, from_ms: int, to_ms: int,
                  model_info: dict) -> dict:
+    started = time.monotonic()
     evidence, queries, missing, metrics, logs = execute_catalogue(from_ms, to_ms)
+    print(json.dumps({"event": "catalogue_done", "incident_id": incident_id,
+                      "queries": len(queries), "evidence": len(evidence),
+                      "elapsed_ms": round((time.monotonic() - started) * 1000.0, 1)}), flush=True)
     deterministic = False
     hypothesis = None
     model_latency = {}
     if model_info.get("available"):
         prompt = build_prompt(incident_id, t0_ms, to_ms, evidence, missing)
         try:
+            print(json.dumps({"event": "model_generate_started", "incident_id": incident_id,
+                              "prompt_chars": len(prompt)}), flush=True)
             generation = model_generate(prompt)
             parsed = parse_model_response(generation.get("response", ""))
             model_latency = {"first_token_ms": generation.get("first_token_ms"),
                              "total_ms": generation.get("total_ms"),
                              "eval_count": generation.get("eval_count")}
+            print(json.dumps({"event": "model_generate_done", "incident_id": incident_id,
+                              "total_ms": generation.get("total_ms")}), flush=True)
             if parsed is not None:
                 hypothesis = parsed
             else:
                 deterministic = True
-        except (OSError, urllib.error.URLError, ValueError, TimeoutError):
+        except (OSError, urllib.error.URLError, ValueError, TimeoutError) as failure:
+            print(json.dumps({"event": "model_failed", "incident_id": incident_id,
+                              "error": f"{type(failure).__name__}: {failure}"}), flush=True)
             deterministic = True
     else:
         deterministic = True
@@ -719,9 +729,16 @@ def start_initial(incident: dict) -> dict:
             scheduled = True
 
     def worker() -> None:
+        started = time.monotonic()
+        print(json.dumps({"event": "initial_started", "incident_id": incident_id}), flush=True)
         try:
-            handle_initial(incident)
-        except Exception:  # noqa: BLE001 - never leave the in-flight state stuck
+            report = handle_initial(incident)
+            print(json.dumps({"event": "initial_completed", "incident_id": incident_id,
+                              "elapsed_ms": round((time.monotonic() - started) * 1000.0, 1),
+                              "status": report.get("status")}), flush=True)
+        except Exception as failure:  # noqa: BLE001 - never leave the in-flight state stuck
+            print(json.dumps({"event": "initial_failed", "incident_id": incident_id,
+                              "error": f"{type(failure).__name__}: {failure}"}), flush=True)
             traceback.print_exc()
         finally:
             with INFLIGHT_LOCK:
