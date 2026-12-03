@@ -1411,7 +1411,7 @@ public final class JournalEngine implements AutoCloseable {
             Files.createDirectories(directory);
             try (Connection connection = db.connect()) {
                 BookRow row = readBookRow(connection, false);
-                Recovery recovery = rebuild(connection, row.lastSequence(), row.lastBookHash());
+                Recovery recovery = rebuild(connection, row.lastSequence(), row.lastHistoryHash());
                 String document = recovery.book().canonicalDocument();
                 String hash = recovery.book().bookHash();
                 String historyHash = recovery.hash();
@@ -1434,7 +1434,11 @@ public final class JournalEngine implements AutoCloseable {
                 position.put("epoch", row.epoch());
                 position.put("lease_expired", row.leaseExpired());
                 position.put("last_sequence", row.lastSequence());
-                position.put("last_book_hash", row.lastBookHash());
+                // The verifier contract requires the canonical hash in the book position; the
+                // fenced chain hash stays available separately (ADR 0011).
+                position.put("last_book_hash", hash);
+                position.put("history_hash", historyHash);
+                position.put("fence_history_hash", row.lastHistoryHash());
                 position.put("limit_version", row.limitVersion());
                 write(directory.resolve("book_position.json"), Json.write(position) + "\n");
                 long elapsed = (System.nanoTime() - started) / 1_000_000L;
