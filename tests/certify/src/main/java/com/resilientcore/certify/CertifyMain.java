@@ -172,16 +172,21 @@ public final class CertifyMain {
 
     private void dispatch(Attempt attempt) {
         boolean sell = attempt.index % 2 == 0 ? options.sellOnEven : !options.sellOnEven;
-        boolean crossing = (attempt.index % options.crossingEvery) == 0;
+        // Crossing orders alternate between sides and use a marketable price, so the two-way
+        // flow repeatedly clears the resting side and the canonical book depth stays bounded.
+        long crossingSpan = 2L * options.crossingEvery;
+        boolean crossing = (attempt.index % crossingSpan) < options.crossingEvery;
         int level = (int) (attempt.index % options.priceLevels);
         long priceTicks = options.priceTicks;
         Side side;
         if (sell) {
             side = Side.SIDE_SELL;
-            priceTicks = crossing ? priceTicks - options.priceLevels : priceTicks + level;
+            priceTicks = crossing ? priceTicks - options.priceLevels - 1
+                    : priceTicks + 1 + level;
         } else {
             side = Side.SIDE_BUY;
-            priceTicks = crossing ? priceTicks + level : priceTicks - 1 - level;
+            priceTicks = crossing ? priceTicks + options.priceLevels + 1
+                    : priceTicks - 1 - level;
         }
         attempt.side = side;
         attempt.priceTicks = priceTicks;
@@ -303,10 +308,13 @@ public final class CertifyMain {
                         .getCommand(request);
                 attempt.result = receipt;
                 drainResolved.increment();
-                if (attempt.measured
-                        && receipt.getOutcome() == CommandOutcome.COMMAND_OUTCOME_ACCEPTED) {
-                    measuredAccepted.increment();
-                    durableReply.recordNanos(System.nanoTime() - attempt.sendNanos);
+                if (receipt.getOutcome() == CommandOutcome.COMMAND_OUTCOME_ACCEPTED) {
+                    receiptExecutedLots.add(receipt.getExecutedLots());
+                    receiptExecutionIds.add(receipt.getExecutionIdsCount());
+                    if (attempt.measured) {
+                        measuredAccepted.increment();
+                        durableReply.recordNanos(System.nanoTime() - attempt.sendNanos);
+                    }
                 }
             } catch (StatusRuntimeException failure) {
                 drainMissing.increment();

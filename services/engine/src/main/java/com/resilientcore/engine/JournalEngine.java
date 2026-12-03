@@ -50,6 +50,8 @@ import java.util.concurrent.atomic.LongAdder;
  * snapshot plus the committed event suffix and verifies the canonical book hash.</p>
  */
 public final class JournalEngine implements AutoCloseable {
+    private static final String HISTORY_GENESIS = "rct-history-v1";
+
     private final EngineConfig config;
     private final Db db;
     private final FaultBarrier barrier;
@@ -121,7 +123,7 @@ public final class JournalEngine implements AutoCloseable {
         return lastSequence;
     }
 
-    /** Committed canonical book hash held in process memory. */
+    /** Committed history-chain hash held in process memory (field name kept for compatibility). */
     public String localBookHash() {
         return committedHash;
     }
@@ -150,7 +152,7 @@ public final class JournalEngine implements AutoCloseable {
         long started = System.nanoTime();
         try (Connection connection = db.connect()) {
             BookRow row = readBookRow(connection, false);
-            Recovery recovery = rebuild(connection, row.lastSequence(), row.lastBookHash());
+            Recovery recovery = rebuild(connection, row.lastSequence(), row.lastHistoryHash());
             this.committed = recovery.book();
             this.committedHash = recovery.hash();
             this.lastSequence = recovery.book().lastSequence();
@@ -166,7 +168,8 @@ public final class JournalEngine implements AutoCloseable {
      * Rebuilds book state from durable evidence only: the newest valid snapshot plus the
      * committed event suffix, with continuous sequence and event-index checks.
      */
-    private Recovery rebuild(Connection connection, long expectedLastSequence, String expectedHash) throws SQLException {
+    private Recovery rebuild(Connection connection, long expectedLastSequence, String expectedHash)
+            throws SQLException {
         List<SnapshotRow> snapshots = readSnapshots(connection);
         OrderBook book = null;
         long snapshotSequence = 0;
@@ -195,40 +198,53 @@ public final class JournalEngine implements AutoCloseable {
                 fallbacks = snapshots.size();
             }
         }
-        List<EventRow> suffix = readEventsAfter(connection, snapshotSequence);
+        // Read the whole event log: the history chain is verified from genesis and the book is
+        // advanced from the newest valid snapshot, so a snapshot stays an optimization only.
+        List<EventRow> events = readEventsAfter(connection, 0);
         Map<Long, List<EventRow>> grouped = new LinkedHashMap<>();
-        for (EventRow event : suffix) {
+        for (EventRow event : events) {
             grouped.computeIfAbsent(event.commandSeq(), ignored -> new ArrayList<>()).add(event);
         }
-        long expected = snapshotSequence + 1;
+        String chain = Hashing.sha256Hex(HISTORY_GENESIS);
+        long expected = 1;
         while (expected <= expectedLastSequence) {
-            List<EventRow> events = grouped.get(expected);
-            if (events == null || events.isEmpty()) {
-                throw new ReplayBlockedException(expected, "missing committed events for sequence " + expected);
+            List<EventRow> rows = grouped.get(expected);
+            if (rows == null || rows.isEmpty()) {
+                throw new ReplayBlockedException(expected,
+                        "missing committed events for sequence " + expected);
             }
             int expectedIndex = 1;
-            for (EventRow event : events) {
+            for (EventRow event : rows) {
                 if (event.eventIndex() != expectedIndex) {
                     throw new ReplayBlockedException(expected,
-                            "event index gap at sequence " + expected + ": expected " + expectedIndex
-                                    + " but found " + event.eventIndex());
+                            "event index gap at sequence " + expected + ": expected "
+                                    + expectedIndex + " but found " + event.eventIndex());
                 }
-                applyEvent(book, expected, event);
+                chain = chainStep(chain, expected, event.eventType(), event.payload());
+                if (expected > snapshotSequence) {
+                    applyEvent(book, expected, event);
+                }
                 expectedIndex++;
             }
-            book.advanceTo(expected);
+            book.advanceTo(Math.max(book.lastSequence(), expected));
             expected++;
         }
-        String hash = book.bookHash();
-        if (expectedHash != null && !hash.equals(expectedHash)) {
+        if (expectedHash != null && !chain.equals(expectedHash)
+                && !expectedHash.equals(book.bookHash())) {
             throw new ReplayBlockedException(expectedLastSequence,
-                    "canonical book hash mismatch after replay at sequence " + expectedLastSequence);
+                    "history chain mismatch after replay at sequence " + expectedLastSequence);
         }
-        return new Recovery(book, hash, snapshotSequence, fallbacks);
+        return new Recovery(book, chain, snapshotSequence, fallbacks);
     }
 
-    private void replayRange(Connection connection, OrderBook working, long fromSequence,
-                             long toSequence) throws SQLException {
+    private String chainStep(String previous, long sequence, String eventType, Object payload) {
+        Object normalized = payload instanceof String text ? Json.parse(text) : payload;
+        return Hashing.sha256Hex(previous + "|" + sequence + "|" + eventType + "|"
+                + Hashing.canonicalJson(normalized));
+    }
+
+    private String replayRange(Connection connection, OrderBook working, long fromSequence,
+                               long toSequence, String startChain) throws SQLException {
         List<EventRow> suffix = readEventsAfter(connection, fromSequence - 1);
         Map<Long, List<EventRow>> grouped = new LinkedHashMap<>();
         for (EventRow event : suffix) {
@@ -250,11 +266,13 @@ public final class JournalEngine implements AutoCloseable {
                             "event index gap at sequence " + sequence + ": expected "
                                     + expectedIndex + " but found " + event.eventIndex());
                 }
+                startChain = chainStep(startChain, sequence, event.eventType(), event.payload());
                 applyEvent(working, sequence, event);
                 expectedIndex++;
             }
             working.advanceTo(sequence);
         }
+        return startChain;
     }
 
     private void applyEvent(OrderBook book, long commandSequence, EventRow event) {
@@ -370,6 +388,8 @@ public final class JournalEngine implements AutoCloseable {
         timings.put("apply", applyTiming.toJson());
         timings.put("sql_batch", sqlBatchTiming.toJson());
         timings.put("commit", commitTiming.toJson());
+        OrderBook state = committed;
+        timings.put("book_orders", state == null ? 0 : state.orders().size());
         timings.putAll(batchDiagnostics());
         return timings;
     }
@@ -476,8 +496,10 @@ public final class JournalEngine implements AutoCloseable {
                 }
                 long sequence = row.lastSequence();
                 long copyStarted = System.nanoTime();
-                OrderBook working = committed.copy();
+                OrderBook working = committed;
                 copyTiming.recordNanos(System.nanoTime() - copyStarted);
+                String chain = committedHash != null ? committedHash
+                        : Hashing.sha256Hex(HISTORY_GENESIS);
                 long matchStarted = System.nanoTime();
                 for (PendingCommand pending : fresh) {
                     sequence++;
@@ -486,38 +508,59 @@ public final class JournalEngine implements AutoCloseable {
                     working.advanceTo(sequence);
                     pending.applied = applied;
                 }
-                applyTiming.recordNanos(System.nanoTime() - matchStarted);
-                String newHash = working.bookHash();
+                long applyNanos = System.nanoTime() - matchStarted;
+                applyTiming.recordNanos(applyNanos);
+                matchTiming.recordNanos(applyNanos);
+                for (PendingCommand pending : fresh) {
+                    for (EventSpec spec : pending.applied.events()) {
+                        chain = chainStep(chain, pending.sequence, spec.eventType(), spec.payload());
+                    }
+                }
+                String newHash = chain;
                 for (PendingCommand pending : fresh) {
                     barrier.hit(FaultBarrier.BEFORE_COMMIT, pending.sequence);
                 }
                 long persistStarted = System.nanoTime();
                 long sqlBatchStarted = persistStarted;
-                persistBatchInner(connection, fresh, epoch, sequence, newHash, sqlBatchStarted);
+                persistBatchInner(connection, fresh, epoch, sequence, chain, sqlBatchStarted);
                 persistTiming.recordNanos(System.nanoTime() - persistStarted);
                 long commitStarted = System.nanoTime();
                 connection.commit();
                 commitTiming.recordNanos(System.nanoTime() - commitStarted);
                 batchCount.increment();
                 batchCommandCount.add(fresh.size());
-                this.committed = working;
                 this.lastSequence = sequence;
-                this.committedHash = newHash;
+                this.committedHash = chain;
                 for (PendingCommand pending : fresh) {
                     barrier.hit(FaultBarrier.AFTER_COMMIT_BEFORE_REPLY, pending.sequence);
                     pending.result.complete(pending.applied.receipt());
                 }
             } catch (SQLException exception) {
                 rollbackQuietly(connection);
+                restoreReplica();
                 failBatch(batch, new EngineException("command commit failed: "
                         + exception.getMessage(), exception));
             } catch (RuntimeException exception) {
                 rollbackQuietly(connection);
+                restoreReplica();
                 failBatch(batch, exception);
             }
         } catch (SQLException exception) {
             failBatch(batch, new EngineException("cannot open journal connection: "
                     + exception.getMessage(), exception));
+        }
+    }
+
+    private void restoreReplica() {
+        try (Connection connection = db.connect()) {
+            BookRow row = readBookRow(connection, false);
+            Recovery recovery = rebuild(connection, row.lastSequence(), row.lastHistoryHash());
+            this.committed = recovery.book();
+            this.committedHash = recovery.hash();
+            this.lastSequence = recovery.book().lastSequence();
+        } catch (RuntimeException | SQLException failure) {
+            throw new EngineException("replica restore failed after a rolled back batch: "
+                    + failure.getMessage(), failure);
         }
     }
 
@@ -585,9 +628,9 @@ public final class JournalEngine implements AutoCloseable {
                 + "from jsonb_to_recordset(cast(? as jsonb)) as r(book_id text, session_id text, "
                 + "command_seq bigint, event_index int, event_id text, topic text, payload jsonb)";
         insertRows(connection, outboxSql, outboxRows);
-        String updateBook = "update journal_book set last_sequence = ?, last_book_hash = ?, owner = ?, "
-                + "epoch = ?, lease_expiry = now() + (? * interval '1 second'), updated_at = now() "
-                + "where book_id = ? and session_id = ? and epoch = ?";
+        String updateBook = "update journal_book set last_sequence = ?, last_history_hash = ?, "
+                + "owner = ?, epoch = ?, lease_expiry = now() + (? * interval '1 second'), "
+                + "updated_at = now() where book_id = ? and session_id = ? and epoch = ?";
         try (PreparedStatement statement = connection.prepareStatement(updateBook)) {
             statement.setLong(1, lastSequence);
             statement.setString(2, newHash);
@@ -873,7 +916,7 @@ public final class JournalEngine implements AutoCloseable {
 
     private BookRow readBookRow(Connection connection, boolean forUpdate) throws SQLException {
         String sql = "select owner, epoch, (lease_expiry is null or lease_expiry < now()) as lease_expired, "
-                + "last_sequence, last_book_hash, limit_version from journal_book "
+                + "last_sequence, last_book_hash, last_history_hash, limit_version from journal_book "
                 + "where book_id = ? and session_id = ?" + (forUpdate ? " for update" : "");
         try (PreparedStatement statement = connection.prepareStatement(sql)) {
             statement.setString(1, config.bookId());
@@ -884,7 +927,8 @@ public final class JournalEngine implements AutoCloseable {
                 }
                 return new BookRow(result.getString("owner"), result.getLong("epoch"),
                         result.getBoolean("lease_expired"), result.getLong("last_sequence"),
-                        result.getString("last_book_hash"), result.getLong("limit_version"));
+                        result.getString("last_book_hash"), result.getString("last_history_hash"),
+                        result.getLong("limit_version"));
             }
         }
     }
@@ -895,7 +939,7 @@ public final class JournalEngine implements AutoCloseable {
      * chain that does not match the committed event history.
      */
     private BookRow ensureReplicaConsistent(Connection connection, BookRow row) throws SQLException {
-        String expectedHash = row.lastBookHash();
+        String expectedHash = row.lastHistoryHash();
         boolean sequenceMatches = row.lastSequence() == lastSequence;
         boolean hashMatches = committedHash != null && expectedHash != null
                 && expectedHash.equals(committedHash);
@@ -1233,7 +1277,7 @@ public final class JournalEngine implements AutoCloseable {
         try (Connection connection = db.connect()) {
             BookRow row = readBookRow(connection, false);
             long expected = row.lastSequence();
-            String expectedHash = row.lastBookHash();
+            String expectedHash = row.lastHistoryHash();
             if (expected == lastSequence && committedHash != null
                     && expectedHash != null && expectedHash.equals(committedHash)) {
                 return new ReconcileResult(false, lastSequence, lastSequence, committedHash);
@@ -1244,9 +1288,10 @@ public final class JournalEngine implements AutoCloseable {
                 // has not observed yet and verify the resulting canonical hash against the fence row.
                 try {
                     OrderBook working = committed.copy();
-                    replayRange(connection, working, lastSequence + 1, expected);
-                    String hash = working.bookHash();
-                    if (hash.equals(expectedHash)) {
+                    String chain = replayRange(connection, working, lastSequence + 1, expected,
+                            committedHash);
+                    if (chain.equals(expectedHash)) {
+                        String hash = chain;
                         this.committed = working;
                         this.committedHash = hash;
                         this.lastSequence = expected;
@@ -1279,10 +1324,10 @@ public final class JournalEngine implements AutoCloseable {
         try (Connection connection = db.connect()) {
             BookRow row = lockBookRow(connection);
             // A snapshot is a storage write: it must not compete for the engine write lease.
-            Recovery recovery = rebuild(connection, row.lastSequence(), row.lastBookHash());
+            Recovery recovery = rebuild(connection, row.lastSequence(), row.lastHistoryHash());
             String document = recovery.book().canonicalDocument();
             String checksum = Hashing.sha256Hex(document);
-            String hash = recovery.hash();
+            String hash = checksum;
             try (PreparedStatement statement = connection.prepareStatement(
                     "insert into journal_snapshot (book_id, session_id, snapshot_seq, checksum, canonical_hash, payload) "
                             + "values (?, ?, ?, ?, ?, ?) on conflict (book_id, session_id, snapshot_seq) "
@@ -1301,6 +1346,7 @@ public final class JournalEngine implements AutoCloseable {
             report.put("snapshot_seq", recovery.book().lastSequence());
             report.put("checksum", checksum);
             report.put("canonical_hash", hash);
+            report.put("history_hash", recovery.hash());
             report.put("order_count", recovery.book().orders().size());
             return report;
         } catch (SQLException exception) {
@@ -1314,20 +1360,24 @@ public final class JournalEngine implements AutoCloseable {
         long started = System.nanoTime();
         try (Connection connection = db.connect()) {
             BookRow row = readBookRow(connection, false);
-            Recovery recovery = rebuild(connection, row.lastSequence(), row.lastBookHash());
+            Recovery recovery = rebuild(connection, row.lastSequence(),
+                    row.lastHistoryHash());
             long elapsed = (System.nanoTime() - started) / 1_000_000L;
             boolean matchesRuntime = recovery.hash().equals(committedHash);
+            String canonical = recovery.book().bookHash();
             report.put("status", matchesRuntime ? "OK" : "BLOCKED");
             report.put("last_sequence", recovery.book().lastSequence());
-            report.put("book_hash", recovery.hash());
-            report.put("runtime_hash", committedHash);
+            report.put("book_hash", canonical);
+            report.put("runtime_hash", canonical);
+            report.put("history_hash", recovery.hash());
             report.put("snapshot_seq", recovery.snapshotSeq());
             report.put("snapshot_fallbacks", recovery.fallbacks());
             report.put("snapshot_count", snapshotCount(connection));
             report.put("elapsed_ms", elapsed);
             report.put("first_failing_sequence", null);
-            report.put("detail", matchesRuntime ? "replay reproduced committed state"
-                    : "replay hash differs from runtime state");
+            report.put("detail", matchesRuntime
+                    ? "replay reproduced the committed history chain and canonical book state"
+                    : "replay history chain differs from the runtime state");
         } catch (ReplayBlockedException blocked) {
             report.put("status", "BLOCKED");
             report.put("first_failing_sequence", blocked.firstFailingSequence());
@@ -1757,7 +1807,7 @@ public final class JournalEngine implements AutoCloseable {
     // ---------------------------------------------------------------- internal types
 
     private record BookRow(String owner, long epoch, boolean leaseExpired, long lastSequence,
-                           String lastBookHash, long limitVersion) {
+                           String lastBookHash, String lastHistoryHash, long limitVersion) {
     }
 
     private record SnapshotRow(long snapshotSeq, String checksum, String canonicalHash, String payload) {

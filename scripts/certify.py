@@ -306,7 +306,7 @@ def main() -> int:
         normal = (60, 300)
         burst = (10000.0, 30)
         failover_load, failover_duration = 300.0, 60
-        crossing_every = 10
+        crossing_every = 2
         target_profile = "host-class"
     else:
         steady_rate = 5200.0

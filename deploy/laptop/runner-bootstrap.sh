@@ -22,16 +22,19 @@ RUNNER_DIR="${RUNNER_DIR:-$HOME/actions-runner}"
 LABELS="${RUNNER_LABELS:-rct-perf}"
 RUNNER_NAME="${RUNNER_NAME:-$(hostname)-rct-perf}"
 
+if [ "$(id -u)" = "0" ]; then
+  echo "error: run this script as your normal Linux user, not as root/sudo." >&2
+  echo "       the GitHub Actions runner refuses to configure itself as root;" >&2
+  echo "       this script already calls sudo internally where needed." >&2
+  exit 2
+fi
 case "$(uname -s)" in
   Linux) ;;
   *)
-    cat >&2 <<'MSG'
-This script must run inside WSL2 Ubuntu or native Ubuntu, not in a Windows shell.
-Windows quick start (PowerShell as administrator):
-    wsl --install -d Ubuntu-24.04
-Then open "Ubuntu 24.04" from the Start menu, clone the repository and rerun this script there.
-See deploy/laptop/WINDOWS-QUICKSTART.md.
-MSG
+    echo "error: this script must run inside WSL2 Ubuntu or native Ubuntu, not a Windows shell." >&2
+    echo "       PowerShell (admin): wsl --install -d Ubuntu-24.04" >&2
+    echo "       Then open Ubuntu, clone the repository and rerun the script there." >&2
+    echo "       See deploy/laptop/WINDOWS-QUICKSTART.md" >&2
     exit 2
     ;;
 esac
