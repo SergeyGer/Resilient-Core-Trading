@@ -1,0 +1,571 @@
+{
+  "schema_version": 1,
+  "run_id": "candidate-v1-regression-4534e38",
+  "verdict": "PASS",
+  "git_sha": "4534e387db31e0fcc881ea4e1d804803fe207031",
+  "engine_version": "2.0.0",
+  "release_scope": "v1.0 Post-Trade",
+  "session_id": "fx1",
+  "acceptance_trade": {
+    "receipts": [
+      {
+        "schema_version": 1,
+        "operation": "PlaceLimit",
+        "command_id": "sell-s1-0001",
+        "command_seq": 1,
+        "outcome": "ACCEPTED",
+        "book_id": "EURUSD",
+        "session_id": "fx1",
+        "client_id": "S1",
+        "order_id": "fx1/1",
+        "executed_lots": 0,
+        "remaining_lots": 300,
+        "cancelled_lots": 0,
+        "execution_ids": [],
+        "reason": null,
+        "request_digest": "b87269fd8840eb18b2fd86858ff2b0d72dd1462c2a47ce650030ed09ec4def64",
+        "epoch": 1,
+        "served_by": "engine-b",
+        "_client_attempts": [
+          {
+            "attempt": 1,
+            "at_epoch_ms": 1796317444704,
+            "status": "OK"
+          }
+        ],
+        "_client_started_epoch_ms": 1796317443871,
+        "_client_ack_epoch_ms": 1796317444708
+      },
+      {
+        "schema_version": 1,
+        "operation": "PlaceLimit",
+        "command_id": "sell-s2-0001",
+        "command_seq": 2,
+        "outcome": "ACCEPTED",
+        "book_id": "EURUSD",
+        "session_id": "fx1",
+        "client_id": "S2",
+        "order_id": "fx1/2",
+        "executed_lots": 0,
+        "remaining_lots": 700,
+        "cancelled_lots": 0,
+        "execution_ids": [],
+        "reason": null,
+        "request_digest": "648d24aea9112d606f033da233ac12b878053b1263a6161a67b3e2d0e3b6d531",
+        "epoch": 1,
+        "served_by": "engine-b",
+        "_client_attempts": [
+          {
+            "attempt": 1,
+            "at_epoch_ms": 1796317446243,
+            "status": "OK"
+          }
+        ],
+        "_client_started_epoch_ms": 1796317445654,
+        "_client_ack_epoch_ms": 1796317446245
+      },
+      {
+        "schema_version": 1,
+        "operation": "PlaceLimit",
+        "command_id": "buy-0001",
+        "command_seq": 3,
+        "outcome": "ACCEPTED",
+        "book_id": "EURUSD",
+        "session_id": "fx1",
+        "client_id": "B",
+        "order_id": "fx1/3",
+        "executed_lots": 600,
+        "remaining_lots": 0,
+        "cancelled_lots": 0,
+        "execution_ids": [
+          "fx1/3/1",
+          "fx1/3/2"
+        ],
+        "reason": null,
+        "request_digest": "e7b228a56ae7bb58a58bd891fe2779f152e54431a2de1c75f898b064d802cb44",
+        "epoch": 1,
+        "served_by": "engine-b",
+        "_client_attempts": [
+          {
+            "attempt": 1,
+            "at_epoch_ms": 1796317447854,
+            "status": "OK"
+          }
+        ],
+        "_client_started_epoch_ms": 1796317447317,
+        "_client_ack_epoch_ms": 1796317447856
+      }
+    ],
+    "buy_receipt": {
+      "schema_version": 1,
+      "operation": "PlaceLimit",
+      "command_id": "buy-0001",
+      "command_seq": 3,
+      "outcome": "ACCEPTED",
+      "book_id": "EURUSD",
+      "session_id": "fx1",
+      "client_id": "B",
+      "order_id": "fx1/3",
+      "executed_lots": 600,
+      "remaining_lots": 0,
+      "cancelled_lots": 0,
+      "execution_ids": [
+        "fx1/3/1",
+        "fx1/3/2"
+      ],
+      "reason": null,
+      "request_digest": "e7b228a56ae7bb58a58bd891fe2779f152e54431a2de1c75f898b064d802cb44",
+      "epoch": 1,
+      "served_by": "engine-b",
+      "_client_attempts": [
+        {
+          "attempt": 1,
+          "at_epoch_ms": 1796317447854,
+          "status": "OK"
+        }
+      ],
+      "_client_started_epoch_ms": 1796317447317,
+      "_client_ack_epoch_ms": 1796317447856
+    },
+    "execution_ids": [
+      "fx1/3/1",
+      "fx1/3/2"
+    ]
+  },
+  "repeated_delivery": {
+    "event": "republish_summary",
+    "published": 1,
+    "execution_id": "fx1/3/2"
+  },
+  "marker": {
+    "event": "marker_published",
+    "topic": "run.markers.v1",
+    "partition": 0,
+    "offset": 0,
+    "run_id": "candidate-v1-regression-4534e38",
+    "stage": "relay"
+  },
+  "projection": {
+    "canonical": 2,
+    "raw": 3,
+    "turnover": 6600000,
+    "utilization": 8250,
+    "alerts": [
+      80
+    ],
+    "markers": [
+      "streams"
+    ]
+  },
+  "analytics_verdict": {
+    "fixture_id": "two-fill",
+    "session_id": "fx1",
+    "run_id": "candidate-v1-regression-4534e38",
+    "checks": [
+      {
+        "name": "evidence.session",
+        "status": "PASS",
+        "expected": "fx1",
+        "observed": "fx1",
+        "detail": "journal export belongs to the session"
+      },
+      {
+        "name": "cut.marker_stage",
+        "status": "PASS",
+        "expected": "streams",
+        "observed": "streams",
+        "detail": "terminal marker passed through the stream"
+      },
+      {
+        "name": "cut.unique_executions",
+        "status": "PASS",
+        "expected": 2,
+        "observed": "2",
+        "detail": "unique execution count at the cut"
+      },
+      {
+        "name": "cut.duplicate_deliveries",
+        "status": "PASS",
+        "expected": ">= 1",
+        "observed": "1",
+        "detail": "repeated deliveries are counted and suppressed where the scenario repeats one"
+      },
+      {
+        "name": "cut.integrity_conflicts",
+        "status": "PASS",
+        "expected": 0,
+        "observed": "0",
+        "detail": "no conflicting payloads block certification"
+      },
+      {
+        "name": "canonical.fill_identities",
+        "status": "PASS",
+        "expected": [
+          {
+            "execution_id": "fx1/3/1",
+            "seller_id": "S1",
+            "buyer_id": "B",
+            "price_ticks": 11000,
+            "quantity_lots": 300,
+            "notional_usd_cents": 3300000
+          },
+          {
+            "execution_id": "fx1/3/2",
+            "seller_id": "S2",
+            "buyer_id": "B",
+            "price_ticks": 11000,
+            "quantity_lots": 300,
+            "notional_usd_cents": 3300000
+          }
+        ],
+        "observed": [
+          {
+            "execution_id": "fx1/3/1",
+            "seller_id": "S1",
+            "buyer_id": "B",
+            "price_ticks": 11000,
+            "quantity_lots": 300,
+            "notional_usd_cents": 3300000
+          },
+          {
+            "execution_id": "fx1/3/2",
+            "seller_id": "S2",
+            "buyer_id": "B",
+            "price_ticks": 11000,
+            "quantity_lots": 300,
+            "notional_usd_cents": 3300000
+          }
+        ],
+        "detail": "every canonical fill and both counterparties"
+      },
+      {
+        "name": "canonical.count",
+        "status": "PASS",
+        "expected": 2,
+        "observed": 2,
+        "detail": "one logical execution per execution ID"
+      },
+      {
+        "name": "raw.deliveries",
+        "status": "PASS",
+        "expected": 3,
+        "observed": 3,
+        "detail": "raw deliveries are preserved separately from unique fills"
+      },
+      {
+        "name": "raw.unique_identities",
+        "status": "PASS",
+        "expected": 2,
+        "observed": 2,
+        "detail": "unique raw execution IDs equal the unique fills"
+      },
+      {
+        "name": "turnover.total",
+        "status": "PASS",
+        "expected": 6600000,
+        "observed": "6600000",
+        "detail": "published turnover from unique executions"
+      },
+      {
+        "name": "turnover.utilization",
+        "status": "PASS",
+        "expected": 8250,
+        "observed": "8250",
+        "detail": "utilization in basis points"
+      },
+      {
+        "name": "turnover.limit",
+        "status": "PASS",
+        "expected": 8000000,
+        "observed": "8000000",
+        "detail": "frozen limit carried on the projection"
+      },
+      {
+        "name": "alerts.count_80",
+        "status": "PASS",
+        "expected": 1,
+        "observed": 1,
+        "detail": "one 80% warning"
+      },
+      {
+        "name": "alerts.count_100",
+        "status": "PASS",
+        "expected": 0,
+        "observed": 0,
+        "detail": "zero 100% alerts"
+      },
+      {
+        "name": "alerts.identity_80",
+        "status": "PASS",
+        "expected": {
+          "buyer_id": "B",
+          "session_id": "fx1",
+          "threshold_percent": 80,
+          "turnover_usd_cents": 6600000,
+          "limit_usd_cents": 8000000,
+          "limit_version": 1,
+          "trigger_execution_id": "fx1/3/2",
+          "command_sequence": 3
+        },
+        "observed": {
+          "alert_id": "alert|fx1|B|80",
+          "threshold_percent": "80",
+          "turnover_usd_cents": "6600000",
+          "trigger_execution_id": "fx1/3/2"
+        },
+        "detail": "80% alert identity and triggering execution"
+      },
+      {
+        "name": "integrity.clean",
+        "status": "PASS",
+        "expected": 0,
+        "observed": 0,
+        "detail": "no conflicting payload blocks certification"
+      },
+      {
+        "name": "data_quality.limit_present",
+        "status": "PASS",
+        "expected": 0,
+        "observed": 0,
+        "detail": "a positive limit is seeded for the session"
+      }
+    ],
+    "differences": [],
+    "positions": {
+      "marker": {
+        "stage": "streams",
+        "marker_kind": "end-of-run",
+        "unique_executions": "2",
+        "duplicate_deliveries": "1",
+        "integrity_conflicts": "0",
+        "emitted_at_epoch_ms": "1796317453143"
+      },
+      "canonical_rows": [
+        {
+          "execution_id": "fx1/3/1",
+          "order_id": "fx1/3",
+          "maker_order_id": "fx1/1",
+          "buyer_id": "B",
+          "seller_id": "S1",
+          "price_ticks": "11000",
+          "quantity_lots": "300",
+          "notional_usd_cents": "3300000",
+          "source_offset": "0"
+        },
+        {
+          "execution_id": "fx1/3/2",
+          "order_id": "fx1/3",
+          "maker_order_id": "fx1/2",
+          "buyer_id": "B",
+          "seller_id": "S2",
+          "price_ticks": "11000",
+          "quantity_lots": "300",
+          "notional_usd_cents": "3300000",
+          "source_offset": "1"
+        }
+      ],
+      "raw_deliveries": {
+        "total": 3,
+        "unique": 2
+      },
+      "turnover": [
+        {
+          "buyer_id": "B",
+          "turnover_usd_cents": "6600000",
+          "utilization_bps": "8250",
+          "limit_usd_cents": "8000000",
+          "limit_version": "1"
+        }
+      ],
+      "alerts": [
+        {
+          "alert_id": "alert|fx1|B|80",
+          "threshold_percent": "80",
+          "turnover_usd_cents": "6600000",
+          "trigger_execution_id": "fx1/3/2"
+        }
+      ],
+      "integrity_alerts": [],
+      "data_quality": []
+    },
+    "verdict": "PASS"
+  },
+  "positions": {
+    "relay": {
+      "backlog_rows": 0,
+      "oldest_backlog_age_ms": 0,
+      "max_outbox_id": 0,
+      "cursor": 36157320,
+      "published": 62592,
+      "last_topic": "executions.raw.v1",
+      "last_partition": 2,
+      "last_offset": 1,
+      "cursor_updated_at_epoch_ms": 1796317447891,
+      "event": "relay_status",
+      "state": "RUNNING",
+      "book_id": "EURUSD",
+      "session_id": "fx1",
+      "relay_owner": "relay-local",
+      "published_this_process": 5,
+      "gateway_kafka": {
+        "count": 0,
+        "min_us": 0,
+        "max_us": 0,
+        "mean_us": 0,
+        "p50_us": 0,
+        "p95_us": 0,
+        "p99_us": 0,
+        "p999_us": 0,
+        "sample_every": 16,
+        "sampled": 0,
+        "clock_source": "System.currentTimeMillis"
+      }
+    },
+    "streams": {
+      "event": "streams_status",
+      "state": "RUNNING",
+      "stats": {
+        "unique_executions": 2,
+        "canonical_executions": 2,
+        "duplicate_deliveries": 1,
+        "integrity_conflicts": 0,
+        "missing_limits": 0,
+        "alerts": 1,
+        "state": "RUNNING"
+      }
+    },
+    "sentinel": {
+      "event": "sentinel_status",
+      "model_version": "hst-ensemble-v1",
+      "feature_version": "sentinel-features-v1",
+      "thresholds": {
+        "model_threshold": 0.55,
+        "rule_rate_multiplier": 4,
+        "rule_utilization_change_bps": 400,
+        "rule_min_distinct_orders": 5,
+        "rule_min_turnover_rate_cents_per_sec": 0
+      },
+      "stats": {
+        "state": "RUNNING",
+        "model_enabled": true,
+        "events": 2,
+        "duplicates": 0,
+        "late_events": 0,
+        "invalid_events": 0,
+        "data_quality_events": 0,
+        "model_alerts": 0,
+        "rule_alerts": 0,
+        "alerts_published": 0,
+        "model_learned_events": 2,
+        "scoring_samples": 2,
+        "last_score_nanos": 172014
+      },
+      "data_quality": {
+        "invalid_events": 0,
+        "late_events": 0,
+        "null_rate_shift_events": 0
+      }
+    },
+    "connector": {
+      "name": "analytics-sink",
+      "connector": {
+        "state": "RUNNING",
+        "worker_id": "connect:8083"
+      },
+      "tasks": [
+        {
+          "id": 0,
+          "state": "RUNNING",
+          "worker_id": "connect:8083"
+        }
+      ],
+      "type": "sink"
+    },
+    "kafka": {
+      "canonical": "executions.canonical.v1:0:0\nexecutions.canonical.v1:1:0\nexecutions.canonical.v1:2:3",
+      "raw": "executions.raw.v1:0:0\nexecutions.raw.v1:1:0\nexecutions.raw.v1:2:3"
+    },
+    "journal": {
+      "backlog_rows": 0,
+      "oldest_backlog_age_ms": 0,
+      "max_outbox_id": 0,
+      "cursor": 36157320,
+      "published": 62592,
+      "last_topic": "executions.raw.v1",
+      "last_partition": 2,
+      "last_offset": 1,
+      "cursor_updated_at_epoch_ms": 1796317447891,
+      "event": "relay_status",
+      "state": "RUNNING",
+      "book_id": "EURUSD",
+      "session_id": "fx1",
+      "relay_owner": "relay-local",
+      "published_this_process": 5,
+      "gateway_kafka": {
+        "count": 0,
+        "min_us": 0,
+        "max_us": 0,
+        "mean_us": 0,
+        "p50_us": 0,
+        "p95_us": 0,
+        "p99_us": 0,
+        "p999_us": 0,
+        "sample_every": 16,
+        "sampled": 0,
+        "clock_source": "System.currentTimeMillis"
+      }
+    }
+  },
+  "checks": [
+    {
+      "id": "trade.buy_filled",
+      "status": "PASS",
+      "detail": "buy receipt fx1/3 executions ['fx1/3/1', 'fx1/3/2']",
+      "expected": null,
+      "observed": null
+    },
+    {
+      "id": "delivery.repeated_at_new_offset",
+      "status": "PASS",
+      "detail": "replayed F2 at offset {'event': 'republish_summary', 'published': 1, 'execution_id': 'fx1/3/2'}",
+      "expected": null,
+      "observed": null
+    },
+    {
+      "id": "cut.projection_reached",
+      "status": "PASS",
+      "detail": "projection {'canonical': 2, 'raw': 3, 'turnover': 6600000, 'utilization': 8250, 'alerts': [80], 'markers': ['streams']}",
+      "expected": null,
+      "observed": null
+    },
+    {
+      "id": "verify.core",
+      "status": "PASS",
+      "detail": "core verifier verdict PASS",
+      "expected": null,
+      "observed": null
+    },
+    {
+      "id": "verify.analytics",
+      "status": "PASS",
+      "detail": "analytics verifier verdict PASS: []",
+      "expected": null,
+      "observed": null
+    },
+    {
+      "id": "journal.replay_ready",
+      "status": "PASS",
+      "detail": "replay status OK",
+      "expected": null,
+      "observed": null
+    },
+    {
+      "id": "positions.relay_drained",
+      "status": "PASS",
+      "detail": "relay backlog 0",
+      "expected": null,
+      "observed": null
+    }
+  ],
+  "reproduction": "make up-v1 && make demo-v1"
+}

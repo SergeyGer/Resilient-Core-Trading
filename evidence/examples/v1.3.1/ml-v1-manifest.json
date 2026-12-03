@@ -1,0 +1,646 @@
+{
+  "schema_version": 1,
+  "run_id": "ml-v1-20261203T172337Z-4bb315",
+  "release_scope": "v1.1 Sentinel",
+  "git_sha": "4534e387db31e0fcc881ea4e1d804803fe207031",
+  "engine_version": "2.0.0",
+  "model_version": "hst-ensemble-v1",
+  "feature_version": "sentinel-features-v1",
+  "environment": {
+    "cpu": "Intel Xeon Processor (Skylake, IBRS, no TSX)",
+    "cores": 8,
+    "memory_bytes": 16372264960,
+    "java": [
+      "openjdk version \"21.0.13.1\" 2026-11-17"
+    ],
+    "os": "Linux-6.8.0-147-generic-x86_64-with-glibc2.39"
+  },
+  "reproduction": "make ml-v1",
+  "provenance": {
+    "git_commit": "4534e387db31e0fcc881ea4e1d804803fe207031",
+    "dirty_worktree": false,
+    "dirty_entries": [],
+    "sentinel_source_files": 15,
+    "sentinel_sources_present": true,
+    "sentinel_sources_sha256": "89e0b77a060231b889209f606b32376914ee0cea307e38c131f958e5d3e52fbe",
+    "sentinel_jar_sha256": "f2b631c311152e7fe6455924cc704cb5c11b8ad26d2f9eb8c734ed0c1532ee74",
+    "input_digests": {
+      "scripts/ml_v1.py": "efa64a57dd8ef23e953294c9f8e3ead6585271f8baeda9fc6188462746aacd6e",
+      "fixtures/ml_corpus/manifest.json": "a90a207e6d0b992c4d9f1ef03c078bbc80a13bf8b59adce7147274615a5e1eaf",
+      "services/sentinel/pom.xml": "80e9d088f4409fa5ddbf4c819384d8bc77201f81c5edf739da7d3f2dea423618"
+    }
+  },
+  "corpus": {
+    "corpus_version": 1,
+    "generator": "scripts/ml_corpus.py",
+    "seeds": {
+      "train": 1001,
+      "calibration": 2002,
+      "holdout": 3003
+    },
+    "window_boundaries": {
+      "short_ms": 10000,
+      "long_ms": 300000,
+      "bucket_ms": 5000,
+      "utilization_lookback_ms": 10000
+    },
+    "episodes": {
+      "train": {
+        "total": 60,
+        "positive": 30,
+        "normal": 30
+      },
+      "calibration": {
+        "total": 42,
+        "positive": 20,
+        "normal": 22
+      },
+      "holdout": {
+        "total": 89,
+        "positive": 45,
+        "normal": 44
+      },
+      "dq": {
+        "total": 3,
+        "scenarios": [
+          "missing_field",
+          "schema_inconsistent",
+          "null_rate_shift"
+        ]
+      }
+    },
+    "normal_hours": {
+      "train": 30,
+      "calibration": 22,
+      "holdout": 44
+    },
+    "files": {
+      "train.jsonl": "dad582ad0ac7a29321d1164ce3c849819662fbb2d990ca0d4d9a92d0739be68e",
+      "calibration.jsonl": "4227865e9efdc4760f275f280e8222c3f68636e8dd836e8df734488fa86d53d1",
+      "holdout.jsonl": "ea505c7584201409184e1f9890cf3b6fa13135f3784d41c15e5270be77990a54",
+      "dq.jsonl": "2d41e6650b0ce8584a78e5dd7c9a4e63040e8c500c6599fb24d9f0efe59ee89e"
+    },
+    "scenario_mix": {
+      "positive": [
+        "utilization_acceleration",
+        "repeated_small_distinct_orders",
+        "split_order_sweep"
+      ],
+      "normal": [
+        "legit_volume_burst",
+        "two_partial_fills",
+        "reconnect_replay",
+        "periodic_busy"
+      ],
+      "data_quality": [
+        "missing_field",
+        "schema_inconsistent",
+        "null_rate_shift"
+      ]
+    },
+    "normal_session_hours_holdout": 44
+  },
+  "evaluation": {
+    "exit_code": 0,
+    "evaluator": {
+      "schema_version": 1,
+      "model_version": "hst-ensemble-v1",
+      "feature_version": "sentinel-features-v1",
+      "corpus": {
+        "corpus_version": 1,
+        "generator": "scripts/ml_corpus.py",
+        "seeds": {
+          "train": 1001,
+          "calibration": 2002,
+          "holdout": 3003
+        },
+        "window_boundaries": {
+          "short_ms": 10000,
+          "long_ms": 300000,
+          "bucket_ms": 5000,
+          "utilization_lookback_ms": 10000
+        },
+        "episodes": {
+          "train": {
+            "total": 60,
+            "positive": 30,
+            "normal": 30
+          },
+          "calibration": {
+            "total": 42,
+            "positive": 20,
+            "normal": 22
+          },
+          "holdout": {
+            "total": 89,
+            "positive": 45,
+            "normal": 44
+          },
+          "dq": {
+            "total": 3,
+            "scenarios": [
+              "missing_field",
+              "schema_inconsistent",
+              "null_rate_shift"
+            ]
+          }
+        },
+        "normal_hours": {
+          "train": 30,
+          "calibration": 22,
+          "holdout": 44
+        },
+        "files": {
+          "train.jsonl": "dad582ad0ac7a29321d1164ce3c849819662fbb2d990ca0d4d9a92d0739be68e",
+          "calibration.jsonl": "4227865e9efdc4760f275f280e8222c3f68636e8dd836e8df734488fa86d53d1",
+          "holdout.jsonl": "ea505c7584201409184e1f9890cf3b6fa13135f3784d41c15e5270be77990a54",
+          "dq.jsonl": "2d41e6650b0ce8584a78e5dd7c9a4e63040e8c500c6599fb24d9f0efe59ee89e"
+        },
+        "scenario_mix": {
+          "positive": [
+            "utilization_acceleration",
+            "repeated_small_distinct_orders",
+            "split_order_sweep"
+          ],
+          "normal": [
+            "legit_volume_burst",
+            "two_partial_fills",
+            "reconnect_replay",
+            "periodic_busy"
+          ],
+          "data_quality": [
+            "missing_field",
+            "schema_inconsistent",
+            "null_rate_shift"
+          ]
+        },
+        "normal_session_hours_holdout": 44
+      },
+      "episodes": {
+        "calibration": 42,
+        "training": 60,
+        "holdout": 89,
+        "data_quality": 3
+      },
+      "training": {
+        "model_learned_events": 7800,
+        "protocol": "the anomaly model learns the normal baseline only",
+        "events": 8010,
+        "episodes": 60
+      },
+      "thresholds": {
+        "model_threshold": 0.277203,
+        "rule_rate_multiplier": 1000000000,
+        "rule_utilization_change_bps": 400,
+        "rule_min_distinct_orders": 5,
+        "rule_min_turnover_rate_cents_per_sec": 258500,
+        "frozen_before_holdout": true,
+        "normal_calibration_session_hours": 22,
+        "calibration_events_scored": 11089
+      },
+      "evaluation_protocol": "the HST learns the normal baseline from the training split, thresholds are calibrated on the frozen model's calibration scores, and both the model and thresholds are frozen before the holdout",
+      "ml01": {
+        "signal": "MODEL",
+        "positive_episodes": 45,
+        "detected": 45,
+        "missed": 0,
+        "late": 0,
+        "repeated_alerts": 140,
+        "recall": 1,
+        "false_alerts": 2,
+        "normal_session_hours": 44,
+        "false_alerts_per_10_normal_hours": 0.455,
+        "improvement_over_baseline": 0.6667,
+        "normal_holdout_session_hours": 44,
+        "gate": "ML01",
+        "verdict": "PASS",
+        "baseline": {
+          "signal": "RULE",
+          "positive_episodes": 45,
+          "detected": 15,
+          "missed": 30,
+          "late": 0,
+          "repeated_alerts": 0,
+          "recall": 0.3333,
+          "false_alerts": 4,
+          "normal_session_hours": 44,
+          "false_alerts_per_10_normal_hours": 0.909
+        },
+        "combined": {
+          "signal": "ANY",
+          "positive_episodes": 45,
+          "detected": 45,
+          "missed": 0,
+          "late": 0,
+          "repeated_alerts": 155,
+          "recall": 1,
+          "false_alerts": 6,
+          "normal_session_hours": 44,
+          "false_alerts_per_10_normal_hours": 1.364
+        },
+        "model_threshold": 0.277203,
+        "rule_multiplier": 258500
+      },
+      "ml02": {
+        "gate": "ML02",
+        "model_version": "hst-ensemble-v1",
+        "feature_version": "sentinel-features-v1",
+        "cpu": "Intel Xeon Processor (Skylake, IBRS, no TSX)",
+        "feature_ready_scoring": {
+          "samples": 23233,
+          "p50_ms": 0.0127,
+          "p95_ms": 0.0164,
+          "p99_ms": 0.0253,
+          "max_ms": 0.1004
+        },
+        "alert_decision_latency": {
+          "samples": 205,
+          "p50_ms": 0.033,
+          "p95_ms": 0.1027,
+          "p99_ms": 0.1682,
+          "max_ms": 0.2224
+        },
+        "observed_events": 23233,
+        "cold_start_ms": 0.0001,
+        "warmup_events": 20,
+        "warmup_events_learned_before_alerting": 7800,
+        "ram_mb": 296.7,
+        "scoring_p99_target_ms": 2,
+        "verdict": "PASS",
+        "baseline": {
+          "baseline_alert_count": 19,
+          "candidate_alert_count": 206,
+          "baseline_latency_note": "the rule baseline raises its decision on the same observation it fires on; the latency gate is reported for the candidate path"
+        }
+      },
+      "data_quality": {
+        "cases": [
+          {
+            "episode_id": "holdout-dq-000",
+            "scenario": "missing_field",
+            "invalid_events": 10,
+            "late_events": 0,
+            "detected": true
+          },
+          {
+            "episode_id": "holdout-dq-001",
+            "scenario": "schema_inconsistent",
+            "invalid_events": 5,
+            "late_events": 0,
+            "detected": true
+          },
+          {
+            "episode_id": "holdout-dq-002",
+            "scenario": "null_rate_shift",
+            "invalid_events": 11,
+            "late_events": 0,
+            "detected": true
+          }
+        ],
+        "all_cases_detected": true,
+        "deterministic": true
+      },
+      "verdict": "PASS"
+    },
+    "ml01": {
+      "signal": "MODEL",
+      "positive_episodes": 45,
+      "detected": 45,
+      "missed": 0,
+      "late": 0,
+      "repeated_alerts": 140,
+      "recall": 1,
+      "false_alerts": 2,
+      "normal_session_hours": 44,
+      "false_alerts_per_10_normal_hours": 0.455,
+      "improvement_over_baseline": 0.6667,
+      "normal_holdout_session_hours": 44,
+      "gate": "ML01",
+      "verdict": "PASS",
+      "baseline": {
+        "signal": "RULE",
+        "positive_episodes": 45,
+        "detected": 15,
+        "missed": 30,
+        "late": 0,
+        "repeated_alerts": 0,
+        "recall": 0.3333,
+        "false_alerts": 4,
+        "normal_session_hours": 44,
+        "false_alerts_per_10_normal_hours": 0.909
+      },
+      "combined": {
+        "signal": "ANY",
+        "positive_episodes": 45,
+        "detected": 45,
+        "missed": 0,
+        "late": 0,
+        "repeated_alerts": 155,
+        "recall": 1,
+        "false_alerts": 6,
+        "normal_session_hours": 44,
+        "false_alerts_per_10_normal_hours": 1.364
+      },
+      "model_threshold": 0.277203,
+      "rule_multiplier": 258500
+    },
+    "ml02": {
+      "gate": "ML02",
+      "model_version": "hst-ensemble-v1",
+      "feature_version": "sentinel-features-v1",
+      "cpu": "Intel Xeon Processor (Skylake, IBRS, no TSX)",
+      "feature_ready_scoring": {
+        "samples": 23233,
+        "p50_ms": 0.0127,
+        "p95_ms": 0.0164,
+        "p99_ms": 0.0253,
+        "max_ms": 0.1004
+      },
+      "alert_decision_latency": {
+        "samples": 205,
+        "p50_ms": 0.033,
+        "p95_ms": 0.1027,
+        "p99_ms": 0.1682,
+        "max_ms": 0.2224
+      },
+      "observed_events": 23233,
+      "cold_start_ms": 0.0001,
+      "warmup_events": 20,
+      "warmup_events_learned_before_alerting": 7800,
+      "ram_mb": 296.7,
+      "scoring_p99_target_ms": 2,
+      "verdict": "PASS",
+      "baseline": {
+        "baseline_alert_count": 19,
+        "candidate_alert_count": 206,
+        "baseline_latency_note": "the rule baseline raises its decision on the same observation it fires on; the latency gate is reported for the candidate path"
+      }
+    },
+    "data_quality": {
+      "cases": [
+        {
+          "episode_id": "holdout-dq-000",
+          "scenario": "missing_field",
+          "invalid_events": 10,
+          "late_events": 0,
+          "detected": true
+        },
+        {
+          "episode_id": "holdout-dq-001",
+          "scenario": "schema_inconsistent",
+          "invalid_events": 5,
+          "late_events": 0,
+          "detected": true
+        },
+        {
+          "episode_id": "holdout-dq-002",
+          "scenario": "null_rate_shift",
+          "invalid_events": 11,
+          "late_events": 0,
+          "detected": true
+        }
+      ],
+      "all_cases_detected": true,
+      "deterministic": true
+    },
+    "thresholds-frozen": {
+      "model_threshold": 0.277203,
+      "rule_rate_multiplier": 1000000000,
+      "rule_utilization_change_bps": 400,
+      "rule_min_distinct_orders": 5,
+      "rule_min_turnover_rate_cents_per_sec": 258500,
+      "frozen_before_holdout": true,
+      "normal_calibration_session_hours": 22,
+      "calibration_events_scored": 11089
+    },
+    "calibration-scores": {
+      "normal": {
+        "count": 5910,
+        "min": 0,
+        "max": 0.277203,
+        "p500": 0.000608,
+        "p900": 0.004795,
+        "p950": 0.009581,
+        "p990": 0.040629,
+        "p999": 0.133883
+      },
+      "positive": {
+        "count": 5179,
+        "min": 0.000249,
+        "max": 0.721708,
+        "p500": 0.001897,
+        "p900": 0.444139,
+        "p950": 0.471051,
+        "p990": 0.515186,
+        "p999": 0.682271
+      },
+      "learning": "frozen model during calibration"
+    }
+  },
+  "regression": {
+    "enabled": {
+      "run_id": "v1-regression-enabled-4bb315",
+      "model_enabled": true,
+      "exit_code": 0,
+      "elapsed_seconds": 80.4,
+      "verdict": "PASS",
+      "checks": [
+        {
+          "id": "trade.buy_filled",
+          "status": "PASS"
+        },
+        {
+          "id": "delivery.repeated_at_new_offset",
+          "status": "PASS"
+        },
+        {
+          "id": "cut.projection_reached",
+          "status": "PASS"
+        },
+        {
+          "id": "verify.core",
+          "status": "PASS"
+        },
+        {
+          "id": "verify.analytics",
+          "status": "PASS"
+        },
+        {
+          "id": "journal.replay_ready",
+          "status": "PASS"
+        },
+        {
+          "id": "positions.relay_drained",
+          "status": "PASS"
+        }
+      ],
+      "sentinel": {
+        "model_version": "hst-ensemble-v1",
+        "feature_version": "sentinel-features-v1",
+        "model_enabled": true,
+        "alerts": {
+          "model": 0,
+          "rule": 0,
+          "published": 0
+        }
+      }
+    },
+    "disabled": {
+      "run_id": "v1-regression-disabled-4bb315",
+      "model_enabled": false,
+      "exit_code": 0,
+      "elapsed_seconds": 59.0,
+      "verdict": "PASS",
+      "checks": [
+        {
+          "id": "trade.buy_filled",
+          "status": "PASS"
+        },
+        {
+          "id": "delivery.repeated_at_new_offset",
+          "status": "PASS"
+        },
+        {
+          "id": "cut.projection_reached",
+          "status": "PASS"
+        },
+        {
+          "id": "verify.core",
+          "status": "PASS"
+        },
+        {
+          "id": "verify.analytics",
+          "status": "PASS"
+        },
+        {
+          "id": "journal.replay_ready",
+          "status": "PASS"
+        },
+        {
+          "id": "positions.relay_drained",
+          "status": "PASS"
+        }
+      ],
+      "sentinel": {
+        "model_version": "hst-ensemble-v1",
+        "feature_version": "sentinel-features-v1",
+        "model_enabled": false,
+        "alerts": {
+          "model": 0,
+          "rule": 0,
+          "published": 0
+        }
+      }
+    }
+  },
+  "alert_signals": {
+    "model": {
+      "signal": "MODEL",
+      "positive_episodes": 45,
+      "detected": 45,
+      "missed": 0,
+      "late": 0,
+      "repeated_alerts": 140,
+      "recall": 1,
+      "false_alerts": 2,
+      "normal_session_hours": 44,
+      "false_alerts_per_10_normal_hours": 0.455,
+      "improvement_over_baseline": 0.6667,
+      "normal_holdout_session_hours": 44,
+      "gate": "ML01",
+      "verdict": "PASS",
+      "baseline": {
+        "signal": "RULE",
+        "positive_episodes": 45,
+        "detected": 15,
+        "missed": 30,
+        "late": 0,
+        "repeated_alerts": 0,
+        "recall": 0.3333,
+        "false_alerts": 4,
+        "normal_session_hours": 44,
+        "false_alerts_per_10_normal_hours": 0.909
+      },
+      "combined": {
+        "signal": "ANY",
+        "positive_episodes": 45,
+        "detected": 45,
+        "missed": 0,
+        "late": 0,
+        "repeated_alerts": 155,
+        "recall": 1,
+        "false_alerts": 6,
+        "normal_session_hours": 44,
+        "false_alerts_per_10_normal_hours": 1.364
+      },
+      "model_threshold": 0.277203,
+      "rule_multiplier": 258500
+    },
+    "rule": {
+      "signal": "RULE",
+      "positive_episodes": 45,
+      "detected": 15,
+      "missed": 30,
+      "late": 0,
+      "repeated_alerts": 0,
+      "recall": 0.3333,
+      "false_alerts": 4,
+      "normal_session_hours": 44,
+      "false_alerts_per_10_normal_hours": 0.909
+    },
+    "combined": {
+      "signal": "ANY",
+      "positive_episodes": 45,
+      "detected": 45,
+      "missed": 0,
+      "late": 0,
+      "repeated_alerts": 155,
+      "recall": 1,
+      "false_alerts": 6,
+      "normal_session_hours": 44,
+      "false_alerts_per_10_normal_hours": 1.364
+    }
+  },
+  "operational_latency": {
+    "feature_ready_scoring": {
+      "samples": 23233,
+      "p50_ms": 0.0127,
+      "p95_ms": 0.0164,
+      "p99_ms": 0.0253,
+      "max_ms": 0.1004
+    },
+    "alert_decision_latency": {
+      "samples": 205,
+      "p50_ms": 0.033,
+      "p95_ms": 0.1027,
+      "p99_ms": 0.1682,
+      "max_ms": 0.2224
+    },
+    "delivery": "not measured by the offline evaluator",
+    "coverage": "feature-ready and decision only; delivery remains a WP05 gap"
+  },
+  "verdict": "PASS",
+  "gate_summary": {
+    "ML01": {
+      "verdict": "PASS",
+      "recall": 1,
+      "improvement_over_baseline": 0.6667,
+      "false_alerts_per_10_normal_hours": 0.455,
+      "normal_session_hours": 44
+    },
+    "ML02": {
+      "verdict": "PASS",
+      "scoring_p99_ms": 0.0253,
+      "ram_mb": 296.7,
+      "cold_start_ms": 0.0001
+    },
+    "data_quality": true,
+    "v1_regression_enabled": "PASS",
+    "v1_regression_disabled": "PASS",
+    "sentinel_mode_switch_visible": true,
+    "candidate_commit": "4534e387db31e0fcc881ea4e1d804803fe207031",
+    "candidate_clean": true,
+    "sentinel_sources_present": true,
+    "operational_latency_delivery": "not measured (offline evaluator)"
+  }
+}

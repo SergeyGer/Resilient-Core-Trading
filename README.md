@@ -124,6 +124,7 @@ tagged releases; every release attaches its acceptance evidence to the tag.
 | [v1.1.0](https://github.com/SergeyGer/Resilient-Core-Trading/releases/tag/v1.1.0) | ML Sentinel anomaly detector with a rule baseline and held-out evaluation | ML01/ML02 evidence with the committed corpus manifest, per-episode results, data-quality checks, and the v1 regression with the model enabled and disabled |
 | [v2.0.0](https://github.com/SergeyGer/Resilient-Core-Trading/releases/tag/v2.0.0) | Offline incident investigation assistant | AI01 held-out incident correctness, AI02 warm/cold timing, AI03 offline isolation with outbound denial, plus the v1 regression re-run |
 | [v1.3.0](https://github.com/SergeyGer/Resilient-Core-Trading/releases/tag/v1.3.0) | Acceptance certificate on the declared host class (no functional change) | Three graded steady runs, burst, three witnessed failovers with RPO/RTO, replay and independent trade reconciliation; full archive and acceptance matrix attached to the tag |
+| [v1.3.1](https://github.com/SergeyGer/Resilient-Core-Trading/releases/tag/v1.3.1) | Reproducible Sentinel and assistant evidence on the candidate | ML01/ML02 and data quality PASS, v1 regression with the model on and off PASS, AI01 9/9, AI02 cold/warm timings, AI03 offline PASS, all pinned to one clean candidate commit |
 
 Every release tags a commit whose quality gates pass and attaches its acceptance evidence,
 including the machine-readable failure-matrix result and independent verifier verdicts.

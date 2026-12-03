@@ -1,0 +1,94 @@
+{
+  "schema_version": 1,
+  "tag": "v1.3.1",
+  "scope": "wp05-reproducible-ml-assistant-evidence",
+  "repository": "https://github.com/SergeyGer/Resilient-Core-Trading",
+  "candidate_commit": "4534e387db31e0fcc881ea4e1d804803fe207031",
+  "candidate_clean": true,
+  "sentinel_gate": {
+    "run": "ml-v1-20261203T172337Z-4bb315",
+    "verdict": "PASS",
+    "ML01": {
+      "verdict": "PASS",
+      "recall": 1,
+      "improvement_over_baseline": 0.6667,
+      "false_alerts_per_10_normal_hours": 0.455,
+      "normal_session_hours": 44
+    },
+    "ML02": {
+      "verdict": "PASS",
+      "scoring_p99_ms": 0.0253,
+      "ram_mb": 296.7,
+      "cold_start_ms": 0.0001
+    },
+    "data_quality": true,
+    "v1_regression_enabled": "PASS",
+    "v1_regression_disabled": "PASS",
+    "provenance": {
+      "git_commit": "4534e387db31e0fcc881ea4e1d804803fe207031",
+      "dirty_worktree": false,
+      "dirty_entries": [],
+      "sentinel_source_files": 15,
+      "sentinel_sources_present": true,
+      "sentinel_sources_sha256": "89e0b77a060231b889209f606b32376914ee0cea307e38c131f958e5d3e52fbe",
+      "sentinel_jar_sha256": "f2b631c311152e7fe6455924cc704cb5c11b8ad26d2f9eb8c734ed0c1532ee74",
+      "input_digests": {
+        "scripts/ml_v1.py": "efa64a57dd8ef23e953294c9f8e3ead6585271f8baeda9fc6188462746aacd6e",
+        "fixtures/ml_corpus/manifest.json": "a90a207e6d0b992c4d9f1ef03c078bbc80a13bf8b59adce7147274615a5e1eaf",
+        "services/sentinel/pom.xml": "80e9d088f4409fa5ddbf4c819384d8bc77201f81c5edf739da7d3f2dea423618"
+      }
+    }
+  },
+  "assistant_gate": {
+    "run": "v2-gate-20261203T170424Z",
+    "verdict": "PASS",
+    "verdicts": {
+      "ai01": "PASS",
+      "ai02": "PASS",
+      "ai03": "PASS",
+      "v1_regression": "PASS"
+    },
+    "operational_timings": {
+      "ai02_initial_p95_ms": 5006.0,
+      "ai02_final_p95_ms": 2430.8,
+      "ai03_offline_verdict": "PASS",
+      "stages": [
+        "incident ingestion",
+        "assistant cold report",
+        "assistant warm report",
+        "validated report persisted"
+      ]
+    },
+    "provenance": {
+      "git_commit": "4534e387db31e0fcc881ea4e1d804803fe207031",
+      "dirty_worktree": false,
+      "dirty_entries": [],
+      "assistant_source_files": 1,
+      "assistant_sources_sha256": "fa456d118865f34a40eb1c83e71840c4cab5de132108c06a307e0ba64c46ddd8",
+      "input_digests": {
+        "scripts/v2_gate.py": "71d993e8c5539457dfc739f3267cbdbc67855a19ea9f018bb021100f8530baa6",
+        "fixtures/v2_incidents/corpus-v1.json": "82bf2601a5505a2c8901ffad15065a6fe8b3e0976416e734401b5a84cf88d7df",
+        "contracts/assistant/query-catalogue-v1.json": "456b45c16b661c6c99abcfb8cbff1a5f55a482f4c7114d7135eb35157b1e895c",
+        "deploy/v2/docker-compose.v2.yml": "7f4294b893f0253d8eea6c73b230914eb58eb42b72b13d2c9fc7b0ec22810972",
+        "deploy/v2/docker-compose.v2-offline.yml": "ef5692c05e4baeb212acb9deed0a53c9599bb08c387f674038fb7804020022f7",
+        "deploy/assistant/Dockerfile": "4867d4c3d593410e695e87f1df814ee30041cc7a82f316ec2cb34dc7632f9279"
+      },
+      "model": {
+        "name": "qwen2.5:7b-instruct",
+        "license": "Apache-2.0",
+        "context": 32768,
+        "embedding": "nomic-embed-text",
+        "location": "host /usr/local/bin/ollama with staged /usr/share/ollama/.ollama/models"
+      }
+    }
+  },
+  "inherited_v1_regression": {
+    "run": "candidate-v1-regression-4534e38",
+    "verdict": "PASS",
+    "git_sha": "4534e387db31e0fcc881ea4e1d804803fe207031"
+  },
+  "reproduction": [
+    "make ml-v1",
+    "make v2-gate"
+  ]
+}
