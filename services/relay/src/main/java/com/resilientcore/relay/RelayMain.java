@@ -7,7 +7,9 @@ import com.resilientcore.analytics.FaultPoint;
 import com.resilientcore.analytics.SchemaRegistryClient;
 import com.resilientcore.contracts.avro.v1.ReferenceLimitsV1;
 import com.resilientcore.contracts.avro.v1.RunMarkersV1;
+import com.resilientcore.domain.EventTypes;
 import com.resilientcore.domain.Json;
+import com.resilientcore.domain.TimingHistogram;
 import com.sun.net.httpserver.HttpExchange;
 import com.sun.net.httpserver.HttpServer;
 import org.apache.avro.specific.SpecificRecord;
@@ -93,8 +95,13 @@ public final class RelayMain {
             }
             KafkaProducer<String, byte[]> producer = producer(config);
             AtomicLong published = new AtomicLong();
+            TimingHistogram gatewayKafka = new TimingHistogram();
+            AtomicLong gatewayKafkaSamples = new AtomicLong();
+            long sampleEvery = Math.max(0, Long.parseLong(
+                    System.getenv().getOrDefault("RELAY_KAFKA_LATENCY_EVERY", "16")));
             long cursor = store.readCursor(lockConnection);
-            startStatusServer(config, store, published, cursor, lockConnection);
+            startStatusServer(config, store, published, cursor, lockConnection,
+                    gatewayKafka, gatewayKafkaSamples, sampleEvery);
             Map<String, Object> started = Json.object();
             started.put("event", "relay_started");
             started.put("owner", config.relayOwner());
@@ -111,10 +118,21 @@ public final class RelayMain {
                     }
                     continue;
                 }
+                java.util.Map<Long, Long> ingressByCommand =
+                        ingressEpochByCommand(lockConnection, batch, sampleEvery);
                 for (OutboxStore.OutboxRow row : batch) {
                     RelaySerializer.Publish publish = serializer.build(row);
                     barrier.hit(FaultPoint.BEFORE_PUBLISH, row.commandSeq(), row.eventType());
                     RecordMetadata metadata = send(producer, serializer.schemaId(publish.topic()), publish);
+                    if (sampleEvery > 0 && EventTypes.TRADE_EXECUTED.equals(row.eventType())
+                            && row.commandSeq() % sampleEvery == 0) {
+                        Long ingress = ingressByCommand.get(row.commandSeq());
+                        if (ingress != null) {
+                            gatewayKafka.recordMicros(Math.max(0,
+                                    System.currentTimeMillis() - ingress));
+                            gatewayKafkaSamples.incrementAndGet();
+                        }
+                    }
                     barrier.hit(FaultPoint.AFTER_ACK_BEFORE_CURSOR, row.commandSeq(), row.eventType());
                     store.markPublished(lockConnection, row.outboxId(), publish.topic(),
                             metadata.partition(), metadata.offset());
@@ -357,8 +375,47 @@ public final class RelayMain {
         }
     }
 
+    /** Reads the gateway ingress timestamp for sampled execution commands of one batch. */
+    private static java.util.Map<Long, Long> ingressEpochByCommand(Connection connection,
+                                                                   List<OutboxStore.OutboxRow> batch,
+                                                                   long sampleEvery) {
+        java.util.Map<Long, Long> result = new LinkedHashMap<>();
+        if (sampleEvery <= 0) {
+            return result;
+        }
+        List<Long> sequences = new ArrayList<>();
+        for (OutboxStore.OutboxRow row : batch) {
+            if (EventTypes.TRADE_EXECUTED.equals(row.eventType())
+                    && row.commandSeq() % sampleEvery == 0) {
+                sequences.add(row.commandSeq());
+            }
+        }
+        if (sequences.isEmpty()) {
+            return result;
+        }
+        String sql = "select command_seq, ingress_epoch_ms from journal_command "
+                + "where book_id = ? and session_id = ? and command_seq = any (?) "
+                + "and ingress_epoch_ms is not null";
+        try (java.sql.PreparedStatement statement = connection.prepareStatement(sql)) {
+            statement.setString(1, "EURUSD");
+            statement.setString(2, "fx1");
+            statement.setArray(3, connection.createArrayOf("bigint",
+                    sequences.toArray(new Long[0])));
+            try (java.sql.ResultSet rows = statement.executeQuery()) {
+                while (rows.next()) {
+                    result.put(rows.getLong(1), rows.getLong(2));
+                }
+            }
+        } catch (java.sql.SQLException ignored) {
+            // Latency evidence is optional; never let it interrupt the relay.
+        }
+        return result;
+    }
+
     private static void startStatusServer(RelayConfig config, OutboxStore store, AtomicLong published,
-                                          long initialCursor, Connection lockConnection) {
+                                          long initialCursor, Connection lockConnection,
+                                          TimingHistogram gatewayKafka,
+                                          AtomicLong gatewayKafkaSamples, long sampleEvery) {
         try {
             HttpServer server = HttpServer.create(new InetSocketAddress("127.0.0.1", config.statusPort()), 8);
             server.createContext("/status", exchange -> {
@@ -377,6 +434,11 @@ public final class RelayMain {
                 status.put("session_id", config.sessionId());
                 status.put("relay_owner", config.relayOwner());
                 status.put("published_this_process", published.get());
+                java.util.Map<String, Object> kafka = gatewayKafka.toJson();
+                kafka.put("sample_every", sampleEvery);
+                kafka.put("sampled", gatewayKafkaSamples.get());
+                kafka.put("clock_source", "System.currentTimeMillis");
+                status.put("gateway_kafka", kafka);
                 respond(exchange, 200, Json.write(status));
             });
             server.createContext("/health", exchange -> respond(exchange, 200, "{\"status\":\"ok\"}"));
