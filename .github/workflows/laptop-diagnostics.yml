@@ -1,43 +1,29 @@
-name: Laptop diagnostics (self-hosted)
+name: Laptop diagnostics (self-hosted Windows runner)
 
-# Read-only environment report from the operator laptop. Safe to run any time; used to verify the
-# self-hosted runner, the WSL distribution and the heavy-tool prerequisites before dispatching a
-# certification campaign.
+# Read-only environment report from the operator laptop. All steps use cmd + MSYS2 UCRT64 bash, so
+# the job does not depend on the Windows PowerShell execution policy. Manual runs only.
 on:
   workflow_dispatch:
+    inputs:
+      msys_root:
+        description: MSYS2 installation root on the laptop
+        type: string
+        default: C:\msys64
 
 jobs:
   diagnostics:
     runs-on: [self-hosted, Windows, X64]
     timeout-minutes: 20
     steps:
-      - name: Windows and self-hosted tools
-        shell: powershell
-        run: |
-          "=== WINDOWS ===" | Tee-Object -FilePath diag.txt
-          [System.Environment]::OSVersion.VersionString | Tee-Object -FilePath diag.txt -Append
-          (Get-CimInstance Win32_Processor).Name | Tee-Object -FilePath diag.txt -Append
-          "{0} GiB RAM" -f [math]::Round((Get-CimInstance Win32_ComputerSystem).TotalPhysicalMemory / 1GB, 1) | Tee-Object -FilePath diag.txt -Append
-          "=== WSL ===" | Tee-Object -FilePath diag.txt -Append
-          (wsl.exe --version 2>&1) | Tee-Object -FilePath diag.txt -Append
-          (wsl.exe -l -v 2>&1) | Tee-Object -FilePath diag.txt -Append
-          "=== WINDOWS TOOLS ===" | Tee-Object -FilePath diag.txt -Append
-          (git --version 2>&1) | Tee-Object -FilePath diag.txt -Append
-          (java -version 2>&1) | Tee-Object -FilePath diag.txt -Append
-          (mvn -version 2>&1) | Tee-Object -FilePath diag.txt -Append
-          (python --version 2>&1) | Tee-Object -FilePath diag.txt -Append
-          (docker version 2>&1) | Tee-Object -FilePath diag.txt -Append
-          (docker compose version 2>&1) | Tee-Object -FilePath diag.txt -Append
-      - name: WSL distribution, network and tools
-        shell: powershell
-        run: |
-          "=== WSL UBUNTU ===" | Tee-Object -FilePath diag.txt -Append
-          $distros = (wsl.exe -l -q 2>&1) -split "`r?`n" | Where-Object { $_ -match '\S' }
-          "detected distributions: $($distros -join ', ')" | Tee-Object -FilePath diag.txt -Append
-          foreach ($distro in $distros) {
-            "--- $distro ---" | Tee-Object -FilePath diag.txt -Append
-            (wsl.exe -d $distro -- bash -lc "uname -sr; id -un; echo '-- network:'; curl -I -sS --connect-timeout 8 https://github.com | head -1; echo '-- tools:'; java -version 2>&1 | head -1; mvn -version 2>&1 | head -1; python3 --version; docker version --format 'client {{.Client.Version}}' 2>&1; docker compose version 2>&1 | head -1; echo '-- home:'; ls -a ~ | head -15" 2>&1) | Tee-Object -FilePath diag.txt -Append
-          }
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Collect environment report
+        shell: cmd
+        run: '"%INPUT_MSYS_ROOT%\usr\bin\bash.exe" deploy/laptop/msys-run.sh diag > diag.txt 2>&1'
+        env:
+          INPUT_MSYS_ROOT: ${{ inputs.msys_root }}
+      - name: Show report
+        shell: cmd
+        run: type diag.txt
       - name: Upload diagnostics
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

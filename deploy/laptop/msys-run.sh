@@ -47,6 +47,25 @@ case "${step}" in
   certify)
     python3 scripts/certify.py --profile "${profile}"
     ;;
+  diag)
+    echo "== host =="
+    uname -a
+    echo "== wsl =="
+    /c/Windows/System32/wsl.exe --version 2>&1 | tr -d '\r' | head -6 || true
+    /c/Windows/System32/wsl.exe -l -v 2>&1 | tr -d '\r' || true
+    echo "== network from MSYS/Windows =="
+    curl -sS -I --connect-timeout 8 https://github.com | head -1 || echo "github unreachable"
+    echo "== toolchain =="
+    git --version
+    java -version 2>&1 | head -1 || true
+    (mvn -version 2>&1 | head -2) || echo "mvn: NOT FOUND"
+    python3 --version
+    docker version --format 'docker client {{.Client.Version}} server {{.Server.Version}}' 2>&1 || true
+    docker compose version 2>&1 || true
+    echo "== environment =="
+    echo "JAVA_HOME=${JAVA_HOME:-unset}"
+    echo "M2_HOME=${M2_HOME:-unset}"
+    ;;
   quick)
     python3 scripts/host_budget.py --json --out host-report.json
     python3 -m unittest discover -s tests/certification -p 'test_*.py' -v
