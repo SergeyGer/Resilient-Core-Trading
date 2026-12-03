@@ -226,7 +226,9 @@ public final class JournalEngine implements AutoCloseable {
                 }
                 expectedIndex++;
             }
-            book.advanceTo(Math.max(book.lastSequence(), expected));
+            if (expected > snapshotSequence) {
+                book.advanceTo(Math.max(book.lastSequence(), expected));
+            }
             expected++;
         }
         if (expectedHash != null && !chain.equals(expectedHash)
@@ -1368,8 +1370,9 @@ public final class JournalEngine implements AutoCloseable {
             report.put("status", matchesRuntime ? "OK" : "BLOCKED");
             report.put("last_sequence", recovery.book().lastSequence());
             report.put("book_hash", canonical);
-            report.put("runtime_hash", canonical);
+            report.put("runtime_hash", committed == null ? null : committed.bookHash());
             report.put("history_hash", recovery.hash());
+            report.put("runtime_history_hash", committedHash);
             report.put("snapshot_seq", recovery.snapshotSeq());
             report.put("snapshot_fallbacks", recovery.fallbacks());
             report.put("snapshot_count", snapshotCount(connection));
@@ -1410,7 +1413,8 @@ public final class JournalEngine implements AutoCloseable {
                 BookRow row = readBookRow(connection, false);
                 Recovery recovery = rebuild(connection, row.lastSequence(), row.lastBookHash());
                 String document = recovery.book().canonicalDocument();
-                String hash = recovery.hash();
+                String hash = recovery.book().bookHash();
+                String historyHash = recovery.hash();
                 List<String> receipts = readJsonLines(connection,
                         "select receipt::text from journal_command where book_id = ? and session_id = ? "
                                 + "order by command_seq");
@@ -1443,6 +1447,7 @@ public final class JournalEngine implements AutoCloseable {
                 manifest.put("fixture_id", System.getenv().getOrDefault("FIXTURE_ID", "unknown"));
                 manifest.put("last_sequence", recovery.book().lastSequence());
                 manifest.put("book_hash", hash);
+                manifest.put("history_hash", historyHash);
                 manifest.put("command_count", (long) commands.size());
                 manifest.put("event_count", (long) events.size());
                 manifest.put("receipt_count", (long) receipts.size());
@@ -1796,7 +1801,8 @@ public final class JournalEngine implements AutoCloseable {
         summary.put("book_id", config.bookId());
         summary.put("session_id", config.sessionId());
         summary.put("last_sequence", lastSequence);
-        summary.put("book_hash", committedHash);
+        summary.put("book_hash", committed == null ? null : committed.bookHash());
+        summary.put("history_hash", committedHash);
         summary.put("recovery_ms", recoveryMillis);
         summary.put("snapshot_seq_used", snapshotSequenceUsed);
         summary.put("snapshot_fallbacks", snapshotFallbacks);

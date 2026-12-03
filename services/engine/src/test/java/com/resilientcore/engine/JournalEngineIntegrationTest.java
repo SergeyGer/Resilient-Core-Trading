@@ -62,6 +62,25 @@ class JournalEngineIntegrationTest {
     }
 
     @Test
+    void recoveryAcceptsASnapshotAtTheLastCommittedSequence() throws Exception {
+        EngineConfig config = config("fx-recovery");
+        JournalEngine.migrateSchema(config);
+        try (JournalEngine engine = JournalEngine.open(config)) {
+            engine.reset();
+            engine.submit(place(config, 1, "S1", Side.SELL, 11_000L, 300L));
+            Map<String, Object> snapshot = engine.snapshot();
+            assertEquals(1L, snapshot.get("snapshot_seq"));
+        }
+        // Reopening replays only the committed suffix; the snapshot sequence itself is already part
+        // of the book state and must not be advanced again during history verification.
+        try (JournalEngine reopened = JournalEngine.open(config)) {
+            Map<String, Object> summary = reopened.recoverySummary();
+            assertEquals(1L, summary.get("snapshot_seq_used"));
+            assertEquals("OK", reopened.verifyReplay().get("status"));
+        }
+    }
+
+    @Test
     void twoFillFixtureCommitsReplaysAndIsIdempotent() throws Exception {
         Map<String, Object> golden = fixture("two_fill.json");
         Map<String, Object> expected = Json.asObject(golden.get("expected"));
