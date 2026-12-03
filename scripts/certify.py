@@ -21,6 +21,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import common
+import host_budget
 import servers
 import v1_admin
 
@@ -126,10 +127,13 @@ def run_generator(label: str, rate: float, warmup: int | None, duration: int | N
 
 
 def available_memory_mb() -> int:
-    for line in Path("/proc/meminfo").read_text().splitlines():
-        if line.startswith("MemAvailable:"):
-            return int(line.split()[1]) // 1024
-    return 0
+    try:
+        for line in Path("/proc/meminfo").read_text().splitlines():
+            if line.startswith("MemAvailable:"):
+                return int(line.split()[1]) // 1024
+    except OSError:
+        pass
+    return int(host_budget.read_meminfo().get("MemAvailable", 0)) // (1024 * 1024)
 
 
 def require_memory_headroom(stage: str, minimum_mb: int = 3500) -> None:
@@ -170,15 +174,11 @@ def host_record() -> dict:
                 cpu = line.split(":", 1)[1].strip()
                 break
     except OSError:
-        cpu = platform.processor()
-    total_ram = 0
+        cpu = platform.processor() or os.environ.get("PROCESSOR_IDENTIFIER", "") or "unknown"
     try:
-        for line in Path("/proc/meminfo").read_text().splitlines():
-            if line.startswith("MemTotal:"):
-                total_ram = int(line.split()[1]) * 1024
-                break
-    except OSError:
-        pass
+        total_ram = int(host_budget.read_meminfo()["MemTotal"])
+    except (OSError, KeyError, ValueError):
+        total_ram = 0
     free = shutil.disk_usage(ROOT)
     database = {}
     try:
@@ -202,8 +202,8 @@ def host_record() -> dict:
         "kernel": platform.release(),
         "machine": platform.machine(),
         "filesystem": {"total_bytes": free.total, "free_bytes": free.free},
-        "java_version": subprocess.run(["java", "-version"], capture_output=True,
-                                       text=True).stderr.splitlines()[0],
+        "java_version": (subprocess.run(["java", "-version"], capture_output=True, text=True)
+                         .stderr.splitlines() or ["unknown"])[0],
         "docker_version": subprocess.run(["docker", "--version"], capture_output=True,
                                          text=True).stdout.strip(),
         "database_settings": database,
