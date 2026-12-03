@@ -62,6 +62,10 @@ public final class CertifyMain {
     private final LongAdder duplicates = new LongAdder();
     private final LongAdder conflicts = new LongAdder();
     private final LongAdder capacityRejections = new LongAdder();
+    private final LongAdder capacityRejectionsMeasured = new LongAdder();
+    private final LongAdder unavailableMeasured = new LongAdder();
+    private final LongAdder deadlinesMeasured = new LongAdder();
+    private final LongAdder otherErrorsMeasured = new LongAdder();
     private final LongAdder deadlines = new LongAdder();
     private final LongAdder unavailable = new LongAdder();
     private final LongAdder otherErrors = new LongAdder();
@@ -230,10 +234,22 @@ public final class CertifyMain {
                 deadlines.increment();
             } else if ("RESOURCE_EXHAUSTED".equals(errorCode)) {
                 capacityRejections.increment();
+                if (attempt.measured) {
+                    capacityRejectionsMeasured.increment();
+                }
             } else if ("UNAVAILABLE".equals(errorCode)) {
                 unavailable.increment();
+                if (attempt.measured) {
+                    unavailableMeasured.increment();
+                }
             } else {
                 otherErrors.increment();
+                if (attempt.measured) {
+                    otherErrorsMeasured.increment();
+                }
+            }
+            if (attempt.measured && "DEADLINE_EXCEEDED".equals(errorCode)) {
+                deadlinesMeasured.increment();
             }
             errorCodes.merge(errorCode, 1L, Long::sum);
             recordUnresolved(attempt);
@@ -349,6 +365,10 @@ public final class CertifyMain {
         counters.put("duplicates", duplicates.sum());
         counters.put("conflicts", conflicts.sum());
         counters.put("capacity_rejections", capacityRejections.sum());
+        counters.put("capacity_rejections_measured", capacityRejectionsMeasured.sum());
+        counters.put("unavailable_measured", unavailableMeasured.sum());
+        counters.put("deadline_exceeded_measured", deadlinesMeasured.sum());
+        counters.put("other_errors_measured", otherErrorsMeasured.sum());
         counters.put("deadline_exceeded", deadlines.sum());
         counters.put("unavailable", unavailable.sum());
         counters.put("other_errors", otherErrors.sum());

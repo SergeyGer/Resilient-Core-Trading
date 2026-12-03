@@ -95,7 +95,8 @@ def grade_steady_run(run: dict, engine_timings: dict | None,
     else:
         check("zero_missing_commands", "PASS", "missing=0")
 
-    capacity = counters.get("capacity_rejections")
+    capacity = counters.get("capacity_rejections_measured",
+                            counters.get("capacity_rejections"))
     if capacity is None:
         check("zero_capacity_rejections", "BLOCKED", "capacity_rejections is missing")
     elif capacity != 0:
