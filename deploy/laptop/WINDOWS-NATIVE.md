@@ -9,15 +9,42 @@
 
 PowerShell (можно обычный, без администратора, winget поставит в пользовательский профиль):
 
+JDK 21 ставится из winget (проверенный id):
+
 ```powershell
 winget install --id EclipseAdoptium.Temurin.21.JDK -e --accept-source-agreements
-winget install --id Apache.Maven -e --accept-source-agreements
 ```
 
-Если `winget` недоступен - установите вручную:
-* Temurin JDK 21: https://adoptium.net/temurin/releases/?version=21 (msi, "Add to PATH")
-* Maven: https://maven.apache.org/download.cgi (zip, распаковать, добавить `bin` в PATH и задать
-  `JAVA_HOME` на каталог JDK).
+У Apache Maven **нет надёжного id в winget**, поэтому используйте официальный zip (рекомендуется):
+
+```powershell
+New-Item -ItemType Directory -Force -Path C:\tools | Out-Null
+Invoke-WebRequest -Uri https://archive.apache.org/dist/maven/maven-3/3.9.9/binaries/apache-maven-3.9.9-bin.zip -OutFile $env:TEMP\maven.zip
+Expand-Archive $env:TEMP\maven.zip -DestinationPath C:\tools -Force
+```
+
+Для тяжёлого workflow путь по умолчанию - `C:\tools\apache-maven-3.9.9\bin`; если распаковали
+в другое место, укажите его в input `maven_bin` при запуске workflow. Альтернатива для UCRT64:
+`pacman -S --needed mingw-w64-ucrt-x86_64-maven` (если пакет доступен).
+
+JAVA_HOME обычно выставляет установщик Temurin. Проверьте в PowerShell:
+
+```powershell
+$env:JAVA_HOME
+Get-ChildItem "C:\Program Files\Eclipse Adoptium"
+```
+
+Если пусто - задайте machine-level переменные (PowerShell от администратора), чтобы их видел и
+служба runner'а:
+
+```powershell
+[Environment]::SetEnvironmentVariable("JAVA_HOME", "C:\Program Files\Eclipse Adoptium\jdk-21.0.13.102-hotspot", "Machine")
+[Environment]::SetEnvironmentVariable("MAVEN_HOME", "C:\tools\apache-maven-3.9.9", "Machine")
+[Environment]::SetEnvironmentVariable("PATH", $env:PATH + ";C:\tools\apache-maven-3.9.9\bin", "Machine")
+```
+
+Затем перезапустите службу runner'а:
+`Get-Service | Where-Object Name -like "*actions*" | Restart-Service`.
 
 Закройте и заново откройте терминал **UCRT64** (MSYS2), затем проверьте:
 
