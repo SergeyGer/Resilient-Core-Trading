@@ -214,16 +214,20 @@ def host_env(extra: dict[str, str] | None = None) -> dict[str, str]:
 
 # ---------------------------------------------------------------- compose readiness
 
-def wait_infra(timeout: float = 300.0) -> None:
+def wait_infra(timeout: float = 300.0, analytics: bool = True) -> None:
+    """Waits for the infrastructure a profile needs; analytics=False requires only the journal."""
     deadline = time.monotonic() + timeout
     checks = {
-        "kafka": lambda: "healthy" in compose_ps("rct-kafka"),
-        "schema-registry": lambda: wait_http("http://127.0.0.1:8081/subjects", 1),
-        "clickhouse": lambda: wait_http(f"{CH_URL}/ping", 1),
-        "connect": lambda: wait_http(f"{CONNECT_URL}/", 1),
         "journal": lambda: run(["docker", "exec", "rct-journal", "pg_isready", "-U", "resilient",
                                 "-d", "resilient"], check=False).returncode == 0,
     }
+    if analytics:
+        checks.update({
+            "kafka": lambda: "healthy" in compose_ps("rct-kafka"),
+            "schema-registry": lambda: wait_http("http://127.0.0.1:8081/subjects", 1),
+            "clickhouse": lambda: wait_http(f"{CH_URL}/ping", 1),
+            "connect": lambda: wait_http(f"{CONNECT_URL}/", 1),
+        })
     while time.monotonic() < deadline:
         status = {name: check() for name, check in checks.items()}
         if all(status.values()):

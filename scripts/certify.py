@@ -74,7 +74,7 @@ def reset_engine_timings() -> None:
 def fresh_stack(session: str, analytics: bool = False, max_inflight: int = 4096) -> None:
     """Stops every host process, recreates the namespace and starts a new generation of daemons."""
     v1_admin.stop_host_processes()
-    v1_admin.wait_infra()
+    v1_admin.wait_infra(analytics=False)
     env = servers.base_env()
     # A fresh laptop/CI infrastructure volume has no tables yet: migrate before resetting data.
     common.run_engine(["migrate"], env)
