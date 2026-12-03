@@ -42,12 +42,18 @@ def git_sha() -> str:
 
 
 AVRO_TRUST_OPTION = "-Dorg.apache.avro.SERIALIZABLE_PACKAGES=com.resilientcore.contracts.avro.v1"
+# Co-located certification workloads must never grow an unbounded heap: the declared host has
+# 16 GiB total, no swap, and the Kafka/Connect/ClickHouse/Keeper infrastructure alone holds ~3.4 GiB.
+DEFAULT_JAVA_HEAP = "-Xmx768m"
 
 
 def with_java_options(env: dict[str, str]) -> dict[str, str]:
-    """Adds JVM options required by the Avro 1.12 class trust model to a service environment."""
-    existing = env.get("JAVA_TOOL_OPTIONS")
-    env["JAVA_TOOL_OPTIONS"] = (existing + " " if existing else "") + AVRO_TRUST_OPTION
+    """Adds the Avro 1.12 class-trust option and a bounded heap to a service environment."""
+    existing = env.get("JAVA_TOOL_OPTIONS", "")
+    options = [AVRO_TRUST_OPTION]
+    if "-Xmx" not in existing:
+        options.append(DEFAULT_JAVA_HEAP)
+    env["JAVA_TOOL_OPTIONS"] = (existing + " " if existing else "") + " ".join(options)
     return env
 
 

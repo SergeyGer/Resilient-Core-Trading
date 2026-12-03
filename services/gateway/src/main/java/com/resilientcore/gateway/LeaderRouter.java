@@ -1,6 +1,7 @@
 package com.resilientcore.gateway;
 
 import com.resilientcore.domain.Json;
+import com.resilientcore.domain.TimingHistogram;
 
 import java.net.URI;
 import java.net.http.HttpClient;
@@ -31,18 +32,30 @@ final class LeaderRouter {
     private final GatewayConfig config;
     private final HttpClient http;
     private final HikariDataSource pool;
+    private final TimingHistogram discoveryTiming = new TimingHistogram();
+    private final TimingHistogram engineCallTiming = new TimingHistogram();
+    private final long discoveryTtlNanos;
+    private volatile Discovery cachedDiscovery;
+    private volatile long cachedAtNanos;
 
     LeaderRouter(GatewayConfig config) {
         this.config = config;
         this.http = HttpClient.newBuilder()
                 .connectTimeout(Duration.ofMillis(400))
                 .version(HttpClient.Version.HTTP_1_1)
+                .executor(java.util.concurrent.Executors.newFixedThreadPool(64, runnable -> {
+                    Thread thread = new Thread(runnable, "gateway-http-client");
+                    thread.setDaemon(true);
+                    return thread;
+                }))
                 .build();
+        this.discoveryTtlNanos = Math.max(0, Long.parseLong(
+                System.getenv().getOrDefault("GATEWAY_DISCOVERY_TTL_MS", "150"))) * 1_000_000L;
         HikariConfig pooled = new HikariConfig();
         pooled.setJdbcUrl(config.jdbcUrl());
         pooled.setUsername(config.jdbcUser());
         pooled.setPassword(config.jdbcPassword());
-        pooled.setMaximumPoolSize(8);
+        pooled.setMaximumPoolSize(32);
         pooled.setMinimumIdle(1);
         pooled.setAutoCommit(true);
         pooled.setConnectionTimeout(10_000);
@@ -92,6 +105,39 @@ final class LeaderRouter {
         }
     }
 
+    private Discovery cachedOrDiscover() {
+        long now = System.nanoTime();
+        Discovery cached = cachedDiscovery;
+        if (cached != null && now - cachedAtNanos < discoveryTtlNanos) {
+            return cached;
+        }
+        long started = System.nanoTime();
+        Discovery discovered = discover();
+        discoveryTiming.recordNanos(System.nanoTime() - started);
+        cachedDiscovery = discovered;
+        cachedAtNanos = System.nanoTime();
+        return discovered;
+    }
+
+    private void invalidateDiscovery() {
+        cachedDiscovery = null;
+        cachedAtNanos = 0;
+    }
+
+    Map<String, Object> diagnostics() {
+        Map<String, Object> result = new LinkedHashMap<>();
+        result.put("discovery", discoveryTiming.toJson());
+        result.put("engine_call", engineCallTiming.toJson());
+        Discovery cached = cachedDiscovery;
+        if (cached != null) {
+            result.put("cached_owner", cached.owner());
+            result.put("cached_epoch", cached.epoch());
+            result.put("cached_lease_expired", cached.leaseExpired());
+        }
+        result.put("discovery_ttl_ms", discoveryTtlNanos / 1_000_000L);
+        return result;
+    }
+
     /** Sends a command to the current leader, retrying inside the configured window. */
     Map<String, Object> submit(Map<String, Object> command) {
         long deadline = System.nanoTime() + config.retryWindowMillis() * 1_000_000L;
@@ -101,7 +147,7 @@ final class LeaderRouter {
             attempt++;
             Discovery discovery;
             try {
-                discovery = discover();
+                discovery = cachedOrDiscover();
             } catch (RouterException failure) {
                 lastError = failure.getMessage();
                 sleepBackoff(attempt);
@@ -119,9 +165,14 @@ final class LeaderRouter {
                 continue;
             }
             Map<String, Object> enriched = new LinkedHashMap<>(command);
+            long engineStarted = System.nanoTime();
             Map<String, Object> response = postJson(baseUrl + "/v1/commands", enriched);
+            engineCallTiming.recordNanos(System.nanoTime() - engineStarted);
             int status = (int) (long) Json.asLong(response.get("_http_status"));
             response.remove("_http_status");
+            if (status != 200) {
+                invalidateDiscovery();
+            }
             if (status == 200) {
                 Map<String, Object> receipt = new LinkedHashMap<>(response);
                 receipt.put("_epoch", discovery.epoch());
@@ -152,7 +203,7 @@ final class LeaderRouter {
             attempt++;
             Discovery discovery;
             try {
-                discovery = discover();
+                discovery = cachedOrDiscover();
             } catch (RouterException failure) {
                 lastError = failure.getMessage();
                 sleepBackoff(attempt);

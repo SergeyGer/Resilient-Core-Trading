@@ -3,6 +3,7 @@ package com.resilientcore.engine.daemon;
 import com.resilientcore.domain.CancelOrderCommand;
 import com.resilientcore.domain.Command;
 import com.resilientcore.domain.Json;
+import com.resilientcore.domain.TimingHistogram;
 import com.resilientcore.domain.PlaceLimitCommand;
 import com.resilientcore.domain.Side;
 import com.resilientcore.engine.EngineConfig;
@@ -53,6 +54,11 @@ public final class EngineDaemon {
     private volatile String lastBlockedReason = "";
     private volatile long lastBlockedSequence = -1;
     private volatile String lastDetail = "starting";
+    private final TimingHistogram commandHandlerTiming = new TimingHistogram();
+    private final java.util.concurrent.atomic.AtomicInteger activeCommandHandlers =
+            new java.util.concurrent.atomic.AtomicInteger();
+    private final java.util.concurrent.atomic.AtomicInteger maxActiveCommandHandlers =
+            new java.util.concurrent.atomic.AtomicInteger();
 
     private EngineDaemon(EngineConfig config, int port, long tickMillis) {
         this.config = config;
@@ -275,6 +281,9 @@ public final class EngineDaemon {
         status.put("last_reconcile_ms", nanosToMillis(lastReconcileNanos.get()));
         status.put("max_reconcile_ms", nanosToMillis(maxReconcileNanos.get()));
         status.put("timings", engine.timingSnapshot());
+        status.put("command_handler", commandHandlerTiming.toJson());
+        status.put("active_command_handlers", activeCommandHandlers.get());
+        status.put("max_active_command_handlers", maxActiveCommandHandlers.get());
         respond(exchange, 200, Json.write(status));
     }
 
@@ -299,6 +308,18 @@ public final class EngineDaemon {
     }
 
     private void handleCommand(HttpExchange exchange) throws IOException {
+        long handlerStarted = System.nanoTime();
+        int active = activeCommandHandlers.incrementAndGet();
+        maxActiveCommandHandlers.accumulateAndGet(active, Math::max);
+        try {
+            handleCommandInner(exchange);
+        } finally {
+            commandHandlerTiming.recordNanos(System.nanoTime() - handlerStarted);
+            activeCommandHandlers.decrementAndGet();
+        }
+    }
+
+    private void handleCommandInner(HttpExchange exchange) throws IOException {
         if (!"POST".equalsIgnoreCase(exchange.getRequestMethod())) {
             respondError(exchange, 405, "METHOD_NOT_ALLOWED", "POST required", null, null);
             return;

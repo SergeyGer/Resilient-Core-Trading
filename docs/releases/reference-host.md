@@ -71,3 +71,19 @@ python3 scripts/bench.py --protocol reference     # full protocol
 python3 scripts/bench.py                         # reduced reproducible profile
 make down-v1
 ```
+
+## Co-located workload and memory safety
+
+The declared host has 16 GiB RAM and **no swap**. The core Compose infrastructure (Kafka, Schema
+Registry, Kafka Connect, ClickHouse, ClickHouse Keeper and PostgreSQL) holds roughly 3.4 GiB, and the
+workstation session (IDE servers) a further 2-3 GiB. During the first capacity sweep the host-launched
+JVM services used the default unbounded heap (25% of RAM each) while several load drivers and two
+engine daemons ran together; the kernel OOM killer terminated the harness web service, which
+interrupted the measurement session. This was an environment incident, not a trading-service failure:
+the journal remained replayable and no fault-matrix case failed.
+
+The measurement environment is now bounded: every host-launched JVM receives `JAVA_TOOL_OPTIONS`
+with `-Xmx768m` unless an explicit heap is supplied, the certification driver runs with `-Xmx512m`,
+and the engine write queue is bounded at 16,384 commands by default. With these caps the declared
+host keeps at least 4 GiB available while the complete core stack and load drivers run; certification
+archives record the co-located workloads and the live database settings in the run manifest.

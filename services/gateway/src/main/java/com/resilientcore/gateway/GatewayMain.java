@@ -3,6 +3,8 @@ package com.resilientcore.gateway;
 import com.resilientcore.contracts.gateway.v1.TradingGatewayGrpc;
 import com.resilientcore.domain.Json;
 import io.grpc.Server;
+import com.resilientcore.domain.Json;
+import com.sun.net.httpserver.HttpServer;
 import io.grpc.netty.shaded.io.grpc.netty.NettyServerBuilder;
 
 import java.io.IOException;
@@ -26,7 +28,21 @@ public final class GatewayMain {
                 .maxInboundMessageSize(1 << 20)
                 .build()
                 .start();
+        int statusPort = Integer.parseInt(System.getenv().getOrDefault("GATEWAY_STATUS_PORT",
+                "7201"));
+        HttpServer statusServer = HttpServer.create(
+                new java.net.InetSocketAddress("127.0.0.1", statusPort), 16);
+        statusServer.createContext("/v1/status", exchange -> {
+            byte[] payload = Json.write(router.diagnostics()).getBytes(java.nio.charset.StandardCharsets.UTF_8);
+            exchange.getResponseHeaders().add("Content-Type", "application/json");
+            exchange.sendResponseHeaders(200, payload.length);
+            try (java.io.OutputStream out = exchange.getResponseBody()) {
+                out.write(payload);
+            }
+        });
+        statusServer.start();
         Runtime.getRuntime().addShutdownHook(new Thread(() -> {
+            statusServer.stop(0);
             server.shutdown();
             try {
                 server.awaitTermination();

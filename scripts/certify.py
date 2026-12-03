@@ -99,7 +99,7 @@ def run_generator(label: str, rate: float, warmup: int | None, duration: int | N
     seller_token = servers.make_token("perf-seller")
     buyer_token = servers.make_token("perf-buyer")
     command = [
-        "java", "-jar", str(common.CERTIFY_JAR),
+        "java", "-Xmx512m", "-jar", str(common.CERTIFY_JAR),
         "--target", f"127.0.0.1:{v1_admin.GATEWAY_PORT}",
         "--session", "fx1",
         "--seller-token", seller_token,
@@ -110,6 +110,7 @@ def run_generator(label: str, rate: float, warmup: int | None, duration: int | N
         "--crossing-every", "2",
         "--out", str(out),
         "--drain-seconds", str(drain_seconds),
+        "--max-inflight", "16384",
         "--resolve-max", str(resolve_max),
     ]
     if warmup is not None:
@@ -174,7 +175,7 @@ def failover_trial(run_id: str, trial: int, load_rate: float, duration: int) -> 
     """Kills the active writer under background load and measures RTO and RPO."""
     seller_token = servers.make_token("perf-seller")
     background = subprocess.Popen([
-        "java", "-jar", str(common.CERTIFY_JAR),
+        "java", "-Xmx512m", "-jar", str(common.CERTIFY_JAR),
         "--target", f"127.0.0.1:{v1_admin.GATEWAY_PORT}", "--session", "fx1",
         "--seller-token", seller_token, "--buyer-token", servers.make_token("perf-buyer"),
         "--rate", str(load_rate), "--warmup-seconds", "3", "--duration-seconds",

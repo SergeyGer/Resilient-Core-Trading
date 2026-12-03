@@ -78,7 +78,7 @@ public final class JournalEngine implements AutoCloseable {
         this.batchDwellNanos = Math.max(0, Long.parseLong(
                 System.getenv().getOrDefault("JOURNAL_BATCH_DWELL_MICROS", "500"))) * 1000L;
         int queueCapacity = Math.max(this.batchSize, Integer.parseInt(
-                System.getenv().getOrDefault("JOURNAL_QUEUE_CAPACITY", "65536")));
+                System.getenv().getOrDefault("JOURNAL_QUEUE_CAPACITY", "16384")));
         this.submitTimeoutMillis = Math.max(1000, Long.parseLong(
                 System.getenv().getOrDefault("JOURNAL_SUBMIT_TIMEOUT_MS", "10000")));
         this.pendingQueue = new ArrayBlockingQueue<>(queueCapacity);
