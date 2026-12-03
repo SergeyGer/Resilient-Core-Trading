@@ -49,7 +49,7 @@ def _sha256(path: Path) -> str:
 
 def provenance() -> dict:
     """Pins the candidate and the offline model/tooling inputs used by the assistant gate."""
-    assistant_sources = sorted(ROOT.glob("services/assistant/src/**/*.java"))
+    assistant_sources = sorted(ROOT.glob("services/assistant/**/*.py"))
     source_digest = hashlib.sha256()
     for path in assistant_sources:
         source_digest.update(path.relative_to(ROOT).as_posix().encode())
