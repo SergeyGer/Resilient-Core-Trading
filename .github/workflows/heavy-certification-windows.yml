@@ -10,7 +10,7 @@ on:
       profile:
         description: Certification target profile
         type: choice
-        options: [performance, host-class]
+        options: [quick, performance, host-class]
         default: performance
       msys_root:
         description: Optional Git for Windows / MSYS2 installation root (empty = auto-detect)
