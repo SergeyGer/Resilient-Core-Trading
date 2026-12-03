@@ -435,7 +435,11 @@ def main() -> int:
         latest = ROOT / "runs" / "latest-certify"
         if latest.is_symlink() or latest.exists():
             latest.unlink()
-        latest.symlink_to(run_dir.name)
+        try:
+            latest.symlink_to(run_dir.name)
+        except (OSError, NotImplementedError):
+            # Windows without developer mode cannot create symlinks; keep a plain pointer file.
+            latest.write_text(run_dir.name + "\n", encoding="utf-8")
         print(f"certification verdict: {grading['verdict']}")
         print(f"evidence: {run_dir}")
         if grading["verdict"] == "PASS":

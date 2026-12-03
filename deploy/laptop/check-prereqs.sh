@@ -15,11 +15,15 @@ check() {
 
 echo "== оболочка и хост"
 echo "    uname: $(uname -sr)"
-if grep -qi microsoft /proc/version 2>/dev/null; then
-  echo "    WSL2: да"
-else
-  echo "    WSL2: нет (native Linux - тоже поддерживается)"
-fi
+case "$(uname -s)" in
+  MINGW*|MSYS*|CYGWIN*) NATIVE_WINDOWS=1; echo "    режим: native Windows (MSYS2/Cygwin) - поддерживается" ;;
+  *) NATIVE_WINDOWS=0
+     if grep -qi microsoft /proc/version 2>/dev/null; then
+       echo "    режим: WSL2 Ubuntu"
+     else
+       echo "    режим: native Linux"
+     fi ;;
+esac
 if [ "$(id -u)" = "0" ]; then
   echo "[FAIL] вы root: runner нельзя регистрировать от root"; fail=$((fail + 1))
 else
@@ -27,8 +31,12 @@ else
 fi
 
 echo "== ресурсы"
-echo "    RAM: $(free -h | awk '/^Mem:/ {print $2}') (доступно $(free -h | awk '/^Mem:/ {print $7}'))"
-echo "    CPU: $(nproc) vCPU"
+if [ "${NATIVE_WINDOWS:-0}" = "1" ]; then
+  powershell.exe -NoProfile -Command '$m=(Get-CimInstance Win32_ComputerSystem).TotalPhysicalMemory; $l=((Get-CimInstance Win32_OperatingSystem).FreePhysicalMemory*1KB); Write-Output ("    RAM: {0:N1} GiB (available {1:N1} GiB)" -f ($m/1GB), ($l/1GB)); Write-Output ("    CPU: {0} logical cores" -f [Environment]::ProcessorCount)' 2>/dev/null
+else
+  echo "    RAM: $(free -h | awk '/^Mem:/ {print $2}') (доступно $(free -h | awk '/^Mem:/ {print $7}'))"
+  echo "    CPU: $(nproc) vCPU"
+fi
 echo "    диск в ~: $(df -h "$HOME" | awk 'NR==2 {print $2" всего, "$4" свободно"}')"
 
 echo "== инструменты"

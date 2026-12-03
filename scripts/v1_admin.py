@@ -17,6 +17,7 @@ from __future__ import annotations
 import argparse
 import json
 import os
+import platform
 import signal
 import subprocess
 import sys
@@ -112,6 +113,10 @@ def compose(*args: str, check: bool = True) -> subprocess.CompletedProcess:
 
 # ---------------------------------------------------------------- host processes
 
+def _is_windows() -> bool:
+    return platform.system() == "Windows"
+
+
 def pid_file(name: str) -> Path:
     return PID_DIR / f"{name}.pid"
 
@@ -135,6 +140,11 @@ def stop_process(name: str) -> None:
     try:
         pid = int(path.read_text().strip())
     except ValueError:
+        path.unlink(missing_ok=True)
+        return
+    if _is_windows():
+        subprocess.run(["taskkill", "/PID", str(pid), "/T", "/F"], check=False,
+                       capture_output=True)
         path.unlink(missing_ok=True)
         return
     try:
@@ -164,6 +174,21 @@ def stop_process(name: str) -> None:
 
 def kill_port(port: int) -> None:
     """Kills any process listening on the given loopback port (stale stack instances)."""
+    if _is_windows():
+        for _ in range(3):
+            result = run(["cmd", "/c", f"netstat -ano | findstr :{port} "], check=False)
+            pids = set()
+            for line in result.stdout.splitlines():
+                parts = line.split()
+                if len(parts) >= 5 and f":{port}" in parts[1] and parts[4].isdigit():
+                    pids.add(parts[4])
+            if not pids:
+                return
+            for pid in pids:
+                subprocess.run(["taskkill", "/PID", pid, "/T", "/F"], check=False,
+                               capture_output=True)
+            time.sleep(0.5)
+        return
     for _ in range(3):
         result = run(["bash", "-c", f"ss -tlnp 2>/dev/null | grep ':{port} ' | "
                                     "grep -oP 'pid=\\K[0-9]+' | head -1"], check=False)

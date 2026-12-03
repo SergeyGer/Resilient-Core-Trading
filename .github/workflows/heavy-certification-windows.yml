@@ -1,0 +1,78 @@
+name: Heavy certification (Windows/MSYS2 laptop runner)
+
+# Runs the full certification on the operator laptop registered as a Windows self-hosted runner.
+# Steps invoke the MSYS2 UCRT64 bash explicitly so no PowerShell script needs to be executed by the
+# runner (execution policy on the laptop may restrict .ps1 files); the checkout/upload actions are
+# ordinary Node actions pinned to full commit SHAs.
+on:
+  workflow_dispatch:
+    inputs:
+      profile:
+        description: Certification target profile
+        type: choice
+        options: [performance, host-class]
+        default: performance
+      msys_root:
+        description: MSYS2 installation root on the laptop
+        type: string
+        default: C:\msys64
+
+concurrency:
+  group: rct-heavy
+  cancel-in-progress: false
+
+jobs:
+  certify:
+    name: certify-windows-${{ inputs.profile }}
+    runs-on: [self-hosted, Windows, X64]
+    timeout-minutes: 240
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+      - name: Verify MSYS2 UCRT64 tools
+        shell: cmd
+        run: |
+          set "MSYSTEM=UCRT64"
+          "%INPUT_MSYS_ROOT%\usr\bin\bash.exe" -lc "cd \"$(cygpath -u \"$GITHUB_WORKSPACE\")\" && echo '== tools ==' && git --version && java -version 2>&1 | head -1 && mvn -version | head -1 && python3 --version && docker version --format 'client {{.Client.Version}} server {{.Server.Version}}' && docker compose version"
+        env:
+          INPUT_MSYS_ROOT: ${{ inputs.msys_root }}
+      - name: Host capability report
+        shell: cmd
+        run: |
+          set "MSYSTEM=UCRT64"
+          "%INPUT_MSYS_ROOT%\usr\bin\bash.exe" -lc "cd \"$(cygpath -u \"$GITHUB_WORKSPACE\")\" && python3 scripts/host_budget.py --json --out host-report.json"
+        env:
+          INPUT_MSYS_ROOT: ${{ inputs.msys_root }}
+      - name: Build reactor
+        shell: cmd
+        run: |
+          set "MSYSTEM=UCRT64"
+          "%INPUT_MSYS_ROOT%\usr\bin\bash.exe" -lc "cd \"$(cygpath -u \"$GITHUB_WORKSPACE\")\" && mvn -B -q -DskipTests package"
+        env:
+          INPUT_MSYS_ROOT: ${{ inputs.msys_root }}
+      - name: Start core infrastructure
+        shell: cmd
+        run: |
+          set "MSYSTEM=UCRT64"
+          "%INPUT_MSYS_ROOT%\usr\bin\bash.exe" -lc "cd \"$(cygpath -u \"$GITHUB_WORKSPACE\")\" && docker compose -f deploy/compose/docker-compose.core.yml up -d --wait"
+        env:
+          INPUT_MSYS_ROOT: ${{ inputs.msys_root }}
+      - name: Run certification
+        shell: cmd
+        run: |
+          set "MSYSTEM=UCRT64"
+          "%INPUT_MSYS_ROOT%\usr\bin\bash.exe" -lc "cd \"$(cygpath -u \"$GITHUB_WORKSPACE\")\" && python3 scripts/certify.py --profile ${{ inputs.profile }}"
+        env:
+          INPUT_MSYS_ROOT: ${{ inputs.msys_root }}
+      - name: Upload certification evidence
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: certify-windows-${{ inputs.profile }}-${{ github.run_id }}
+          path: |
+            runs/certify-*/
+            runs/latest-certify
+            host-report.json
+            runs/v1-stack/logs/
+          retention-days: 90

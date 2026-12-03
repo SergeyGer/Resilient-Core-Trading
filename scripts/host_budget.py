@@ -31,11 +31,31 @@ def gib(value: int) -> float:
 
 
 def read_meminfo() -> dict:
+    if not Path("/proc/meminfo").exists():
+        return _windows_meminfo()
     info = {}
     for line in Path("/proc/meminfo").read_text().splitlines():
         key, rest = line.split(":", 1)
         info[key] = int(rest.split()[0]) * 1024
     return info
+
+
+def _windows_meminfo() -> dict:
+    """Total and available memory on Windows through ctypes (no external dependency)."""
+    import ctypes
+
+    class MemoryStatus(ctypes.Structure):
+        _fields_ = [("length", ctypes.c_ulong), ("memory_load", ctypes.c_ulong),
+                    ("total_phys", ctypes.c_ulonglong), ("avail_phys", ctypes.c_ulonglong),
+                    ("total_page_file", ctypes.c_ulonglong), ("avail_page_file", ctypes.c_ulonglong),
+                    ("total_virtual", ctypes.c_ulonglong), ("avail_virtual", ctypes.c_ulonglong),
+                    ("avail_extended_virtual", ctypes.c_ulonglong)]
+
+    status = MemoryStatus()
+    status.length = ctypes.sizeof(MemoryStatus)
+    ctypes.windll.kernel32.GlobalMemoryStatusEx(ctypes.byref(status))
+    return {"MemTotal": int(status.total_phys), "MemAvailable": int(status.avail_phys),
+            "MemFree": int(status.avail_phys)}
 
 
 def fsync_probe(directory: Path, samples: int = 40) -> dict:
