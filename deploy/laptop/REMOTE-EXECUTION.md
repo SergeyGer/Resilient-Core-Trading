@@ -78,3 +78,9 @@ exposed SSH port. Never expose SSH directly to the public internet.
 - Keep the runner and runner token rotation on the operator's checklist; an idle self-hosted runner
   can execute whatever the repository dispatches, so protect the default branch as configured
   (required review, linear history, no force push).
+
+## Windows 11 quick start
+
+See [`WINDOWS-QUICKSTART.md`](WINDOWS-QUICKSTART.md) for the exact PowerShell/WSL2 steps, including the
+reported `No such file or directory` error when the script is started from a Windows shell or from
+outside the repository clone.
