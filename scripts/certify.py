@@ -89,6 +89,9 @@ def fresh_stack(session: str, analytics: bool = False, max_inflight: int = 4096)
             "ADMISSION_RATE_PER_SEC": "6000",
             "ADMISSION_BURST": "12000",
             "ADMISSION_MAX_INFLIGHT": str(max_inflight),
+            # Failover measurements must observe the service, not an 8 s gateway retry window.
+            "GATEWAY_RETRY_WINDOW_MS": "1500",
+            "GATEWAY_DISCOVERY_TTL_MS": "100",
             "ENGINE_ENDPOINTS": ("engine-a=http://127.0.0.1:7101,"
                                  "engine-b=http://127.0.0.1:7102"),
         }))
