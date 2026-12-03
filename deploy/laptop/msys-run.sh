@@ -9,10 +9,30 @@ set -euo pipefail
 MAVEN_BIN="${INPUT_MAVEN_BIN:-/c/tools/apache-maven-3.9.9/bin}"
 WORKSPACE="${GITHUB_WORKSPACE:-$(pwd)}"
 
-export PATH="$(cygpath -u "${MAVEN_BIN}" 2>/dev/null || echo "${MAVEN_BIN}"):${PATH}"
+# Java: the runner service often does not inherit the interactive user PATH. Prefer an explicit
+# INPUT_JAVA_HOME, otherwise auto-detect the newest Temurin/Java installation under Program Files.
 if [ -n "${INPUT_JAVA_HOME:-}" ]; then
   export JAVA_HOME="$(cygpath -u "${INPUT_JAVA_HOME}" 2>/dev/null || echo "${INPUT_JAVA_HOME}")"
 fi
+if [ -z "${JAVA_HOME:-}" ] || [ ! -x "${JAVA_HOME}/bin/java.exe" ]; then
+  for candidate in "/c/Program Files/Eclipse Adoptium"/* "/c/Program Files/Java"/*                    "/c/Program Files/Microsoft"/jdk-* ; do
+    if [ -x "${candidate}/bin/java.exe" ]; then
+      export JAVA_HOME="${candidate}"
+      break
+    fi
+  done
+fi
+if [ -n "${JAVA_HOME:-}" ]; then
+  export PATH="${JAVA_HOME}/bin:${PATH}"
+fi
+
+# Maven: explicit input, then the documented C:\tools location, then any apache-maven-* under C:\tools.
+if [ ! -d "$(cygpath -u "${MAVEN_BIN}" 2>/dev/null || echo "${MAVEN_BIN}")" ]; then
+  for candidate in /c/tools/apache-maven-*/bin /c/apache-maven-*/bin /c/Program\ Files/apache-maven-*/bin; do
+    if [ -d "${candidate}" ]; then MAVEN_BIN="${candidate}"; break; fi
+  done
+fi
+export PATH="$(cygpath -u "${MAVEN_BIN}" 2>/dev/null || echo "${MAVEN_BIN}"):${PATH}"
 export MSYSTEM="${MSYSTEM:-UCRT64}"
 export PYTHONUTF8=1
 
