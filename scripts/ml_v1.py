@@ -12,6 +12,7 @@ Exit codes: 0 PASS, 1 FAIL, 2 BLOCKED.
 """
 from __future__ import annotations
 
+import hashlib
 import json
 import os
 import platform
@@ -27,6 +28,47 @@ import v1_admin  # noqa: E402
 
 EVALUATOR = "com.resilientcore.sentinel.SentinelMain"
 MANIFEST_PATH = common.ROOT / "fixtures" / "ml_corpus" / "manifest.json"
+
+
+def _sha256(path: Path) -> str:
+    digest = hashlib.sha256()
+    with path.open("rb") as handle:
+        for block in iter(lambda: handle.read(1 << 20), b""):
+            digest.update(block)
+    return digest.hexdigest()
+
+
+def source_provenance() -> dict:
+    """Records the candidate commit, the module sources and the frozen inputs of this run."""
+    sentinel_sources = sorted(common.ROOT.glob("services/sentinel/src/**/*.java"))
+    sentinel_digest = hashlib.sha256()
+    for path in sentinel_sources:
+        sentinel_digest.update(path.relative_to(common.ROOT).as_posix().encode())
+        sentinel_digest.update(b"\0")
+        sentinel_digest.update(_sha256(path).encode())
+    tracked_inputs = [
+        Path("scripts/ml_v1.py"),
+        Path("fixtures/ml_corpus/manifest.json"),
+        Path("services/sentinel/pom.xml"),
+    ]
+    inputs = {}
+    for relative in tracked_inputs:
+        path = common.ROOT / relative
+        if path.exists():
+            inputs[relative.as_posix()] = _sha256(path)
+    jar = common.SENTINEL_JAR if common.SENTINEL_JAR.exists() else None
+    dirty = subprocess.run(["git", "status", "--porcelain"], cwd=str(common.ROOT),
+                           capture_output=True, text=True).stdout.strip()
+    return {
+        "git_commit": common.git_sha(),
+        "dirty_worktree": bool(dirty),
+        "dirty_entries": dirty.splitlines()[:20],
+        "sentinel_source_files": len(sentinel_sources),
+        "sentinel_sources_present": len(sentinel_sources) > 0,
+        "sentinel_sources_sha256": sentinel_digest.hexdigest(),
+        "sentinel_jar_sha256": _sha256(jar) if jar else None,
+        "input_digests": inputs,
+    }
 
 
 def java_environment() -> dict:
@@ -166,9 +208,32 @@ def assemble(run_dir: Path, manifest: dict) -> str:
                          .get("model_enabled") is True
                          and manifest["regression"]["disabled"].get("sentinel", {})
                          .get("model_enabled") is False)
-    verdict = "PASS" if (ml01.get("verdict") == "PASS" and ml02.get("verdict") == "PASS"
-                         and data_quality.get("all_cases_detected") is True
-                         and regression_ok and sentinel_modes_ok) else "FAIL"
+    provenance = manifest.get("provenance") or {}
+    provenance_ok = (bool(provenance.get("git_commit"))
+                     and provenance.get("dirty_worktree") is False
+                     and provenance.get("sentinel_sources_present") is True
+                     and bool(provenance.get("sentinel_jar_sha256")))
+    manifest["alert_signals"] = {
+        "model": ml01,
+        "rule": ml01.get("baseline"),
+        "combined": ml01.get("combined"),
+    }
+    manifest["operational_latency"] = {
+        "feature_ready_scoring": ml02.get("feature_ready_scoring"),
+        "alert_decision_latency": ml02.get("alert_decision_latency"),
+        "delivery": "not measured by the offline evaluator",
+        "coverage": "feature-ready and decision only; delivery remains a WP05 gap",
+    }
+    if not provenance_ok:
+        verdict = "BLOCKED"
+        manifest["error"] = ("the candidate provenance is incomplete: clean commit with the "
+                             "committed Sentinel sources and jar is required")
+    elif (ml01.get("verdict") == "PASS" and ml02.get("verdict") == "PASS"
+            and data_quality.get("all_cases_detected") is True
+            and regression_ok and sentinel_modes_ok):
+        verdict = "PASS"
+    else:
+        verdict = "FAIL"
     manifest["verdict"] = verdict
     manifest["gate_summary"] = {
         "ML01": {"verdict": ml01.get("verdict"), "recall": ml01.get("recall"),
@@ -184,6 +249,10 @@ def assemble(run_dir: Path, manifest: dict) -> str:
         "v1_regression_enabled": manifest["regression"]["enabled"].get("verdict"),
         "v1_regression_disabled": manifest["regression"]["disabled"].get("verdict"),
         "sentinel_mode_switch_visible": sentinel_modes_ok,
+        "candidate_commit": provenance.get("git_commit"),
+        "candidate_clean": provenance.get("dirty_worktree") is False,
+        "sentinel_sources_present": provenance.get("sentinel_sources_present"),
+        "operational_latency_delivery": "not measured (offline evaluator)",
     }
     common.write_json(run_dir / "ml-v1-manifest.json", manifest)
     latest = common.RUNS / "latest-ml"
@@ -245,6 +314,7 @@ def main() -> int:
         "feature_version": "sentinel-features-v1",
         "environment": java_environment(),
         "reproduction": "make ml-v1",
+        "provenance": source_provenance(),
     }
     try:
         corpus = generate_corpus(run_dir)
