@@ -137,7 +137,7 @@ def evaluate(corpus: Path, run_dir: Path) -> dict:
     return summary
 
 
-def run_regression(run_id: str, model_enabled: bool, run_dir: Path) -> dict:
+def run_regression(run_id: str, model_enabled: bool) -> dict:
     environment = dict(os.environ)
     environment["SENTINEL_MODEL_ENABLED"] = "true" if model_enabled else "false"
     started = time.monotonic()

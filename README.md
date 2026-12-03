@@ -26,6 +26,10 @@ limit utilization, exactly **one** 80 % warning and **zero** 100 % alerts.
 | v2.0 Assistant | Offline incident investigation assistant with a local model, fixed read-only query catalogue, validated JSON reports and offline isolation | [Released](https://github.com/SergeyGer/Resilient-Core-Trading/releases/tag/v2.0.0) |
 | v1.3 Acceptance certificate | Independently graded v1.0 acceptance certificate on the declared host class under the owner-accepted targets of ADR 0010 | [Released](https://github.com/SergeyGer/Resilient-Core-Trading/releases/tag/v1.3.0) |
 
+The operator console and the implemented observability surface (Java console page, Prometheus,
+Grafana and Loki, structured trace/execution identifiers) are recorded in
+[ADR 0012](docs/adr/0012-operator-console-and-observability.md).
+
 The full development and acceptance specification is versioned in
 [`docs/specification/`](docs/specification/). The DOCX file is the binding document; a
 reviewable Markdown transcription is generated from it.

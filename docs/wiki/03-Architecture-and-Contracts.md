@@ -11,7 +11,7 @@ never change the trading result.
 | Client and gateway | Java 21, gRPC and Protobuf. The client persists command IDs. The gateway validates principals, applies admission controls and routes to the current writer. |
 | Engine and journal | Java 21, single-writer bounded input queue. PostgreSQL on a persistent Docker volume owns the epoch, committed sequences, receipts, order events, snapshots and outbox. Both engines can access it. |
 | Post-trade analytics | Apache Kafka in KRaft mode, Avro with Schema Registry, Java Kafka Streams, the official ClickHouse Kafka Connect Sink and ClickHouse. One partition per book in v1. |
-| Operator and evidence | React console via a thin gateway adapter, OpenTelemetry, Prometheus, Grafana and Loki. A separate Python verifier reads test inputs, client receipts, journal events and analytical outputs. |
+| Operator and evidence | Console page served by the Java operator-console service, bounded Prometheus metrics, Grafana dashboards and Loki logs in the v1/v2 profiles; a separate Python verifier reads test inputs, client receipts, journal events and analytical outputs. See [ADR 0012](../adr/0012-operator-console-and-observability.md). |
 
 The certified deployment is one Linux host with independent engine processes. The journal
 service and its volume survive an engine failure; a PostgreSQL outage suspends new confirmations

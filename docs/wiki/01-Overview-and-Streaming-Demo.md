@@ -37,9 +37,9 @@ In domain units the scenario is compact. The two sell orders are 300 lots (30,00
 700 lots (70,000 EUR) for S2; at a price of 11,000 ticks the notional is 11,000 × 300 =
 3,300,000 USD cents, or USD 33,000 per fill. The complete book state and the expected money are
 committed in
-[`fixtures/two-fill.json`](https://github.com/SergeyGer/Resilient-Core-Trading/blob/main/fixtures/two-fill.json),
+[`fixtures/two_fill.json`](https://github.com/SergeyGer/Resilient-Core-Trading/blob/main/fixtures/two_fill.json),
 with the smaller regression in
-[`fixtures/one-fill.json`](https://github.com/SergeyGer/Resilient-Core-Trading/blob/main/fixtures/one-fill.json).
+[`fixtures/one_fill.json`](https://github.com/SergeyGer/Resilient-Core-Trading/blob/main/fixtures/one_fill.json).
 
 ## Two genuine fills versus one repeated delivery
 
