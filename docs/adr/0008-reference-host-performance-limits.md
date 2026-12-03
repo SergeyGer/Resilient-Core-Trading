@@ -17,10 +17,13 @@ admission and JVM heap caps, verified replayable after each run.
 
 ## Measured limits (declared host)
 
-Declared host: 8 vCPU, 16 GiB RAM, no swap, ext4 on virtual block device, kernel 6.8.0; WAL fsync
-measured at 1.2-1.6 ms; live database settings `fsync=on`, `synchronous_commit=on`,
-`wal_sync_method=fdatasync`, `commit_delay=0`. Co-located workloads: Kafka, Schema Registry, Kafka
-Connect, ClickHouse, ClickHouse Keeper, PostgreSQL (~3.4 GiB), workstation servers (~2.5 GiB).
+Declared host: 8 vCPU, 16 GiB RAM, no swap, ext4 on virtual block device, kernel 6.8.0; live
+database settings `fsync=on`, `synchronous_commit=on`, `wal_sync_method=fdatasync`,
+`commit_delay=0`. Co-located workloads: Kafka, Schema Registry, Kafka Connect, ClickHouse,
+ClickHouse Keeper, PostgreSQL (~3.4 GiB), workstation servers (~2.5 GiB). The 8 KiB `os.fsync` probe
+measures a p99 flush tail of **2.46 ms** (`make host-budget`), so the storage flush is not the
+binding constraint; the binding constraint is per-command batch persistence CPU (p50 27-52 ms per
+batch of 90-170 commands) and the 8 shared vCPUs.
 
 | Batch configuration (max commands / dwell) | Offered | Unique accepted | Explicit refusals | Client p50 / p99 | Replay |
 | --- | --- | --- | --- | --- | --- |
@@ -31,10 +34,10 @@ Connect, ClickHouse, ClickHouse Keeper, PostgreSQL (~3.4 GiB), workstation serve
 At 1,000 placements/s offered the engine accepts the whole stream with zero missing commands, zero
 capacity rejections and replay OK; commit phase p50 is ~2.2-2.8 ms, batch persistence p50 27-52 ms,
 batch idempotency p50 3-22 ms. The measured capacity is therefore about 1,000 accepted placements/s,
-roughly one fifth of the required 5,000/s. Client-observed latency is dominated by batch waiting and
-backlog when above capacity; the durable p99 target of 10 ms cannot be met with one durable fsync per
-batch on a device whose fsync tail is tens of milliseconds, because the batch wait alone exceeds the
-budget at the required rate.
+roughly one fifth of the required 5,000/s. Client-observed latency is dominated by backlog when above
+capacity; the durable p99 target of 10 ms additionally needs a batch/persistence cost below the
+latency budget, which the current per-command persistence CPU cannot provide on this host even
+though the flush tail (2.46 ms p99) is within reach.
 
 ## Remaining cost of optimization
 
@@ -43,8 +46,10 @@ budget at the required rate.
 - Matching, hashing and copying are already amortized per batch and are no longer dominant.
 - Parallelising writers per session conflicts with the single-writer fencing guarantee; sharding
   would change the journal contract and is not a drop-in optimization.
-- The p99 <10 ms durable-reply limit requires one fsync-bounded commit group of <~5 ms tail; that is
-  a storage/hardware property of this host, not a code property.
+- The p99 <10 ms durable-reply limit requires a batch wait plus persistence plus one commit flush to
+  fit in the budget; with a 2.46 ms p99 flush and a persistence cost of roughly 0.3-0.5 ms per
+  command, the batch size that fits the budget is too small for 5,000/s on this host. Better
+  persisted-row layout (fewer rows per command) or a faster host class closes this gap.
 
 ## Scoped alternatives (owner decision required)
 
@@ -53,8 +58,8 @@ budget at the required rate.
   capacity, matching p99 <=5 ms, explicit bounded refusals above capacity, RPO=0 and RTO<3 s
   unchanged. Keep the original targets as a capacity goal for a designated performance host.
 - **B:** keep the original targets and move certification to a designated performance host class
-  (isolated PostgreSQL with NVMe-backed WAL and low fsync tail, >=16 cores); no code change required
-  beyond the current candidate.
+  (isolated PostgreSQL on NVMe, >=16 fast cores, 64 GiB RAM); the 64 GiB laptop profile and its
+  storage probe are defined in ADR 0009 and `deploy/laptop/`.
 - **C:** keep the original targets on this host by changing durability semantics (asynchronous
   acknowledgement) - rejected because it breaks the durable-receipt contract and the owner has
   rejected such exceptions.

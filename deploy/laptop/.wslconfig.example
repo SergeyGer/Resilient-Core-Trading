@@ -1,0 +1,10 @@
+# Copy to %UserProfile%\.wslconfig on Windows and restart WSL: `wsl --shutdown`.
+# The certification profile keeps the Linux side at 48 GiB so Windows, IDE and browser keep
+# enough memory and the OOM killer never sees the agent harness as the largest process.
+[wsl2]
+memory=48GB
+processors=12
+swap=8GB
+pageReporting=true
+sparseVhd=true
+localhostForwarding=true

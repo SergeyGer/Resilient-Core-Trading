@@ -87,3 +87,13 @@ with `-Xmx768m` unless an explicit heap is supplied, the certification driver ru
 and the engine write queue is bounded at 16,384 commands by default. With these caps the declared
 host keeps at least 4 GiB available while the complete core stack and load drivers run; certification
 archives record the co-located workloads and the live database settings in the run manifest.
+
+## Designated performance host candidate: 64 GiB laptop
+
+The acceptance review allows the original performance targets to be certified on a designated
+performance host class without changing them (ADR 0008 alternative B, ADR 0009). The candidate
+profile is a 64 GiB laptop with NVMe-backed storage, partitioned and bounded as described in
+`deploy/laptop/`. The operator verifies the partition and the WAL flush tail with
+`make host-budget` and runs the certification with `make certify-laptop`; the archive is attached to
+the acceptance issue. The current declared host record above remains the baseline and is never
+rewritten; the laptop run is a separate evidence set.

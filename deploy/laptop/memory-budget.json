@@ -1,0 +1,57 @@
+{
+  "schema_version": 1,
+  "profile": "64 GiB laptop certification host",
+  "reserve_gib": 8.0,
+  "fsync_target": {
+    "p99_ms": 4.0,
+    "rationale": "The durable-reply p99 target is 10 ms. A batch commit covers the batch wait, matching, persistence and one WAL flush; the flush tail must stay below roughly 4 ms on the certification device for the gate to be reachable at the required rate."
+  },
+  "components": [
+    {"name": "OS, IDE, browser, agent harness", "gib": 8.0},
+    {"name": "Kafka broker", "gib": 3.0},
+    {"name": "Kafka Connect", "gib": 1.5},
+    {"name": "Schema Registry", "gib": 0.75},
+    {"name": "ClickHouse and Keeper", "gib": 3.0},
+    {"name": "PostgreSQL journal (shared_buffers 8 GiB)", "gib": 12.0},
+    {"name": "Container and network overhead", "gib": 1.0},
+    {"name": "Engine daemons (2 x 2 GiB heap)", "gib": 4.0},
+    {"name": "Gateway", "gib": 0.75},
+    {"name": "Analytics relay", "gib": 0.75},
+    {"name": "Kafka Streams and Sentinel", "gib": 2.0},
+    {"name": "Console and CLI tools", "gib": 0.5},
+    {"name": "Certification driver and clients", "gib": 1.0},
+    {"name": "Assistant profile (Ollama 7B, Prometheus, Alertmanager, Loki), mutually exclusive with a certification run", "gib": 12.5}
+  ],
+  "host_profiles": {
+    "v1-certification": ["Docker infrastructure", "engine daemons", "gateway", "relay", "streams", "sentinel", "driver"],
+    "v2-assistant": ["Docker infrastructure", "assistant profile", "engine daemons", "gateway"],
+    "development": ["Docker infrastructure", "all host services", "console", "IDE"]
+  },
+  "database": {
+    "shared_buffers": "8GB",
+    "effective_cache_size": "32GB",
+    "wal_buffers": "64MB",
+    "max_connections": 100,
+    "checkpoint_timeout": "15min",
+    "wal_compression": "zstd",
+    "random_page_cost": 1.1,
+    "fsync": "on",
+    "synchronous_commit": "on"
+  },
+  "jvm": {
+    "engine_heap": "2g",
+    "gateway_heap": "768m",
+    "streams_heap": "1536m",
+    "sentinel_heap": "768m",
+    "relay_heap": "768m",
+    "certification_driver_heap": "2g",
+    "engine_batch_commands": 512,
+    "engine_queue_commands": 16384
+  },
+  "certification_command": "make certify-laptop",
+  "evidence": [
+    "runs/certify-<run-id>/manifest.json",
+    "runs/certify-<run-id>/raw/*.json",
+    "host report JSON (python3 scripts/host_budget.py --json --out host-report.json)"
+  ]
+}
