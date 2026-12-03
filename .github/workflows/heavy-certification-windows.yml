@@ -80,6 +80,7 @@ jobs:
           INPUT_JAVA_HOME: ${{ inputs.java_home }}
       - name: Run certification
         shell: cmd
+        timeout-minutes: 150
         run: |
           call deploy\laptop\find-bash.cmd || exit /b 2
           echo using bash: %BASH%
