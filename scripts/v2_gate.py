@@ -16,6 +16,7 @@ import hashlib
 import json
 import os
 import re
+import shutil
 import statistics
 import subprocess
 import sys
@@ -376,6 +377,9 @@ def wait_ingested(t0_ms: int) -> None:
 
 def prepare_incident(incident_id: str) -> int:
     """Serve, recreate the stores, then re-serve so the new Loki receives the log lines again."""
+    # Reports are immutable evidence, but a gate re-run must not reuse a report from another
+    # telemetry anchor; the assistant has to produce a fresh revision for this incident.
+    shutil.rmtree(REPORTS_DIR / incident_id, ignore_errors=True)
     serve_incident(incident_id)
     restart_stores()
     t0_ms = serve_incident(incident_id)
