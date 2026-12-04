@@ -1,0 +1,78 @@
+{
+  "steady-1": {
+    "gateway_kafka": {
+      "count": 25,
+      "min_us": 2652,
+      "max_us": 8741,
+      "mean_us": 6769.96,
+      "p50_us": 6598.5,
+      "p95_us": 14744.8,
+      "p99_us": 16383,
+      "p999_us": 16383,
+      "sample_every": 16,
+      "sampled": 25,
+      "clock_source": "System.currentTimeMillis"
+    },
+    "freshness": {
+      "count": 8,
+      "p50_us": 11489.9,
+      "p95_us": 3575643.7,
+      "p99_us": 3575643.7,
+      "max_us": 3575643.7,
+      "probes": 8,
+      "clock_source": "monotonic ack-to-ClickHouse-visible"
+    }
+  },
+  "steady-2": {
+    "gateway_kafka": {
+      "count": 33,
+      "min_us": 1867,
+      "max_us": 7982,
+      "mean_us": 5529.909,
+      "p50_us": 5570.2,
+      "p95_us": 8027.2,
+      "p99_us": 8191,
+      "p999_us": 8191,
+      "sample_every": 16,
+      "sampled": 33,
+      "clock_source": "System.currentTimeMillis"
+    },
+    "freshness": {
+      "count": 8,
+      "p50_us": 12365.3,
+      "p95_us": 953134.5,
+      "p99_us": 953134.5,
+      "max_us": 953134.5,
+      "probes": 8,
+      "clock_source": "monotonic ack-to-ClickHouse-visible"
+    }
+  },
+  "steady-3": {
+    "gateway_kafka": {
+      "count": 13,
+      "min_us": 796,
+      "max_us": 7068,
+      "mean_us": 3907.692,
+      "p50_us": 3685.6,
+      "p95_us": 8191,
+      "p99_us": 8191,
+      "p999_us": 8191,
+      "sample_every": 16,
+      "sampled": 13,
+      "clock_source": "System.currentTimeMillis"
+    },
+    "freshness": {
+      "count": 8,
+      "p50_us": 10183.0,
+      "p95_us": 11513.5,
+      "p99_us": 11513.5,
+      "max_us": 11513.5,
+      "probes": 8,
+      "clock_source": "monotonic ack-to-ClickHouse-visible"
+    }
+  },
+  "normal": {
+    "gateway_kafka": null,
+    "freshness": null
+  }
+}

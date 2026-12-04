@@ -66,13 +66,24 @@ def measure_freshness(run_id: str, probes: int = 8) -> dict | None:
         return None
     seller = servers.make_token("perf-seller")
     buyer = servers.make_token("perf-buyer")
+    # Measure freshness on a caught-up pipeline, not behind the campaign's final backlog.
+    try:
+        v1_admin.run(["java", "-jar", str(common.RELAY_JAR), "drain"], timeout=180)
+        deadline = time.monotonic() + 120
+        while time.monotonic() < deadline:
+            status = v1_admin.http_json(f"http://127.0.0.1:{v1_admin.RELAY_STATUS_PORT}/status")
+            if int(status.get("backlog_rows", -1)) == 0:
+                break
+            time.sleep(0.2)
+    except Exception:  # noqa: BLE001 - a missing pipeline returns None below
+        pass
     samples: list[float] = []
     for index in range(probes):
         prefix = f"freshness/{run_id}/{index}"
         try:
             code, _, _ = servers.run_client([
                 "place", "--target", f"127.0.0.1:{v1_admin.GATEWAY_PORT}",
-                "--session", "fx1", "--side", "SELL", "--price-ticks", "12000",
+                "--session", "fx1", "--side", "SELL", "--price-ticks", "12100",
                 "--lots", "100", "--command-id", prefix + "/sell",
                 "--retry-attempts", "2", "--retry-delay-ms", "100"],
                 seller, timeout=20)
@@ -80,7 +91,7 @@ def measure_freshness(run_id: str, probes: int = 8) -> dict | None:
                 continue
             code, receipt, _ = servers.run_client([
                 "place", "--target", f"127.0.0.1:{v1_admin.GATEWAY_PORT}",
-                "--session", "fx1", "--side", "BUY", "--price-ticks", "12000",
+                "--session", "fx1", "--side", "BUY", "--price-ticks", "12100",
                 "--lots", "100", "--command-id", prefix + "/buy",
                 "--retry-attempts", "2", "--retry-delay-ms", "100"],
                 buyer, timeout=20)
@@ -176,7 +187,14 @@ def fresh_stack(session: str, analytics: bool = False, max_inflight: int = 4096)
         }))
     servers.wait_port(v1_admin.GATEWAY_PORT, timeout=60)
     if analytics:
-        v1_admin.reset_analytics(application_id="rct-certify-" + session)
+        # Each repetition gets a fresh streams application id; reusing one against recreated topics
+        # leaves stale consumer-group generations that can stall the analytics pipeline.
+        try:
+            v1_admin.delete_consumer_groups_matching("rct-certify-")
+        except Exception:  # noqa: BLE001 - stale groups are best-effort cleanup
+            pass
+        v1_admin.reset_analytics(
+            application_id=f"rct-certify-{session}-{int(time.time() * 1000)}")
     reset_engine_timings()
 
 

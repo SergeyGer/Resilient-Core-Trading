@@ -1,0 +1,348 @@
+{
+  "schema_version": 1,
+  "tag": "v1.3.4",
+  "scope": "wp01-freshness-gateway-kafka-instruments",
+  "repository": "https://github.com/SergeyGer/Resilient-Core-Trading",
+  "run": "certify-20261204T092540Z",
+  "git_sha": "b1c75c619f81b602fd0071bfa140b39d0b8f7e68",
+  "profile": "quick",
+  "target_profile": "host-class",
+  "verdict": "FAIL",
+  "instruments": {
+    "steady-1": {
+      "gateway_kafka": {
+        "count": 25,
+        "min_us": 2652,
+        "max_us": 8741,
+        "mean_us": 6769.96,
+        "p50_us": 6598.5,
+        "p95_us": 14744.8,
+        "p99_us": 16383,
+        "p999_us": 16383,
+        "sample_every": 16,
+        "sampled": 25,
+        "clock_source": "System.currentTimeMillis"
+      },
+      "freshness": {
+        "count": 8,
+        "p50_us": 11489.9,
+        "p95_us": 3575643.7,
+        "p99_us": 3575643.7,
+        "max_us": 3575643.7,
+        "probes": 8,
+        "clock_source": "monotonic ack-to-ClickHouse-visible"
+      }
+    },
+    "steady-2": {
+      "gateway_kafka": {
+        "count": 33,
+        "min_us": 1867,
+        "max_us": 7982,
+        "mean_us": 5529.909,
+        "p50_us": 5570.2,
+        "p95_us": 8027.2,
+        "p99_us": 8191,
+        "p999_us": 8191,
+        "sample_every": 16,
+        "sampled": 33,
+        "clock_source": "System.currentTimeMillis"
+      },
+      "freshness": {
+        "count": 8,
+        "p50_us": 12365.3,
+        "p95_us": 953134.5,
+        "p99_us": 953134.5,
+        "max_us": 953134.5,
+        "probes": 8,
+        "clock_source": "monotonic ack-to-ClickHouse-visible"
+      }
+    },
+    "steady-3": {
+      "gateway_kafka": {
+        "count": 13,
+        "min_us": 796,
+        "max_us": 7068,
+        "mean_us": 3907.692,
+        "p50_us": 3685.6,
+        "p95_us": 8191,
+        "p99_us": 8191,
+        "p999_us": 8191,
+        "sample_every": 16,
+        "sampled": 13,
+        "clock_source": "System.currentTimeMillis"
+      },
+      "freshness": {
+        "count": 8,
+        "p50_us": 10183.0,
+        "p95_us": 11513.5,
+        "p99_us": 11513.5,
+        "max_us": 11513.5,
+        "probes": 8,
+        "clock_source": "monotonic ack-to-ClickHouse-visible"
+      }
+    },
+    "normal": {
+      "gateway_kafka": null,
+      "freshness": null
+    }
+  },
+  "grading": {
+    "verdict": "FAIL",
+    "steady": [
+      {
+        "verdict": "FAIL",
+        "checks": [
+          {
+            "check": "non_empty_samples",
+            "status": "PASS",
+            "detail": "measured_sent=960 accepted=960"
+          },
+          {
+            "check": "accepted_rate",
+            "status": "FAIL",
+            "detail": "120/s < 1000/s"
+          },
+          {
+            "check": "zero_missing_commands",
+            "status": "PASS",
+            "detail": "missing=0"
+          },
+          {
+            "check": "zero_capacity_rejections",
+            "status": "PASS",
+            "detail": "capacity_rejections=0"
+          },
+          {
+            "check": "durable_reply_p99",
+            "status": "PASS",
+            "detail": "p99=987294.701us < 2500000us"
+          },
+          {
+            "check": "matching_p99",
+            "status": "PASS",
+            "detail": "p99=3685.6us < 5000us"
+          },
+          {
+            "check": "gateway_kafka_p99",
+            "status": "FAIL",
+            "detail": "p99=16383us >= 15000us"
+          },
+          {
+            "check": "report_freshness",
+            "status": "PASS",
+            "detail": "p95=3575643.7us"
+          },
+          {
+            "check": "journal_replay",
+            "status": "PASS",
+            "detail": "runtime hash equals the fence hash (last_sequence=1163)"
+          },
+          {
+            "check": "trade_reconciliation",
+            "status": "PASS",
+            "detail": "client receipts match durable trade events"
+          }
+        ],
+        "denominator": {
+          "measured_sent": 960,
+          "duration_seconds": 8
+        }
+      },
+      {
+        "verdict": "FAIL",
+        "checks": [
+          {
+            "check": "non_empty_samples",
+            "status": "PASS",
+            "detail": "measured_sent=960 accepted=960"
+          },
+          {
+            "check": "accepted_rate",
+            "status": "FAIL",
+            "detail": "120/s < 1000/s"
+          },
+          {
+            "check": "zero_missing_commands",
+            "status": "PASS",
+            "detail": "missing=0"
+          },
+          {
+            "check": "zero_capacity_rejections",
+            "status": "PASS",
+            "detail": "capacity_rejections=0"
+          },
+          {
+            "check": "durable_reply_p99",
+            "status": "PASS",
+            "detail": "p99=1002984.826us < 2500000us"
+          },
+          {
+            "check": "matching_p99",
+            "status": "PASS",
+            "detail": "p99=1900.857us < 5000us"
+          },
+          {
+            "check": "gateway_kafka_p99",
+            "status": "PASS",
+            "detail": "p99=8191us < 15000us"
+          },
+          {
+            "check": "report_freshness",
+            "status": "PASS",
+            "detail": "p95=953134.5us"
+          },
+          {
+            "check": "journal_replay",
+            "status": "PASS",
+            "detail": "runtime hash equals the fence hash (last_sequence=1118)"
+          },
+          {
+            "check": "trade_reconciliation",
+            "status": "PASS",
+            "detail": "client receipts match durable trade events"
+          }
+        ],
+        "denominator": {
+          "measured_sent": 960,
+          "duration_seconds": 8
+        }
+      },
+      {
+        "verdict": "FAIL",
+        "checks": [
+          {
+            "check": "non_empty_samples",
+            "status": "PASS",
+            "detail": "measured_sent=960 accepted=960"
+          },
+          {
+            "check": "accepted_rate",
+            "status": "FAIL",
+            "detail": "120/s < 1000/s"
+          },
+          {
+            "check": "zero_missing_commands",
+            "status": "PASS",
+            "detail": "missing=0"
+          },
+          {
+            "check": "zero_capacity_rejections",
+            "status": "PASS",
+            "detail": "capacity_rejections=0"
+          },
+          {
+            "check": "durable_reply_p99",
+            "status": "PASS",
+            "detail": "p99=234056.357us < 2500000us"
+          },
+          {
+            "check": "matching_p99",
+            "status": "PASS",
+            "detail": "p99=1754.714us < 5000us"
+          },
+          {
+            "check": "gateway_kafka_p99",
+            "status": "PASS",
+            "detail": "p99=8191us < 15000us"
+          },
+          {
+            "check": "report_freshness",
+            "status": "PASS",
+            "detail": "p95=11513.5us"
+          },
+          {
+            "check": "journal_replay",
+            "status": "PASS",
+            "detail": "runtime hash equals the fence hash (last_sequence=1200)"
+          },
+          {
+            "check": "trade_reconciliation",
+            "status": "PASS",
+            "detail": "client receipts match durable trade events"
+          }
+        ],
+        "denominator": {
+          "measured_sent": 960,
+          "duration_seconds": 8
+        }
+      }
+    ],
+    "normal": [
+      {
+        "verdict": "FAIL",
+        "checks": [
+          {
+            "check": "non_empty_samples",
+            "status": "PASS",
+            "detail": "measured_sent=400 accepted=400"
+          },
+          {
+            "check": "accepted_rate",
+            "status": "FAIL",
+            "detail": "80/s < 1000/s"
+          },
+          {
+            "check": "zero_missing_commands",
+            "status": "PASS",
+            "detail": "missing=0"
+          },
+          {
+            "check": "zero_capacity_rejections",
+            "status": "PASS",
+            "detail": "capacity_rejections=0"
+          },
+          {
+            "check": "durable_reply_p99",
+            "status": "PASS",
+            "detail": "p99=478696.913us < 2500000us"
+          },
+          {
+            "check": "matching_p99",
+            "status": "PASS",
+            "detail": "p99=4095us < 5000us"
+          },
+          {
+            "check": "gateway_kafka_p99",
+            "status": "RECORDED",
+            "detail": "gateway-to-Kafka latency recorded for the performance-host goal; not gated here"
+          },
+          {
+            "check": "report_freshness",
+            "status": "RECORDED",
+            "detail": "report freshness recorded for the performance-host goal; not gated here"
+          }
+        ],
+        "denominator": {
+          "measured_sent": 400,
+          "duration_seconds": 5
+        }
+      }
+    ],
+    "failover": [
+      {
+        "verdict": "PASS",
+        "checks": [
+          {
+            "check": "rto",
+            "status": "PASS",
+            "detail": "rto=642.0ms limit<3000ms"
+          },
+          {
+            "check": "rpo",
+            "status": "PASS",
+            "detail": "unresolved_acknowledged=0"
+          },
+          {
+            "check": "recovery_probes",
+            "status": "PASS",
+            "detail": "probes=[True, True, True]"
+          }
+        ]
+      }
+    ]
+  },
+  "reproduction": [
+    "python3 scripts/certify.py --profile quick --analytics"
+  ],
+  "notes": "quick profile capacity targets intentionally fail; instrument fields are populated and gated on the performance profile"
+}

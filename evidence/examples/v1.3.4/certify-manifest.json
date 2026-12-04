@@ -1,0 +1,1512 @@
+{
+  "schema_version": 1,
+  "run_id": "certify-20261204T092540Z",
+  "profile": "quick",
+  "target_profile": "host-class",
+  "git_sha": "b1c75c619f81b602fd0071bfa140b39d0b8f7e68",
+  "repository": "https://github.com/SergeyGer/Resilient-Core-Trading",
+  "host": {
+    "hostname": "declared-host-class",
+    "host_class": "declared-host-class",
+    "cpu_model": "Intel Xeon Processor (Skylake, IBRS, no TSX)",
+    "cpu_count": 8,
+    "memory_total_bytes": 16372264960,
+    "kernel": "6.8.0-147-generic",
+    "machine": "x86_64",
+    "filesystem": {
+      "total_bytes": 160921083904,
+      "free_bytes": 44175065088
+    },
+    "java_version": "openjdk version \"21.0.13.1\" 2026-11-17",
+    "docker_version": "Docker version 29.1.3, build 29.1.3-0ubuntu3~24.04.2",
+    "database_settings": {
+      "fsync": "on",
+      "full_page_writes": "on",
+      "max_connections": "80",
+      "shared_buffers": "16384",
+      "synchronous_commit": "on",
+      "wal_level": "replica",
+      "work_mem": "4096"
+    }
+  },
+  "targets": {
+    "min_accepted_per_second": 1000,
+    "durable_p99_limit_us": 2500000,
+    "matching_p99_limit_us": 5000,
+    "gateway_kafka_p99_limit_us": 15000,
+    "gateway_kafka_is_gate": false,
+    "freshness_is_gate": false
+  },
+  "traffic": {
+    "steady_offered_rate_per_second": 120.0,
+    "crossing_every": 2,
+    "normal_offered_rate_per_second": 80.0,
+    "burst_offered_rate_per_second": 500.0
+  },
+  "runs": [
+    {
+      "label": "steady-1",
+      "kind": "steady",
+      "generator": {
+        "schema_version": 1,
+        "event": "certify_run",
+        "label": "steady-1",
+        "command_prefix": "certify/certify-20261204T092540Z/steady-1",
+        "target": "127.0.0.1:7200",
+        "session_id": "fx1",
+        "traffic": {
+          "sell_on_even": true,
+          "crossing_every": 2,
+          "crossing_fraction": 0.5,
+          "price_levels": 20,
+          "price_ticks": 12000,
+          "lots": 100
+        },
+        "counters": {
+          "scheduled_offers": 1200,
+          "warmup_sent": 240,
+          "measured_sent": 960,
+          "accepted": 1163,
+          "accepted_measured": 960,
+          "rejected": 0,
+          "duplicates": 0,
+          "conflicts": 0,
+          "capacity_rejections": 0,
+          "capacity_rejections_measured": 0,
+          "unavailable_measured": 0,
+          "deadline_exceeded_measured": 0,
+          "other_errors_measured": 0,
+          "deadline_exceeded": 0,
+          "unavailable": 37,
+          "other_errors": 0,
+          "generator_backpressure": 0,
+          "drain_resolved": 0,
+          "drain_missing": 37,
+          "unresolved_dropped": 0,
+          "measured_missing_commands": 0,
+          "receipt_executed_lots": 57600,
+          "receipt_execution_ids": 576
+        },
+        "window": {
+          "warmup_seconds": 2,
+          "duration_seconds": 8,
+          "actual_seconds": 8.071,
+          "offered_rate_per_second": 120,
+          "accepted_per_second": 120,
+          "sent_per_second": 120
+        },
+        "histograms": {
+          "send_lag": {
+            "count": 1200,
+            "min_us": 0,
+            "max_us": 84746,
+            "mean_us": 1416.367,
+            "p50_us": 10.405,
+            "p95_us": 5212.818,
+            "p99_us": 32767,
+            "p999_us": 117964
+          },
+          "durable_reply": {
+            "count": 960,
+            "min_us": 12194,
+            "max_us": 999253,
+            "mean_us": 117868.293,
+            "p50_us": 46656.551,
+            "p95_us": 721746.74,
+            "p99_us": 987294.701,
+            "p999_us": 1048575
+          }
+        },
+        "per_second_accepted": {
+          "s3": 120,
+          "s4": 118,
+          "s5": 122,
+          "s6": 119,
+          "s7": 121,
+          "s8": 3,
+          "s0": 8,
+          "s1": 230,
+          "s2": 119
+        },
+        "error_codes": {
+          "UNRESOLVED_DEADLINE_EXCEEDED": 37,
+          "UNAVAILABLE": 37
+        },
+        "generator": {
+          "max_inflight": 4096,
+          "callback_threads": 8,
+          "cpu_ms": 8390,
+          "jvm": "21.0.13.1",
+          "placement": "same host, separate process"
+        },
+        "clock": {
+          "source": "System.nanoTime",
+          "wall_epoch_ms": 1796376407503
+        }
+      },
+      "engine_timings": {
+        "queue_wait": {
+          "count": 1163,
+          "min_us": 32,
+          "max_us": 93621,
+          "mean_us": 8536.408,
+          "p50_us": 6270.073,
+          "p95_us": 29256.357,
+          "p99_us": 53399.074,
+          "p999_us": 65535
+        },
+        "match": {
+          "count": 578,
+          "min_us": 63,
+          "max_us": 23607,
+          "mean_us": 320.313,
+          "p50_us": 154.876,
+          "p95_us": 788.792,
+          "p99_us": 3685.6,
+          "p999_us": 32767
+        },
+        "persist": {
+          "count": 578,
+          "min_us": 1311,
+          "max_us": 32066,
+          "mean_us": 3751.019,
+          "p50_us": 3175.068,
+          "p95_us": 10041.581,
+          "p99_us": 16118.774,
+          "p999_us": 32767
+        },
+        "precheck": {
+          "count": 578,
+          "min_us": 1092,
+          "max_us": 38665,
+          "mean_us": 3698.943,
+          "p50_us": 3198.446,
+          "p95_us": 9011.1,
+          "p99_us": 15290.867,
+          "p999_us": 65535
+        },
+        "copy": {
+          "count": 578,
+          "min_us": 0,
+          "max_us": 11,
+          "mean_us": 0.019,
+          "p50_us": 0.501,
+          "p95_us": 0.953,
+          "p99_us": 0.993,
+          "p999_us": 15
+        },
+        "apply": {
+          "count": 578,
+          "min_us": 63,
+          "max_us": 23607,
+          "mean_us": 320.313,
+          "p50_us": 154.876,
+          "p95_us": 788.792,
+          "p99_us": 3685.6,
+          "p999_us": 32767
+        },
+        "sql_batch": {
+          "count": 578,
+          "min_us": 1309,
+          "max_us": 32053,
+          "mean_us": 3741.538,
+          "p50_us": 3163.431,
+          "p95_us": 10041.581,
+          "p99_us": 16118.774,
+          "p999_us": 32767
+        },
+        "commit": {
+          "count": 578,
+          "min_us": 571,
+          "max_us": 7693,
+          "mean_us": 1615.107,
+          "p50_us": 1532.705,
+          "p95_us": 3859.713,
+          "p99_us": 7053.5,
+          "p999_us": 8191
+        },
+        "book_orders": 1163,
+        "batch_size_limit": 512,
+        "batch_dwell_micros": 500,
+        "queue_capacity": 16384,
+        "queue_depth": 0,
+        "queue_full_rejections": 0,
+        "batches_committed": 578,
+        "batched_commands": 1163
+      },
+      "gateway_kafka": {
+        "count": 25,
+        "min_us": 2652,
+        "max_us": 8741,
+        "mean_us": 6769.96,
+        "p50_us": 6598.5,
+        "p95_us": 14744.8,
+        "p99_us": 16383,
+        "p999_us": 16383,
+        "sample_every": 16,
+        "sampled": 25,
+        "clock_source": "System.currentTimeMillis"
+      },
+      "engine_batch": {
+        "size_limit": 512,
+        "dwell_micros": 500,
+        "queue_capacity": 16384
+      },
+      "replay": {
+        "status": "OK",
+        "last_sequence": 1163,
+        "book_hash": "01718411f959ece9112b0b22f2b12925a9ebfab409ff316300f48bdf6a410c7e",
+        "runtime_hash": "01718411f959ece9112b0b22f2b12925a9ebfab409ff316300f48bdf6a410c7e",
+        "history_hash": "a4bf104d9f1d265fdbde993e503e9393e43bb02efa31db43da113f8e1c1fe820",
+        "runtime_history_hash": "a4bf104d9f1d265fdbde993e503e9393e43bb02efa31db43da113f8e1c1fe820",
+        "snapshot_seq": 0,
+        "snapshot_fallbacks": 0,
+        "snapshot_count": 0,
+        "elapsed_ms": 63,
+        "first_failing_sequence": null,
+        "detail": "replay reproduced the committed history chain and canonical book state",
+        "exit_code": 0
+      },
+      "trade_reconciliation": {
+        "receipt_execution_ids": 576,
+        "journal_trade_events": 576,
+        "receipt_executed_lots": 57600,
+        "journal_trade_lots": 57600,
+        "execution_count_matches": true,
+        "executed_lots_matches": true,
+        "matches": true
+      },
+      "freshness": {
+        "count": 8,
+        "p50_us": 11489.9,
+        "p95_us": 3575643.7,
+        "p99_us": 3575643.7,
+        "max_us": 3575643.7,
+        "probes": 8,
+        "clock_source": "monotonic ack-to-ClickHouse-visible"
+      }
+    },
+    {
+      "label": "steady-2",
+      "kind": "steady",
+      "generator": {
+        "schema_version": 1,
+        "event": "certify_run",
+        "label": "steady-2",
+        "command_prefix": "certify/certify-20261204T092540Z/steady-2",
+        "target": "127.0.0.1:7200",
+        "session_id": "fx1",
+        "traffic": {
+          "sell_on_even": true,
+          "crossing_every": 2,
+          "crossing_fraction": 0.5,
+          "price_levels": 20,
+          "price_ticks": 12000,
+          "lots": 100
+        },
+        "counters": {
+          "scheduled_offers": 1200,
+          "warmup_sent": 240,
+          "measured_sent": 960,
+          "accepted": 1118,
+          "accepted_measured": 960,
+          "rejected": 0,
+          "duplicates": 0,
+          "conflicts": 0,
+          "capacity_rejections": 0,
+          "capacity_rejections_measured": 0,
+          "unavailable_measured": 0,
+          "deadline_exceeded_measured": 0,
+          "other_errors_measured": 0,
+          "deadline_exceeded": 0,
+          "unavailable": 82,
+          "other_errors": 0,
+          "generator_backpressure": 0,
+          "drain_resolved": 0,
+          "drain_missing": 82,
+          "unresolved_dropped": 0,
+          "measured_missing_commands": 0,
+          "receipt_executed_lots": 55400,
+          "receipt_execution_ids": 554
+        },
+        "window": {
+          "warmup_seconds": 2,
+          "duration_seconds": 8,
+          "actual_seconds": 8.125,
+          "offered_rate_per_second": 120,
+          "accepted_per_second": 120,
+          "sent_per_second": 120
+        },
+        "histograms": {
+          "send_lag": {
+            "count": 1200,
+            "min_us": 1,
+            "max_us": 46311,
+            "mean_us": 971.904,
+            "p50_us": 6.827,
+            "p95_us": 4095,
+            "p99_us": 14335.25,
+            "p999_us": 49151.5
+          },
+          "durable_reply": {
+            "count": 960,
+            "min_us": 12809,
+            "max_us": 1193413,
+            "mean_us": 124713.109,
+            "p50_us": 32654.788,
+            "p95_us": 780732.728,
+            "p99_us": 1002984.826,
+            "p999_us": 2097151
+          }
+        },
+        "per_second_accepted": {
+          "s3": 121,
+          "s4": 119,
+          "s5": 122,
+          "s6": 119,
+          "s7": 120,
+          "s8": 3,
+          "s0": 33,
+          "s1": 203,
+          "s2": 120
+        },
+        "error_codes": {
+          "UNRESOLVED_DEADLINE_EXCEEDED": 82,
+          "UNAVAILABLE": 82
+        },
+        "generator": {
+          "max_inflight": 4096,
+          "callback_threads": 8,
+          "cpu_ms": 7700,
+          "jvm": "21.0.13.1",
+          "placement": "same host, separate process"
+        },
+        "clock": {
+          "source": "System.nanoTime",
+          "wall_epoch_ms": 1796376564027
+        }
+      },
+      "engine_timings": {
+        "queue_wait": {
+          "count": 1118,
+          "min_us": 42,
+          "max_us": 99544,
+          "mean_us": 9244.168,
+          "p50_us": 5065.046,
+          "p95_us": 39891.261,
+          "p99_us": 93129.684,
+          "p999_us": 127621.789
+        },
+        "match": {
+          "count": 639,
+          "min_us": 54,
+          "max_us": 29611,
+          "mean_us": 241.703,
+          "p50_us": 128.534,
+          "p95_us": 649.577,
+          "p99_us": 1900.857,
+          "p999_us": 32767
+        },
+        "persist": {
+          "count": 639,
+          "min_us": 1235,
+          "max_us": 26906,
+          "mean_us": 3292.573,
+          "p50_us": 2903.375,
+          "p95_us": 7803.053,
+          "p99_us": 18724.429,
+          "p999_us": 32767
+        },
+        "precheck": {
+          "count": 639,
+          "min_us": 1086,
+          "max_us": 26526,
+          "mean_us": 3032.479,
+          "p50_us": 2601.243,
+          "p95_us": 7474.375,
+          "p99_us": 11832.444,
+          "p999_us": 32767
+        },
+        "copy": {
+          "count": 639,
+          "min_us": 0,
+          "max_us": 40,
+          "mean_us": 0.063,
+          "p50_us": 0.502,
+          "p95_us": 0.953,
+          "p99_us": 0.992,
+          "p999_us": 63
+        },
+        "apply": {
+          "count": 639,
+          "min_us": 54,
+          "max_us": 29611,
+          "mean_us": 241.703,
+          "p50_us": 128.534,
+          "p95_us": 649.577,
+          "p99_us": 1900.857,
+          "p999_us": 32767
+        },
+        "sql_batch": {
+          "count": 639,
+          "min_us": 1232,
+          "max_us": 26823,
+          "mean_us": 3284.548,
+          "p50_us": 2898.473,
+          "p95_us": 7794.71,
+          "p99_us": 18724.429,
+          "p999_us": 32767
+        },
+        "commit": {
+          "count": 639,
+          "min_us": 615,
+          "max_us": 11358,
+          "mean_us": 1470.294,
+          "p50_us": 1346.4,
+          "p95_us": 3577.084,
+          "p99_us": 6143.5,
+          "p999_us": 16383
+        },
+        "book_orders": 1118,
+        "batch_size_limit": 512,
+        "batch_dwell_micros": 500,
+        "queue_capacity": 16384,
+        "queue_depth": 0,
+        "queue_full_rejections": 0,
+        "batches_committed": 639,
+        "batched_commands": 1118
+      },
+      "gateway_kafka": {
+        "count": 33,
+        "min_us": 1867,
+        "max_us": 7982,
+        "mean_us": 5529.909,
+        "p50_us": 5570.2,
+        "p95_us": 8027.2,
+        "p99_us": 8191,
+        "p999_us": 8191,
+        "sample_every": 16,
+        "sampled": 33,
+        "clock_source": "System.currentTimeMillis"
+      },
+      "engine_batch": {
+        "size_limit": 512,
+        "dwell_micros": 500,
+        "queue_capacity": 16384
+      },
+      "replay": {
+        "status": "OK",
+        "last_sequence": 1118,
+        "book_hash": "20c841808b61755b396317cffb750e217f0813e8252209008fa1eec410b66300",
+        "runtime_hash": "20c841808b61755b396317cffb750e217f0813e8252209008fa1eec410b66300",
+        "history_hash": "83b1968cd88ea741f31ee8bd46cb5afdf6a2878bba1707ef25b805494ca942c6",
+        "runtime_history_hash": "83b1968cd88ea741f31ee8bd46cb5afdf6a2878bba1707ef25b805494ca942c6",
+        "snapshot_seq": 0,
+        "snapshot_fallbacks": 0,
+        "snapshot_count": 0,
+        "elapsed_ms": 90,
+        "first_failing_sequence": null,
+        "detail": "replay reproduced the committed history chain and canonical book state",
+        "exit_code": 0
+      },
+      "trade_reconciliation": {
+        "receipt_execution_ids": 554,
+        "journal_trade_events": 554,
+        "receipt_executed_lots": 55400,
+        "journal_trade_lots": 55400,
+        "execution_count_matches": true,
+        "executed_lots_matches": true,
+        "matches": true
+      },
+      "freshness": {
+        "count": 8,
+        "p50_us": 12365.3,
+        "p95_us": 953134.5,
+        "p99_us": 953134.5,
+        "max_us": 953134.5,
+        "probes": 8,
+        "clock_source": "monotonic ack-to-ClickHouse-visible"
+      }
+    },
+    {
+      "label": "steady-3",
+      "kind": "steady",
+      "generator": {
+        "schema_version": 1,
+        "event": "certify_run",
+        "label": "steady-3",
+        "command_prefix": "certify/certify-20261204T092540Z/steady-3",
+        "target": "127.0.0.1:7200",
+        "session_id": "fx1",
+        "traffic": {
+          "sell_on_even": true,
+          "crossing_every": 2,
+          "crossing_fraction": 0.5,
+          "price_levels": 20,
+          "price_ticks": 12000,
+          "lots": 100
+        },
+        "counters": {
+          "scheduled_offers": 1200,
+          "warmup_sent": 240,
+          "measured_sent": 960,
+          "accepted": 1200,
+          "accepted_measured": 960,
+          "rejected": 0,
+          "duplicates": 0,
+          "conflicts": 0,
+          "capacity_rejections": 0,
+          "capacity_rejections_measured": 0,
+          "unavailable_measured": 0,
+          "deadline_exceeded_measured": 0,
+          "other_errors_measured": 0,
+          "deadline_exceeded": 0,
+          "unavailable": 0,
+          "other_errors": 0,
+          "generator_backpressure": 0,
+          "drain_resolved": 0,
+          "drain_missing": 0,
+          "unresolved_dropped": 0,
+          "measured_missing_commands": 0,
+          "receipt_executed_lots": 59500,
+          "receipt_execution_ids": 595
+        },
+        "window": {
+          "warmup_seconds": 2,
+          "duration_seconds": 8,
+          "actual_seconds": 8.044,
+          "offered_rate_per_second": 120,
+          "accepted_per_second": 120,
+          "sent_per_second": 120
+        },
+        "histograms": {
+          "send_lag": {
+            "count": 1200,
+            "min_us": 0,
+            "max_us": 49502,
+            "mean_us": 732.534,
+            "p50_us": 6.41,
+            "p95_us": 3541.106,
+            "p99_us": 11702.429,
+            "p999_us": 54612.667
+          },
+          "durable_reply": {
+            "count": 960,
+            "min_us": 11759,
+            "max_us": 235420,
+            "mean_us": 42551.785,
+            "p50_us": 32858.019,
+            "p95_us": 125828.2,
+            "p99_us": 234056.357,
+            "p999_us": 262143
+          }
+        },
+        "per_second_accepted": {
+          "s3": 117,
+          "s4": 124,
+          "s5": 120,
+          "s6": 120,
+          "s7": 120,
+          "s8": 2,
+          "s0": 117,
+          "s1": 120,
+          "s2": 120
+        },
+        "error_codes": {},
+        "generator": {
+          "max_inflight": 4096,
+          "callback_threads": 8,
+          "cpu_ms": 7910,
+          "jvm": "21.0.13.1",
+          "placement": "same host, separate process"
+        },
+        "clock": {
+          "source": "System.nanoTime",
+          "wall_epoch_ms": 1796376717565
+        }
+      },
+      "engine_timings": {
+        "queue_wait": {
+          "count": 1200,
+          "min_us": 29,
+          "max_us": 88256,
+          "mean_us": 7137.658,
+          "p50_us": 4569.02,
+          "p95_us": 25506.352,
+          "p99_us": 59577.364,
+          "p999_us": 124517.5
+        },
+        "match": {
+          "count": 711,
+          "min_us": 42,
+          "max_us": 20442,
+          "mean_us": 223.094,
+          "p50_us": 124.64,
+          "p95_us": 501.727,
+          "p99_us": 1754.714,
+          "p999_us": 32767
+        },
+        "persist": {
+          "count": 711,
+          "min_us": 1350,
+          "max_us": 21653,
+          "mean_us": 3248.089,
+          "p50_us": 3002.952,
+          "p95_us": 7634.398,
+          "p99_us": 14562.778,
+          "p999_us": 32767
+        },
+        "precheck": {
+          "count": 711,
+          "min_us": 1075,
+          "max_us": 35879,
+          "mean_us": 3202.37,
+          "p50_us": 2829.092,
+          "p95_us": 7849.75,
+          "p99_us": 14149.091,
+          "p999_us": 65535
+        },
+        "copy": {
+          "count": 711,
+          "min_us": 0,
+          "max_us": 0,
+          "mean_us": 0,
+          "p50_us": 0.501,
+          "p95_us": 0.951,
+          "p99_us": 0.99,
+          "p999_us": 1
+        },
+        "apply": {
+          "count": 711,
+          "min_us": 42,
+          "max_us": 20442,
+          "mean_us": 223.094,
+          "p50_us": 124.64,
+          "p95_us": 501.727,
+          "p99_us": 1754.714,
+          "p999_us": 32767
+        },
+        "sql_batch": {
+          "count": 711,
+          "min_us": 1348,
+          "max_us": 21643,
+          "mean_us": 3240.646,
+          "p50_us": 3000.751,
+          "p95_us": 7628.941,
+          "p99_us": 14562.778,
+          "p999_us": 32767
+        },
+        "commit": {
+          "count": 711,
+          "min_us": 571,
+          "max_us": 9300,
+          "mean_us": 1458.246,
+          "p50_us": 1393.203,
+          "p95_us": 3577.368,
+          "p99_us": 6553,
+          "p999_us": 16383
+        },
+        "book_orders": 1200,
+        "batch_size_limit": 512,
+        "batch_dwell_micros": 500,
+        "queue_capacity": 16384,
+        "queue_depth": 0,
+        "queue_full_rejections": 0,
+        "batches_committed": 711,
+        "batched_commands": 1200
+      },
+      "gateway_kafka": {
+        "count": 13,
+        "min_us": 796,
+        "max_us": 7068,
+        "mean_us": 3907.692,
+        "p50_us": 3685.6,
+        "p95_us": 8191,
+        "p99_us": 8191,
+        "p999_us": 8191,
+        "sample_every": 16,
+        "sampled": 13,
+        "clock_source": "System.currentTimeMillis"
+      },
+      "engine_batch": {
+        "size_limit": 512,
+        "dwell_micros": 500,
+        "queue_capacity": 16384
+      },
+      "replay": {
+        "status": "OK",
+        "last_sequence": 1200,
+        "book_hash": "18a547c98dae4a1e888c66d62c2b71ecdab47b6ad6d0be715198013e52676db9",
+        "runtime_hash": "18a547c98dae4a1e888c66d62c2b71ecdab47b6ad6d0be715198013e52676db9",
+        "history_hash": "52087bb8afce2b1de62707d500b73f22adfaf75d80e2bf13436bc8bf280f9b85",
+        "runtime_history_hash": "52087bb8afce2b1de62707d500b73f22adfaf75d80e2bf13436bc8bf280f9b85",
+        "snapshot_seq": 0,
+        "snapshot_fallbacks": 0,
+        "snapshot_count": 0,
+        "elapsed_ms": 93,
+        "first_failing_sequence": null,
+        "detail": "replay reproduced the committed history chain and canonical book state",
+        "exit_code": 0
+      },
+      "trade_reconciliation": {
+        "receipt_execution_ids": 595,
+        "journal_trade_events": 595,
+        "receipt_executed_lots": 59500,
+        "journal_trade_lots": 59500,
+        "execution_count_matches": true,
+        "executed_lots_matches": true,
+        "matches": true
+      },
+      "freshness": {
+        "count": 8,
+        "p50_us": 10183.0,
+        "p95_us": 11513.5,
+        "p99_us": 11513.5,
+        "max_us": 11513.5,
+        "probes": 8,
+        "clock_source": "monotonic ack-to-ClickHouse-visible"
+      }
+    },
+    {
+      "label": "normal",
+      "kind": "normal",
+      "generator": {
+        "schema_version": 1,
+        "event": "certify_run",
+        "label": "normal",
+        "command_prefix": "certify/certify-20261204T092540Z/normal",
+        "target": "127.0.0.1:7200",
+        "session_id": "fx1",
+        "traffic": {
+          "sell_on_even": true,
+          "crossing_every": 2,
+          "crossing_fraction": 0.5,
+          "price_levels": 20,
+          "price_ticks": 12000,
+          "lots": 100
+        },
+        "counters": {
+          "scheduled_offers": 480,
+          "warmup_sent": 80,
+          "measured_sent": 400,
+          "accepted": 480,
+          "accepted_measured": 400,
+          "rejected": 0,
+          "duplicates": 0,
+          "conflicts": 0,
+          "capacity_rejections": 0,
+          "capacity_rejections_measured": 0,
+          "unavailable_measured": 0,
+          "deadline_exceeded_measured": 0,
+          "other_errors_measured": 0,
+          "deadline_exceeded": 0,
+          "unavailable": 0,
+          "other_errors": 0,
+          "generator_backpressure": 0,
+          "drain_resolved": 0,
+          "drain_missing": 0,
+          "unresolved_dropped": 0,
+          "measured_missing_commands": 0,
+          "receipt_executed_lots": 23800,
+          "receipt_execution_ids": 238
+        },
+        "window": {
+          "warmup_seconds": 1,
+          "duration_seconds": 5,
+          "actual_seconds": 5.043,
+          "offered_rate_per_second": 80,
+          "accepted_per_second": 80,
+          "sent_per_second": 80
+        },
+        "histograms": {
+          "send_lag": {
+            "count": 480,
+            "min_us": 0,
+            "max_us": 47189,
+            "mean_us": 800.285,
+            "p50_us": 6.288,
+            "p95_us": 3439.96,
+            "p99_us": 16383,
+            "p999_us": 65535
+          },
+          "durable_reply": {
+            "count": 400,
+            "min_us": 14294,
+            "max_us": 420389,
+            "mean_us": 65075.135,
+            "p50_us": 40853.364,
+            "p95_us": 296336.565,
+            "p99_us": 478696.913,
+            "p999_us": 524287
+          }
+        },
+        "per_second_accepted": {
+          "s3": 80,
+          "s4": 81,
+          "s5": 1,
+          "s0": 75,
+          "s1": 82,
+          "s2": 81
+        },
+        "error_codes": {},
+        "generator": {
+          "max_inflight": 4096,
+          "callback_threads": 8,
+          "cpu_ms": 4860,
+          "jvm": "21.0.13.1",
+          "placement": "same host, separate process"
+        },
+        "clock": {
+          "source": "System.nanoTime",
+          "wall_epoch_ms": 1796376866164
+        }
+      },
+      "engine_timings": {
+        "queue_wait": {
+          "count": 480,
+          "min_us": 67,
+          "max_us": 102552,
+          "mean_us": 10399.604,
+          "p50_us": 3361.746,
+          "p95_us": 55452.846,
+          "p99_us": 117964,
+          "p999_us": 131071
+        },
+        "match": {
+          "count": 325,
+          "min_us": 84,
+          "max_us": 17891,
+          "mean_us": 313.422,
+          "p50_us": 181.636,
+          "p95_us": 682.333,
+          "p99_us": 4095,
+          "p999_us": 32767
+        },
+        "persist": {
+          "count": 325,
+          "min_us": 1497,
+          "max_us": 35870,
+          "mean_us": 3448.92,
+          "p50_us": 2990.431,
+          "p95_us": 8083.237,
+          "p99_us": 21845,
+          "p999_us": 65535
+        },
+        "precheck": {
+          "count": 325,
+          "min_us": 1383,
+          "max_us": 28875,
+          "mean_us": 3540.526,
+          "p50_us": 3115.522,
+          "p95_us": 8120.397,
+          "p99_us": 16383,
+          "p999_us": 32767
+        },
+        "copy": {
+          "count": 325,
+          "min_us": 0,
+          "max_us": 0,
+          "mean_us": 0,
+          "p50_us": 0.502,
+          "p95_us": 0.951,
+          "p99_us": 0.991,
+          "p999_us": 1
+        },
+        "apply": {
+          "count": 325,
+          "min_us": 84,
+          "max_us": 17891,
+          "mean_us": 313.422,
+          "p50_us": 181.636,
+          "p95_us": 682.333,
+          "p99_us": 4095,
+          "p999_us": 32767
+        },
+        "sql_batch": {
+          "count": 325,
+          "min_us": 1493,
+          "max_us": 35840,
+          "mean_us": 3438.335,
+          "p50_us": 2990.431,
+          "p95_us": 8083.237,
+          "p99_us": 21845,
+          "p999_us": 65535
+        },
+        "commit": {
+          "count": 325,
+          "min_us": 574,
+          "max_us": 8728,
+          "mean_us": 1530.692,
+          "p50_us": 1459.319,
+          "p95_us": 3739,
+          "p99_us": 7021,
+          "p999_us": 16383
+        },
+        "book_orders": 480,
+        "batch_size_limit": 512,
+        "batch_dwell_micros": 500,
+        "queue_capacity": 16384,
+        "queue_depth": 0,
+        "queue_full_rejections": 0,
+        "batches_committed": 325,
+        "batched_commands": 480
+      },
+      "replay": {
+        "status": "OK",
+        "last_sequence": 480,
+        "book_hash": "b9a01a175dfeaf19836afe8f688d19701bd466b9259665e4d99b7c71606b42ca",
+        "runtime_hash": "b9a01a175dfeaf19836afe8f688d19701bd466b9259665e4d99b7c71606b42ca",
+        "history_hash": "d8a991dd3f3417ba6a58b6831167875abe13d1f3168188d6db4f51909dd5dbdc",
+        "runtime_history_hash": "d8a991dd3f3417ba6a58b6831167875abe13d1f3168188d6db4f51909dd5dbdc",
+        "snapshot_seq": 0,
+        "snapshot_fallbacks": 0,
+        "snapshot_count": 0,
+        "elapsed_ms": 47,
+        "first_failing_sequence": null,
+        "detail": "replay reproduced the committed history chain and canonical book state",
+        "exit_code": 0
+      },
+      "gateway_kafka": null,
+      "freshness": null
+    }
+  ],
+  "started_at_epoch_ms": 1796376340768,
+  "burst": {
+    "generator": {
+      "schema_version": 1,
+      "event": "certify_run",
+      "label": "burst",
+      "command_prefix": "certify/certify-20261204T092540Z/burst",
+      "target": "127.0.0.1:7200",
+      "session_id": "fx1",
+      "traffic": {
+        "sell_on_even": true,
+        "crossing_every": 2,
+        "crossing_fraction": 0.5,
+        "price_levels": 20,
+        "price_ticks": 12000,
+        "lots": 100
+      },
+      "counters": {
+        "scheduled_offers": 2500,
+        "warmup_sent": 11,
+        "measured_sent": 2489,
+        "accepted": 2488,
+        "accepted_measured": 2477,
+        "rejected": 0,
+        "duplicates": 0,
+        "conflicts": 0,
+        "capacity_rejections": 0,
+        "capacity_rejections_measured": 0,
+        "unavailable_measured": 12,
+        "deadline_exceeded_measured": 0,
+        "other_errors_measured": 0,
+        "deadline_exceeded": 0,
+        "unavailable": 12,
+        "other_errors": 0,
+        "generator_backpressure": 0,
+        "drain_resolved": 0,
+        "drain_missing": 12,
+        "unresolved_dropped": 0,
+        "measured_missing_commands": 12,
+        "receipt_executed_lots": 122800,
+        "receipt_execution_ids": 1228
+      },
+      "window": {
+        "warmup_seconds": 0,
+        "duration_seconds": 5,
+        "actual_seconds": 6.544,
+        "offered_rate_per_second": 500,
+        "accepted_per_second": 495,
+        "sent_per_second": 497
+      },
+      "histograms": {
+        "send_lag": {
+          "count": 2500,
+          "min_us": 0,
+          "max_us": 118287,
+          "mean_us": 7450.026,
+          "p50_us": 266.929,
+          "p95_us": 47862.91,
+          "p99_us": 109793.403,
+          "p999_us": 129368.792
+        },
+        "durable_reply": {
+          "count": 2477,
+          "min_us": 1294016,
+          "max_us": 4451216,
+          "mean_us": 2975056.36,
+          "p50_us": 2996391.44,
+          "p95_us": 4194303,
+          "p99_us": 7570206.415,
+          "p999_us": 8320406.951
+        }
+      },
+      "per_second_accepted": {
+        "s3": 287,
+        "s4": 240,
+        "s5": 753,
+        "s6": 1155,
+        "s2": 42
+      },
+      "error_codes": {
+        "UNRESOLVED_DEADLINE_EXCEEDED": 12,
+        "UNAVAILABLE": 12
+      },
+      "generator": {
+        "max_inflight": 4096,
+        "callback_threads": 8,
+        "cpu_ms": 10940,
+        "jvm": "21.0.13.1",
+        "placement": "same host, separate process"
+      },
+      "clock": {
+        "source": "System.nanoTime",
+        "wall_epoch_ms": 1796376989039
+      }
+    },
+    "replay": {
+      "status": "OK",
+      "last_sequence": 2488,
+      "book_hash": "d9d503f4d028ac8eefc76ac6a61df75e6018373dcbe3d83a05e1c8983c8235c7",
+      "runtime_hash": "d9d503f4d028ac8eefc76ac6a61df75e6018373dcbe3d83a05e1c8983c8235c7",
+      "history_hash": "faee13d1ca70300240e7974d561bcddb3872099ec17bcc9df66c5dc2b8baf5f7",
+      "runtime_history_hash": "faee13d1ca70300240e7974d561bcddb3872099ec17bcc9df66c5dc2b8baf5f7",
+      "snapshot_seq": 0,
+      "snapshot_fallbacks": 0,
+      "snapshot_count": 0,
+      "elapsed_ms": 122,
+      "first_failing_sequence": null,
+      "detail": "replay reproduced the committed history chain and canonical book state",
+      "exit_code": 0
+    }
+  },
+  "failover_trials": [
+    {
+      "trial": 1,
+      "rto_ms": 642.0,
+      "rpo_missing": 0,
+      "missing_command_ids": [],
+      "acknowledged_commands": 3,
+      "probes": [
+        true,
+        true,
+        true
+      ],
+      "probe_timeline": [
+        {
+          "at_ms": 642,
+          "ok": true,
+          "code": null,
+          "outcome": "COMMAND_OUTCOME_ACCEPTED"
+        },
+        {
+          "at_ms": 1540,
+          "ok": true,
+          "code": null,
+          "outcome": "COMMAND_OUTCOME_ACCEPTED"
+        },
+        {
+          "at_ms": 1676,
+          "ok": true,
+          "code": null,
+          "outcome": "COMMAND_OUTCOME_ACCEPTED"
+        },
+        {
+          "at_ms": 1802,
+          "ok": true,
+          "code": null,
+          "outcome": "COMMAND_OUTCOME_ACCEPTED"
+        },
+        {
+          "at_ms": 1926,
+          "ok": true,
+          "code": null,
+          "outcome": "COMMAND_OUTCOME_ACCEPTED"
+        },
+        {
+          "at_ms": 2047,
+          "ok": true,
+          "code": null,
+          "outcome": "COMMAND_OUTCOME_ACCEPTED"
+        },
+        {
+          "at_ms": 2176,
+          "ok": true,
+          "code": null,
+          "outcome": "COMMAND_OUTCOME_ACCEPTED"
+        },
+        {
+          "at_ms": 2295,
+          "ok": true,
+          "code": null,
+          "outcome": "COMMAND_OUTCOME_ACCEPTED"
+        },
+        {
+          "at_ms": 2415,
+          "ok": true,
+          "code": null,
+          "outcome": "COMMAND_OUTCOME_ACCEPTED"
+        },
+        {
+          "at_ms": 2536,
+          "ok": true,
+          "code": null,
+          "outcome": "COMMAND_OUTCOME_ACCEPTED"
+        },
+        {
+          "at_ms": 2660,
+          "ok": false,
+          "code": "DEADLINE_EXCEEDED",
+          "outcome": null
+        },
+        {
+          "at_ms": 2764,
+          "ok": false,
+          "code": "DEADLINE_EXCEEDED",
+          "outcome": null
+        },
+        {
+          "at_ms": 712,
+          "ok": true,
+          "code": null,
+          "outcome": "COMMAND_OUTCOME_ACCEPTED"
+        },
+        {
+          "at_ms": 1602,
+          "ok": true,
+          "code": null,
+          "outcome": "COMMAND_OUTCOME_ACCEPTED"
+        },
+        {
+          "at_ms": 1739,
+          "ok": true,
+          "code": null,
+          "outcome": "COMMAND_OUTCOME_ACCEPTED"
+        },
+        {
+          "at_ms": 1862,
+          "ok": true,
+          "code": null,
+          "outcome": "COMMAND_OUTCOME_ACCEPTED"
+        },
+        {
+          "at_ms": 1992,
+          "ok": true,
+          "code": null,
+          "outcome": "COMMAND_OUTCOME_ACCEPTED"
+        },
+        {
+          "at_ms": 2120,
+          "ok": true,
+          "code": null,
+          "outcome": "COMMAND_OUTCOME_ACCEPTED"
+        },
+        {
+          "at_ms": 2249,
+          "ok": true,
+          "code": null,
+          "outcome": "COMMAND_OUTCOME_ACCEPTED"
+        },
+        {
+          "at_ms": 2379,
+          "ok": true,
+          "code": null,
+          "outcome": "COMMAND_OUTCOME_ACCEPTED"
+        },
+        {
+          "at_ms": 2499,
+          "ok": true,
+          "code": null,
+          "outcome": "COMMAND_OUTCOME_ACCEPTED"
+        },
+        {
+          "at_ms": 2619,
+          "ok": true,
+          "code": null,
+          "outcome": "COMMAND_OUTCOME_ACCEPTED"
+        },
+        {
+          "at_ms": 2746,
+          "ok": false,
+          "code": "DEADLINE_EXCEEDED",
+          "outcome": null
+        },
+        {
+          "at_ms": 2851,
+          "ok": false,
+          "code": "DEADLINE_EXCEEDED",
+          "outcome": null
+        }
+      ],
+      "probe_durations_ms": [],
+      "killed_owner": "engine-a",
+      "fence_before": {
+        "owner": "engine-a",
+        "epoch": 1
+      },
+      "promoted_fence": {
+        "owner": "engine-b",
+        "epoch": 2
+      },
+      "killed_pid": 522656
+    }
+  ],
+  "grading": {
+    "verdict": "FAIL",
+    "steady": [
+      {
+        "verdict": "FAIL",
+        "checks": [
+          {
+            "check": "non_empty_samples",
+            "status": "PASS",
+            "detail": "measured_sent=960 accepted=960"
+          },
+          {
+            "check": "accepted_rate",
+            "status": "FAIL",
+            "detail": "120/s < 1000/s"
+          },
+          {
+            "check": "zero_missing_commands",
+            "status": "PASS",
+            "detail": "missing=0"
+          },
+          {
+            "check": "zero_capacity_rejections",
+            "status": "PASS",
+            "detail": "capacity_rejections=0"
+          },
+          {
+            "check": "durable_reply_p99",
+            "status": "PASS",
+            "detail": "p99=987294.701us < 2500000us"
+          },
+          {
+            "check": "matching_p99",
+            "status": "PASS",
+            "detail": "p99=3685.6us < 5000us"
+          },
+          {
+            "check": "gateway_kafka_p99",
+            "status": "FAIL",
+            "detail": "p99=16383us >= 15000us"
+          },
+          {
+            "check": "report_freshness",
+            "status": "PASS",
+            "detail": "p95=3575643.7us"
+          },
+          {
+            "check": "journal_replay",
+            "status": "PASS",
+            "detail": "runtime hash equals the fence hash (last_sequence=1163)"
+          },
+          {
+            "check": "trade_reconciliation",
+            "status": "PASS",
+            "detail": "client receipts match durable trade events"
+          }
+        ],
+        "denominator": {
+          "measured_sent": 960,
+          "duration_seconds": 8
+        }
+      },
+      {
+        "verdict": "FAIL",
+        "checks": [
+          {
+            "check": "non_empty_samples",
+            "status": "PASS",
+            "detail": "measured_sent=960 accepted=960"
+          },
+          {
+            "check": "accepted_rate",
+            "status": "FAIL",
+            "detail": "120/s < 1000/s"
+          },
+          {
+            "check": "zero_missing_commands",
+            "status": "PASS",
+            "detail": "missing=0"
+          },
+          {
+            "check": "zero_capacity_rejections",
+            "status": "PASS",
+            "detail": "capacity_rejections=0"
+          },
+          {
+            "check": "durable_reply_p99",
+            "status": "PASS",
+            "detail": "p99=1002984.826us < 2500000us"
+          },
+          {
+            "check": "matching_p99",
+            "status": "PASS",
+            "detail": "p99=1900.857us < 5000us"
+          },
+          {
+            "check": "gateway_kafka_p99",
+            "status": "PASS",
+            "detail": "p99=8191us < 15000us"
+          },
+          {
+            "check": "report_freshness",
+            "status": "PASS",
+            "detail": "p95=953134.5us"
+          },
+          {
+            "check": "journal_replay",
+            "status": "PASS",
+            "detail": "runtime hash equals the fence hash (last_sequence=1118)"
+          },
+          {
+            "check": "trade_reconciliation",
+            "status": "PASS",
+            "detail": "client receipts match durable trade events"
+          }
+        ],
+        "denominator": {
+          "measured_sent": 960,
+          "duration_seconds": 8
+        }
+      },
+      {
+        "verdict": "FAIL",
+        "checks": [
+          {
+            "check": "non_empty_samples",
+            "status": "PASS",
+            "detail": "measured_sent=960 accepted=960"
+          },
+          {
+            "check": "accepted_rate",
+            "status": "FAIL",
+            "detail": "120/s < 1000/s"
+          },
+          {
+            "check": "zero_missing_commands",
+            "status": "PASS",
+            "detail": "missing=0"
+          },
+          {
+            "check": "zero_capacity_rejections",
+            "status": "PASS",
+            "detail": "capacity_rejections=0"
+          },
+          {
+            "check": "durable_reply_p99",
+            "status": "PASS",
+            "detail": "p99=234056.357us < 2500000us"
+          },
+          {
+            "check": "matching_p99",
+            "status": "PASS",
+            "detail": "p99=1754.714us < 5000us"
+          },
+          {
+            "check": "gateway_kafka_p99",
+            "status": "PASS",
+            "detail": "p99=8191us < 15000us"
+          },
+          {
+            "check": "report_freshness",
+            "status": "PASS",
+            "detail": "p95=11513.5us"
+          },
+          {
+            "check": "journal_replay",
+            "status": "PASS",
+            "detail": "runtime hash equals the fence hash (last_sequence=1200)"
+          },
+          {
+            "check": "trade_reconciliation",
+            "status": "PASS",
+            "detail": "client receipts match durable trade events"
+          }
+        ],
+        "denominator": {
+          "measured_sent": 960,
+          "duration_seconds": 8
+        }
+      }
+    ],
+    "normal": [
+      {
+        "verdict": "FAIL",
+        "checks": [
+          {
+            "check": "non_empty_samples",
+            "status": "PASS",
+            "detail": "measured_sent=400 accepted=400"
+          },
+          {
+            "check": "accepted_rate",
+            "status": "FAIL",
+            "detail": "80/s < 1000/s"
+          },
+          {
+            "check": "zero_missing_commands",
+            "status": "PASS",
+            "detail": "missing=0"
+          },
+          {
+            "check": "zero_capacity_rejections",
+            "status": "PASS",
+            "detail": "capacity_rejections=0"
+          },
+          {
+            "check": "durable_reply_p99",
+            "status": "PASS",
+            "detail": "p99=478696.913us < 2500000us"
+          },
+          {
+            "check": "matching_p99",
+            "status": "PASS",
+            "detail": "p99=4095us < 5000us"
+          },
+          {
+            "check": "gateway_kafka_p99",
+            "status": "RECORDED",
+            "detail": "gateway-to-Kafka latency recorded for the performance-host goal; not gated here"
+          },
+          {
+            "check": "report_freshness",
+            "status": "RECORDED",
+            "detail": "report freshness recorded for the performance-host goal; not gated here"
+          }
+        ],
+        "denominator": {
+          "measured_sent": 400,
+          "duration_seconds": 5
+        }
+      }
+    ],
+    "failover": [
+      {
+        "verdict": "PASS",
+        "checks": [
+          {
+            "check": "rto",
+            "status": "PASS",
+            "detail": "rto=642.0ms limit<3000ms"
+          },
+          {
+            "check": "rpo",
+            "status": "PASS",
+            "detail": "unresolved_acknowledged=0"
+          },
+          {
+            "check": "recovery_probes",
+            "status": "PASS",
+            "detail": "probes=[True, True, True]"
+          }
+        ]
+      }
+    ]
+  },
+  "verdict": "FAIL",
+  "finished_at_epoch_ms": 1796377089543
+}
