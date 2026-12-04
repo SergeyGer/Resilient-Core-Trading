@@ -120,11 +120,15 @@ class JournalEngineIntegrationTest {
         String commandId = "cmd-restart";
         String session = "fx-restart-" + UUID.randomUUID();
         Map<String, Object> original;
+        Map<String, Object> originalDelivery;
         try (JournalEngine first = JournalEngine.open(config(session))) {
             first.reset();
             original = first.submit(place(config(session), 1, client, Side.SELL, 11_000L, 300L,
                     commandId));
             assertEquals("ACCEPTED", original.get("outcome"));
+            originalDelivery = Json.asObject(original.get("delivery"));
+            assertEquals(1L, Json.asLong(originalDelivery.get("version")));
+            assertEquals(false, originalDelivery.get("retry"));
         }
         try (JournalEngine reopened = JournalEngine.open(config(session))) {
             Map<String, Object> duplicate = reopened.submit(place(config(session), 1, client,
@@ -134,6 +138,12 @@ class JournalEngineIntegrationTest {
                     "cancelled_lots", "execution_ids", "reason")) {
                 assertEquals(original.get(field), duplicate.get(field), field);
             }
+            Map<String, Object> duplicateDelivery = Json.asObject(duplicate.get("delivery"));
+            assertEquals(true, duplicateDelivery.get("retry"));
+            assertEquals(true, duplicateDelivery.get("duplicate_delivery"));
+            assertEquals(originalDelivery.get("served_by"), duplicateDelivery.get("served_by"));
+            assertEquals(originalDelivery.get("epoch"), duplicateDelivery.get("epoch"));
+            assertEquals(original.get("served_by"), duplicate.get("served_by"));
             assertEquals(1L, reopened.identityDiagnostics().get("session_commands"));
             Map<String, Object> stored = reopened.getCommand(client, commandId);
             assertNotNull(stored);

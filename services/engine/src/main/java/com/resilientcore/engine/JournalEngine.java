@@ -257,6 +257,16 @@ public final class JournalEngine implements AutoCloseable {
         return report;
     }
 
+    private Map<String, Object> deliveryMetadata(String servedBy, Object epoch) {
+        Map<String, Object> delivery = Json.object();
+        delivery.put("version", 1);
+        delivery.put("served_by", servedBy);
+        delivery.put("epoch", epoch);
+        delivery.put("retry", false);
+        delivery.put("duplicate_delivery", false);
+        return delivery;
+    }
+
     private boolean migrationMarker(Connection connection) throws SQLException {
         try (PreparedStatement statement = connection.prepareStatement(
                 "select count(*) from journal_migration where name = 'command-identity-v1'")) {
@@ -700,7 +710,18 @@ public final class JournalEngine implements AutoCloseable {
                 this.committedHash = chain;
                 for (PendingCommand pending : fresh) {
                     barrier.hit(FaultBarrier.AFTER_COMMIT_BEFORE_REPLY, pending.sequence);
-                    pending.result.complete(pending.applied.receipt());
+                    Map<String, Object> response =
+                            new LinkedHashMap<>(pending.applied.receipt());
+                    response.put("_served_by", config.ownerId());
+                    response.put("_epoch", epoch);
+                    Map<String, Object> delivery = Json.object();
+                    delivery.put("version", 1);
+                    delivery.put("served_by", config.ownerId());
+                    delivery.put("epoch", epoch);
+                    delivery.put("retry", false);
+                    delivery.put("duplicate_delivery", false);
+                    response.put("delivery", delivery);
+                    pending.result.complete(response);
                 }
                 for (PendingCommand pending : batch) {
                     if (pending.duplicateOf != null) {
@@ -764,6 +785,8 @@ public final class JournalEngine implements AutoCloseable {
             commandRow.put("canonical_request", pending.command.canonicalRequest());
             commandRow.put("receipt", pending.applied.receipt());
             commandRow.put("ingress_epoch_ms", pending.ingressEpochMs);
+            commandRow.put("serving_owner", config.ownerId());
+            commandRow.put("serving_epoch", epoch);
             commandRows.add(commandRow);
             Map<String, Object> identityRow = new LinkedHashMap<>();
             identityRow.put("book_id", config.bookId());
@@ -793,13 +816,15 @@ public final class JournalEngine implements AutoCloseable {
             }
         }
         String commandSql = "insert into journal_command (book_id, session_id, command_seq, operation, "
-                + "client_id, command_id, request_digest, canonical_request, receipt, ingress_epoch_ms) "
+                + "client_id, command_id, request_digest, canonical_request, receipt, ingress_epoch_ms, "
+                + "serving_owner, serving_epoch) "
                 + "select book_id, session_id, command_seq, operation, client_id, command_id, "
-                + "request_digest, canonical_request, receipt, ingress_epoch_ms "
+                + "request_digest, canonical_request, receipt, ingress_epoch_ms, serving_owner, "
+                + "serving_epoch "
                 + "from jsonb_to_recordset(cast(? as jsonb)) as r(book_id text, session_id text, "
                 + "command_seq bigint, operation text, client_id text, command_id text, "
                 + "request_digest text, canonical_request jsonb, receipt jsonb, "
-                + "ingress_epoch_ms bigint)";
+                + "ingress_epoch_ms bigint, serving_owner text, serving_epoch bigint)";
         insertRows(connection, commandSql, commandRows);
         String identitySql = "insert into journal_command_identity (book_id, client_id, command_id, "
                 + "session_id, command_seq, operation, request_digest) "
@@ -876,6 +901,17 @@ public final class JournalEngine implements AutoCloseable {
             Map<String, Object> storedReceipt = Json.asObject(existing.get("receipt"));
             Map<String, Object> duplicate = new LinkedHashMap<>(storedReceipt);
             duplicate.put("outcome", Receipt.Outcome.DUPLICATE.name());
+            duplicate.put("_retry", true);
+            duplicate.put("_duplicate_delivery", true);
+            duplicate.put("_served_by", existing.get("serving_owner"));
+            duplicate.put("_epoch", existing.get("serving_epoch"));
+            Map<String, Object> delivery = Json.object();
+            delivery.put("version", 1);
+            delivery.put("served_by", existing.get("serving_owner"));
+            delivery.put("epoch", existing.get("serving_epoch"));
+            delivery.put("retry", true);
+            delivery.put("duplicate_delivery", true);
+            duplicate.put("delivery", delivery);
             return duplicate;
         }
         return conflictReceipt(command, digest, existingSessionId, existingCommandSeq, false);
@@ -932,7 +968,7 @@ public final class JournalEngine implements AutoCloseable {
                     .add(pending.command.commandId());
         }
         String sql = "select i.client_id, i.command_id, i.session_id, i.command_seq, "
-                + "i.request_digest, c.receipt::text "
+                + "i.request_digest, c.receipt::text, c.serving_owner, c.serving_epoch "
                 + "from journal_command_identity i join journal_command c "
                 + "on c.book_id = i.book_id and c.session_id = i.session_id "
                 + "and c.command_seq = i.command_seq "
@@ -950,6 +986,8 @@ public final class JournalEngine implements AutoCloseable {
                         row.put("command_seq", rows.getLong("command_seq"));
                         row.put("request_digest", rows.getString("request_digest"));
                         row.put("receipt", Json.parse(rows.getString(6)));
+                        row.put("serving_owner", rows.getString(7));
+                        row.put("serving_epoch", rows.getObject(8));
                         result.put(rows.getString("client_id") + "\u0000"
                                 + rows.getString("command_id"), row);
                     }
@@ -1298,7 +1336,8 @@ public final class JournalEngine implements AutoCloseable {
             idsByClient.computeIfAbsent(pending.command.clientId(), ignored -> new ArrayList<>())
                     .add(pending.command.commandId());
         }
-        String sql = "select client_id, command_id, request_digest, receipt from journal_command "
+        String sql = "select client_id, command_id, request_digest, receipt, serving_owner, "
+                + "serving_epoch from journal_command "
                 + "where book_id = ? and session_id = ? and client_id = ? and command_id = any (?)";
         try (PreparedStatement statement = connection.prepareStatement(sql)) {
             for (Map.Entry<String, List<String>> entry : idsByClient.entrySet()) {
@@ -1312,6 +1351,8 @@ public final class JournalEngine implements AutoCloseable {
                         Map<String, Object> row = new LinkedHashMap<>();
                         row.put("request_digest", rows.getString("request_digest"));
                         row.put("receipt", Json.parse(rows.getString("receipt")));
+                        row.put("serving_owner", rows.getString("serving_owner"));
+                        row.put("serving_epoch", rows.getObject("serving_epoch"));
                         result.put(rows.getString("client_id") + "\u0000"
                                 + rows.getString("command_id"), row);
                     }
@@ -1361,7 +1402,8 @@ public final class JournalEngine implements AutoCloseable {
                     }
                 }
                 String identitySql = "select c.receipt::text, c.canonical_request::text, "
-                        + "i.session_id from journal_command_identity i join journal_command c "
+                        + "i.session_id, c.serving_owner, c.serving_epoch "
+                        + "from journal_command_identity i join journal_command c "
                         + "on c.book_id = i.book_id and c.session_id = i.session_id "
                         + "and c.command_seq = i.command_seq "
                         + "where i.book_id = ? and i.client_id = ? and i.command_id = ?";
@@ -1378,6 +1420,8 @@ public final class JournalEngine implements AutoCloseable {
                         view.put("canonical_request", Json.parse(result.getString(2)));
                         view.put("session_id", result.getString(3));
                         view.put("cross_session", true);
+                        view.put("delivery", deliveryMetadata(result.getString(4),
+                                result.getObject(5)));
                         return view;
                     }
                 }

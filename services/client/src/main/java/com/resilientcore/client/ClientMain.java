@@ -475,6 +475,15 @@ public final class ClientMain {
         output.put("request_digest", receipt.getRequestDigest());
         output.put("epoch", receipt.getEpoch());
         output.put("served_by", receipt.getServedBy());
+        if (receipt.hasDelivery()) {
+            java.util.Map<String, Object> delivery = new java.util.LinkedHashMap<>();
+            delivery.put("version", receipt.getDelivery().getVersion());
+            delivery.put("served_by", receipt.getDelivery().getServedBy());
+            delivery.put("epoch", receipt.getDelivery().getEpoch());
+            delivery.put("retry", receipt.getDelivery().getRetry());
+            delivery.put("duplicate_delivery", receipt.getDelivery().getDuplicateDelivery());
+            output.put("delivery", delivery);
+        }
         return output;
     }
 

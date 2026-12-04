@@ -77,6 +77,16 @@ message CommandReceipt {
   string request_digest = 13;
   int64 epoch = 14;
   string served_by = 15;
+  DeliveryMetadata delivery = 16;
+}
+
+// Versioned delivery metadata: retry and serving-node facts are separate from business fields.
+message DeliveryMetadata {
+  int32 version = 1;
+  string served_by = 2;
+  int64 epoch = 3;
+  bool retry = 4;
+  bool duplicate_delivery = 5;
 }
 
 message OrderState {

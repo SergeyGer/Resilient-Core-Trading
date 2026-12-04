@@ -175,8 +175,10 @@ final class LeaderRouter {
             }
             if (status == 200) {
                 Map<String, Object> receipt = new LinkedHashMap<>(response);
-                receipt.put("_epoch", discovery.epoch());
-                receipt.put("_served_by", discovery.owner());
+                // Engine responses carry the durable delivery metadata; only fill the serving
+                // node/epoch when the engine could not (for example a legacy receipt).
+                receipt.putIfAbsent("_epoch", discovery.epoch());
+                receipt.putIfAbsent("_served_by", discovery.owner());
                 return receipt;
             }
             if (status == 409) {

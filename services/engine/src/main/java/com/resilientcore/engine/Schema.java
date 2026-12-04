@@ -50,6 +50,8 @@ final class Schema {
             """,
             """
             alter table journal_command add column if not exists ingress_epoch_ms bigint;
+            alter table journal_command add column if not exists serving_owner text;
+            alter table journal_command add column if not exists serving_epoch bigint;
             alter table journal_book add column if not exists last_history_hash text;
             create table if not exists journal_event (
                 book_id      text        not null,

@@ -235,6 +235,18 @@ final class TradingService extends TradingGatewayGrpc.TradingGatewayImplBase {
         builder.setRequestDigest(text(receipt.get("request_digest")));
         builder.setEpoch(longValue(receipt.get("_epoch")));
         builder.setServedBy(text(receipt.get("_served_by")));
+        Object deliveryValue = receipt.get("delivery");
+        if (deliveryValue instanceof java.util.Map<?, ?> delivery) {
+            com.resilientcore.contracts.gateway.v1.DeliveryMetadata.Builder metadata =
+                    com.resilientcore.contracts.gateway.v1.DeliveryMetadata.newBuilder();
+            metadata.setVersion((int) longValue(delivery.get("version")));
+            metadata.setServedBy(text(delivery.get("served_by")));
+            metadata.setEpoch(longValue(delivery.get("epoch")));
+            metadata.setRetry(Boolean.TRUE.equals(delivery.get("retry")));
+            metadata.setDuplicateDelivery(
+                    Boolean.TRUE.equals(delivery.get("duplicate_delivery")));
+            builder.setDelivery(metadata.build());
+        }
         return builder.build();
     }
 
