@@ -69,8 +69,8 @@ python scripts/record_preflight.py
 
 ## 4. Запустите запись
 
-1. Откройте OBS, настройте сцену по `RECORD-DEMO-WINDOWS.md` (Display Capture + Mic, 1920×1080,
-   30 fps, MP4).
+1. Откройте OBS, настройте сцену по `RECORD-DEMO-WINDOWS.md` (Display Capture, **Desktop Audio
+   включён**, микрофон выключен, 1920×1080, 30 fps, MP4). Озвучку драйвер проигрывает сам.
 2. Нажмите **Start Recording** в панели OBS (или F9, если назначен в Settings → Hotkeys).
    Убедитесь, что появился красный индикатор записи и таймер.
 3. В MSYS2:

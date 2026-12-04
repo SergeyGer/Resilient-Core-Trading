@@ -28,6 +28,53 @@ import v1_admin  # noqa: E402
 
 SESSION = "fx1"
 CONSOLE_URL = "http://127.0.0.1:18080/"
+VOICEOVER_DIR = ROOT / "deploy" / "demo" / "voiceover"
+
+
+def load_voiceover() -> dict:
+    path = VOICEOVER_DIR / "segments.json"
+    if not path.exists():
+        return {}
+    try:
+        data = json.loads(path.read_text())
+    except (OSError, json.JSONDecodeError):
+        return {}
+    return {segment["name"]: segment for segment in data.get("segments", [])}
+
+
+def play_voiceover(segment: dict | None, enabled: bool) -> None:
+    """Plays one narration segment through the default output (captured by OBS desktop audio)."""
+    if not enabled or segment is None:
+        if segment is None and enabled:
+            print("[voiceover] segment missing; read the narration text manually", flush=True)
+        return
+    path = VOICEOVER_DIR / segment["file"]
+    if not path.exists():
+        print(f"[voiceover] missing {path}", flush=True)
+        return
+    duration = float(segment.get("duration_seconds", 0)) + 0.4
+    print(f"[voiceover] playing {path.name} ({duration:.1f}s) - do not mute Desktop Audio",
+          flush=True)
+    if sys.platform.startswith("win"):
+        uri = path.resolve().as_posix()
+        if not uri.startswith("/"):
+            uri = "/" + uri
+        script = ("Add-Type -AssemblyName presentationCore; "
+                  "$player = New-Object System.Windows.Media.MediaPlayer; "
+                  f"$player.Open([Uri]::new('file:///{uri.lstrip('/')}')); "
+                  "$player.Play(); "
+                  f"Start-Sleep -Milliseconds {int(duration * 1000)}; "
+                  "$player.Close()")
+        try:
+            subprocess.run(["powershell", "-NoProfile", "-WindowStyle", "Hidden",
+                            "-Command", script], capture_output=True, text=True,
+                           timeout=duration + 60)
+        except (OSError, subprocess.SubprocessError) as error:
+            print(f"[voiceover] playback failed: {error}; read the narration text manually",
+                  flush=True)
+    else:
+        print("[voiceover] audio playback is only automated on Windows; play the segment "
+              "manually if needed", flush=True)
 
 
 def pause(prompt: str, interactive: bool) -> None:
@@ -64,6 +111,8 @@ def main() -> int:
     parser.add_argument("--non-interactive", action="store_true")
     parser.add_argument("--open-console", action="store_true")
     parser.add_argument("--skip-trade", action="store_true")
+    parser.add_argument("--no-voiceover", action="store_true",
+                        help="do not play the generated English narration through the speakers")
     args = parser.parse_args()
     try:
         sys.stdout.reconfigure(line_buffering=True)
@@ -71,6 +120,8 @@ def main() -> int:
         pass
     print("=== demo recording driver ===", flush=True)
     interactive = not args.non_interactive
+    voiceover = load_voiceover()
+    narration_enabled = not args.no_voiceover
     try:
         common.ensure_built(require_recovery=True)
         v1_admin.ensure_up()
@@ -91,7 +142,9 @@ def main() -> int:
     print("=" * 78)
 
     print("\n[ACT 1] durability and the acceptance trade")
-    pause("Show the terminal, then say the intro line", interactive)
+    play_voiceover(voiceover.get("intro"), narration_enabled)
+    pause("Show the terminal and let the intro finish", interactive)
+    play_voiceover(voiceover.get("act-1"), narration_enabled)
     trade = None
     if not args.skip_trade:
         try:
@@ -118,6 +171,7 @@ def main() -> int:
     print(f"console: {CONSOLE_URL}")
     print("show: session/book/leader, two fills with seller and execution id, resting 400 S2,")
     print("      buyer turnover 66,000, limit 80,000, utilization 82.5%, one 80% alert, zero 100%")
+    play_voiceover(voiceover.get("act-2"), narration_enabled)
     pause("Show the console, then continue", interactive)
 
     print("\n[ACT 3] repeated delivery at a new Kafka offset and independent verification")
@@ -145,6 +199,7 @@ def main() -> int:
     print(f"core verifier: {core_verdict.get('verdict')} (exit {core_exit})")
     print(f"analytics verifier: {analytics_verdict.get('verdict')} (exit {analytics_exit})")
     print("show: three raw deliveries, two unique fills, exact reconciliation, replay OK")
+    play_voiceover(voiceover.get("act-3"), narration_enabled)
     pause("Show the verification output, then continue", interactive)
 
     print("\n[ACT 4] live fenced failover with an idempotent retry")
@@ -166,10 +221,11 @@ def main() -> int:
     print(f"retry after promotion: outcome {retry.get('outcome') if retry else 'missing'} "
           f"order {retry.get('order_id') if retry else '-'}")
     print("show: one durable effect, same order id, duplicate delivery metadata with original node")
+    play_voiceover(voiceover.get("act-4"), narration_enabled)
     pause("Show the retry result, then continue", interactive)
 
     print("\n[ACT 5] closing")
-    print("Narration: the same code, tests and evidence are public; every claim is reproducible.")
+    play_voiceover(voiceover.get("closing"), narration_enabled)
     print(f"Stop OBS (F9), save the recording as artifacts/")
     print(f"  resilient-core-trading-{args.tag}-demo.mp4")
     print("Then choose the social preview option and finalize it with:")

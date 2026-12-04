@@ -1,0 +1,42 @@
+{
+  "voice": "en-US-AndrewNeural",
+  "rate": "+4%",
+  "segments": [
+    {
+      "name": "intro",
+      "file": "intro.mp3",
+      "text": "This is Resilient Core Trading: a simulated spot FX venue with a limit order book, idempotent order processing, automatic failover, and post-trade reconciliation. Every claim you are about to see comes from a reproducible run: a durable journal, a fenced single writer, and independent verifiers. The console shows the live state of the book.",
+      "duration_seconds": 20.09
+    },
+    {
+      "name": "act-1",
+      "file": "act-1.mp3",
+      "text": "First, durability. Two sellers rest offers at the same price level. A buyer sweeps both with sixty thousand euro. The receipt, the fills, the journal events and the outbox records are written in one PostgreSQL transaction. Nothing is acknowledged before the commit, so a client can always retry with the same command identity and receive the original business result.",
+      "duration_seconds": 21.48
+    },
+    {
+      "name": "act-2",
+      "file": "act-2.mp3",
+      "text": "This is the operator console. It shows the active leader and epoch, both fills with their sellers and stable execution identifiers, and the resting remainder of the second seller. Buyer turnover is sixty-six thousand dollars against an eighty-thousand dollar limit: eighty-two point five percent utilization, one eighty percent warning and no breach.",
+      "duration_seconds": 19.37
+    },
+    {
+      "name": "act-3",
+      "file": "act-3.mp3",
+      "text": "Next, delivery and verification. The second fill is republished at a new Kafka offset. The analytical projection now contains three raw deliveries, but still exactly two unique fills, the same turnover and the same warning. The independent verifiers inspect the journal export and the analytical projection: replay is OK and trade reconciliation is exact.",
+      "duration_seconds": 21.98
+    },
+    {
+      "name": "act-4",
+      "file": "act-4.mp3",
+      "text": "Now a live failure. The active writer is stopped while the venue is running. The standby acquires the fence and becomes the leader. I retry the same command: the system returns a duplicate of the original receipt with the original order identifier and delivery metadata. One command, one effect: a failure does not create new money.",
+      "duration_seconds": 19.06
+    },
+    {
+      "name": "closing",
+      "file": "closing.mp3",
+      "text": "Resilient Core Trading: durable journal, fenced leadership, idempotent commands, exact analytics and measurable recovery, all in the public repository. Tests, run manifests and evidence are attached to every release. This is the same code path that runs the certification campaign.",
+      "duration_seconds": 16.87
+    }
+  ]
+}

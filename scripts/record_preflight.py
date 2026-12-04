@@ -161,6 +161,10 @@ def main() -> int:
                    f"{'listening' if port_open(port) else 'not listening yet'}")
     report.add("operator console", "PASS" if http_ok("http://127.0.0.1:18080/") else "WARN",
                "http://127.0.0.1:18080/")
+    voiceover = ROOT / "deploy" / "demo" / "voiceover" / "segments.json"
+    report.add("voiceover segments", "PASS" if voiceover.exists() else "BLOCKED",
+               "generated English narration is present" if voiceover.exists()
+               else "run `git pull` - narration is committed under deploy/demo/voiceover")
     obs = next((path for path in OBS_CANDIDATES if path.exists()), None)
     if obs is None and platform.system() == "Windows":
         found = shutil.which("obs64")
