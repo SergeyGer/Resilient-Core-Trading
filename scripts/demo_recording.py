@@ -136,7 +136,11 @@ def main() -> int:
         pass
     print("=== demo recording driver ===", flush=True)
     if not args.no_clean_hosts:
-        clean_stale_hosts()
+        try:
+            clean_stale_hosts()
+        except Exception as error:  # noqa: BLE001 - cleanup must never abort the recording
+            print(f"WARNING: host cleanup skipped after an error: {type(error).__name__}: {error}",
+                  flush=True)
     interactive = not args.non_interactive
     voiceover = load_voiceover()
     narration_enabled = not args.no_voiceover

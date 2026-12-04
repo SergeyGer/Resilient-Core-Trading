@@ -129,15 +129,15 @@ def journal_connections() -> dict:
 
 
 def terminate_journal_backends() -> int:
-    result = subprocess.run(
+    try:
+        result = subprocess.run(
         ["docker", "exec", "rct-journal", "psql", "-U", "resilient", "-d", "resilient",
          "-t", "-A", "-c",
          "select count(pg_terminate_backend(pid)) from pg_stat_activity "
          "where datname = 'resilient' and pid <> pg_backend_pid()"],
-        capture_output=True, text=True, timeout=120)
-    try:
+            capture_output=True, text=True, timeout=120)
         return int((result.stdout or "0").strip().splitlines()[0])
-    except (ValueError, IndexError):
+    except (OSError, subprocess.SubprocessError, ValueError, IndexError):
         return 0
 
 
