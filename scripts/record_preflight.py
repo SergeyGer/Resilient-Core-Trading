@@ -147,6 +147,10 @@ def main() -> int:
              "where name = 'max_connections') from pg_stat_activity where datname = 'resilient'"],
             capture_output=True, text=True, timeout=60)
         connections, maximum = [int(value) for value in result.stdout.strip().split("|")]
+        if maximum < 150:
+            report.add("journal capacity", "BLOCKED",
+                       f"max_connections={maximum}; run `git pull`, then "
+                       "`python scripts/v1_admin.py down && python scripts/v1_admin.py up`")
         if connections >= max(10, int(maximum * 0.85)):
             report.add("journal connections", "BLOCKED",
                        f"{connections}/{maximum} used - run `python scripts/host_cleanup.py --apply`")

@@ -184,7 +184,13 @@ def main() -> int:
         dv1.relay("emit-marker", "--run-id", run_dir.name, "--stage", "relay",
                   "--command-seq", "3", "--unique", "2", "--duplicates", "1", "--conflicts", "0")
     except Exception as error:  # noqa: BLE001
-        print(f"BLOCKED: repeated delivery failed: {error}")
+        message = str(error)
+        if "too many clients" in message:
+            print("BLOCKED: PostgreSQL connection limit reached. Run:")
+            print("  python scripts/v1_admin.py down && python scripts/v1_admin.py up")
+            print("  python scripts/record_preflight.py   # expect max_connections >= 200")
+        else:
+            print(f"BLOCKED: repeated delivery failed: {message}")
         return 2
     projection = dv1.wait_projection({"run_id": run_dir.name, "canonical": 2, "raw": 3,
                                        "turnover": 6_600_000, "utilization": 8_250,
