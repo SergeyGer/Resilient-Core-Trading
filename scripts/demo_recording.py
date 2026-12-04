@@ -65,6 +65,11 @@ def main() -> int:
     parser.add_argument("--open-console", action="store_true")
     parser.add_argument("--skip-trade", action="store_true")
     args = parser.parse_args()
+    try:
+        sys.stdout.reconfigure(line_buffering=True)
+    except (AttributeError, ValueError):
+        pass
+    print("=== demo recording driver ===", flush=True)
     interactive = not args.non_interactive
     try:
         common.ensure_built(require_recovery=True)
@@ -96,8 +101,12 @@ def main() -> int:
             return 2
         buy = trade["buy_receipt"]
         print(f"buy order {buy.get('order_id')} fills {buy.get('execution_ids')} "
-              f"turnover USD {(buy.get('executed_lots') or 0) * 110}")
+              f"turnover USD {(buy.get('executed_lots') or 0) * 110}", flush=True)
         print("durable commit: receipts, journal events and outbox rows are one transaction")
+    else:
+        print("trade skipped (diagnostic mode): acts that need fills are not run")
+        print("=== demo recording diagnostic finished ===", flush=True)
+        return 0
 
     print("\n[ACT 2] operator console")
     pause("Switch to the browser tab with the operator console", interactive)
