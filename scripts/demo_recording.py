@@ -97,7 +97,7 @@ def main() -> int:
         buy = trade["buy_receipt"]
         print(f"buy order {buy.get('order_id')} fills {buy.get('execution_ids')} "
               f"turnover USD {(buy.get('executed_lots') or 0) * 110}")
-        print("dur able commit: receipts, journal events and outbox rows are one transaction")
+        print("durable commit: receipts, journal events and outbox rows are one transaction")
 
     print("\n[ACT 2] operator console")
     pause("Switch to the browser tab with the operator console", interactive)
