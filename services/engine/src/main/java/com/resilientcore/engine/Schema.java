@@ -111,6 +111,39 @@ final class Schema {
             """,
             "create index if not exists journal_event_execution_idx "
                     + "on journal_event (book_id, session_id, ((payload ->> 'execution_id')))",
+            """
+            create table if not exists journal_command_identity (
+                book_id        text        not null,
+                client_id      text        not null,
+                command_id     text        not null,
+                session_id     text        not null,
+                command_seq    bigint      not null,
+                operation      text        not null,
+                request_digest text        not null,
+                created_at     timestamptz not null default now(),
+                primary key (book_id, client_id, command_id)
+            )
+            """,
+            """
+            create table if not exists journal_command_identity_collision (
+                book_id    text        not null,
+                client_id  text        not null,
+                command_id text        not null,
+                sessions   jsonb       not null,
+                row_count  integer     not null,
+                created_at timestamptz not null default now(),
+                updated_at timestamptz not null default now(),
+                primary key (book_id, client_id, command_id)
+            )
+            """,
+            """
+            create table if not exists journal_migration (
+                name       text        primary key,
+                applied_at timestamptz not null default now()
+            )
+            """,
+            "create index if not exists journal_command_identity_session_idx "
+                    + "on journal_command_identity (book_id, session_id, command_seq)",
             "create index if not exists journal_event_order_idx "
                     + "on journal_event (book_id, session_id, ((payload ->> 'order_id')))");
 

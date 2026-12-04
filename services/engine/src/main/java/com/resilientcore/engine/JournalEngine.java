@@ -27,6 +27,7 @@ import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
+import java.sql.Statement;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
@@ -92,6 +93,7 @@ public final class JournalEngine implements AutoCloseable {
     public static JournalEngine open(EngineConfig config) {
         JournalEngine engine = new JournalEngine(config);
         engine.db.migrate();
+        engine.migrateCommandIdentity();
         engine.ensureBookRow();
         engine.recover();
         engine.writerThread.start();
@@ -130,6 +132,139 @@ public final class JournalEngine implements AutoCloseable {
 
     public void migrate() {
         db.migrate();
+        migrateCommandIdentity();
+    }
+
+    /**
+     * One-time migration of the retained-session command identity (WP02).
+     *
+     * <p>Keys that collide across sessions are inventoried with both sessions before the unique
+     * identity is populated; those legacy keys stay unmappable and surface an explicit conflict
+     * instead of silently defining a winner. The population is idempotent and guarded by a
+     * migration marker so it is not re-run on every engine start.</p>
+     */
+    private void migrateCommandIdentity() {
+        try (Connection connection = db.connect()) {
+            try (PreparedStatement marker = connection.prepareStatement(
+                    "select count(*) from journal_migration where name = 'command-identity-v1'")) {
+                try (ResultSet result = marker.executeQuery()) {
+                    result.next();
+                    if (result.getLong(1) > 0) {
+                        connection.commit();
+                        return;
+                    }
+                }
+            }
+            try (Statement statement = connection.createStatement()) {
+                statement.executeUpdate("""
+                        insert into journal_command_identity_collision
+                            (book_id, client_id, command_id, sessions, row_count)
+                        select book_id, client_id, command_id,
+                               jsonb_agg(distinct session_id)::jsonb, count(*)
+                        from journal_command
+                        group by book_id, client_id, command_id
+                        having count(distinct session_id) > 1
+                        on conflict (book_id, client_id, command_id) do update
+                        set sessions = excluded.sessions,
+                            row_count = excluded.row_count,
+                            updated_at = now()
+                        """);
+                statement.executeUpdate("""
+                        insert into journal_command_identity
+                            (book_id, client_id, command_id, session_id, command_seq,
+                             operation, request_digest)
+                        select c.book_id, c.client_id, c.command_id, c.session_id, c.command_seq,
+                               c.operation, c.request_digest
+                        from journal_command c
+                        where not exists (
+                            select 1 from journal_command_identity_collision x
+                            where x.book_id = c.book_id and x.client_id = c.client_id
+                              and x.command_id = c.command_id)
+                        on conflict (book_id, client_id, command_id) do nothing
+                        """);
+                statement.executeUpdate(
+                        "insert into journal_migration (name) values ('command-identity-v1') "
+                                + "on conflict (name) do nothing");
+            }
+            connection.commit();
+        } catch (SQLException exception) {
+            throw new EngineException("command identity migration failed: "
+                    + exception.getMessage(), exception);
+        }
+    }
+
+    /** Counters and collision inventory for the retained-session identity evidence. */
+    public Map<String, Object> identityDiagnostics() {
+        Map<String, Object> report = Json.object();
+        try (Connection connection = db.connect()) {
+            try (Statement statement = connection.createStatement()) {
+                try (ResultSet rows = statement.executeQuery(
+                        "select count(*) from journal_command")) {
+                    rows.next();
+                    report.put("commands", rows.getLong(1));
+                }
+                try (ResultSet rows = statement.executeQuery(
+                        "select count(*) from journal_command_identity")) {
+                    rows.next();
+                    report.put("identity_keys", rows.getLong(1));
+                }
+                try (ResultSet rows = statement.executeQuery(
+                        "select count(*) from journal_command_identity_collision")) {
+                    rows.next();
+                    report.put("legacy_collision_keys", rows.getLong(1));
+                }
+                List<Map<String, Object>> collisions = new ArrayList<>();
+                try (ResultSet rows = statement.executeQuery(
+                        "select book_id, client_id, command_id, sessions, row_count "
+                                + "from journal_command_identity_collision "
+                                + "order by book_id, client_id, command_id limit 100")) {
+                    while (rows.next()) {
+                        Map<String, Object> item = new LinkedHashMap<>();
+                        item.put("book_id", rows.getString(1));
+                        item.put("client_id", rows.getString(2));
+                        item.put("command_id", rows.getString(3));
+                        item.put("sessions", Json.parse(rows.getString(4)));
+                        item.put("rows", rows.getLong(5));
+                        collisions.add(item);
+                    }
+                }
+                try (PreparedStatement sessionStatement = connection.prepareStatement(
+                        "select count(*) from journal_command where book_id = ? and session_id = ?")) {
+                    sessionStatement.setString(1, config.bookId());
+                    sessionStatement.setString(2, config.sessionId());
+                    try (ResultSet rows = sessionStatement.executeQuery()) {
+                        rows.next();
+                        report.put("session_commands", rows.getLong(1));
+                    }
+                }
+                try (PreparedStatement identityStatement = connection.prepareStatement(
+                        "select count(*) from journal_command_identity "
+                                + "where book_id = ? and session_id = ?")) {
+                    identityStatement.setString(1, config.bookId());
+                    identityStatement.setString(2, config.sessionId());
+                    try (ResultSet rows = identityStatement.executeQuery()) {
+                        rows.next();
+                        report.put("session_identity_keys", rows.getLong(1));
+                    }
+                }
+                report.put("collisions", collisions);
+                report.put("migration_marker", migrationMarker(connection));
+            }
+        } catch (SQLException exception) {
+            throw new EngineException("identity diagnostics failed: "
+                    + exception.getMessage(), exception);
+        }
+        return report;
+    }
+
+    private boolean migrationMarker(Connection connection) throws SQLException {
+        try (PreparedStatement statement = connection.prepareStatement(
+                "select count(*) from journal_migration where name = 'command-identity-v1'")) {
+            try (ResultSet result = statement.executeQuery()) {
+                result.next();
+                return result.getLong(1) > 0;
+            }
+        }
     }
 
     // ---------------------------------------------------------------- recovery
@@ -480,16 +615,46 @@ public final class JournalEngine implements AutoCloseable {
                 long precheckStarted = System.nanoTime();
                 Map<String, Map<String, Object>> existingById =
                         findExistingBatch(connection, batch);
+                Map<String, Map<String, Object>> identityById =
+                        findExistingIdentities(connection, batch);
+                Map<String, Map<String, Object>> collisionById =
+                        findCollisionIdentities(connection, batch);
                 List<PendingCommand> fresh = new ArrayList<>();
+                Map<String, PendingCommand> inBatch = new LinkedHashMap<>();
                 for (PendingCommand pending : batch) {
-                    Map<String, Object> existing = existingById.get(
-                            pending.command.clientId() + "\u0000" + pending.command.commandId());
-                    if (existing != null) {
+                    String key = pending.command.clientId() + "\u0000"
+                            + pending.command.commandId();
+                    Map<String, Object> identity = identityById.get(key);
+                    if (identity != null) {
                         pending.result.complete(duplicateOrConflict(pending.command,
-                                pending.command.requestDigest(), existing));
-                    } else {
-                        fresh.add(pending);
+                                pending.command.requestDigest(), identity,
+                                Json.stringOrNull(identity.get("session_id")),
+                                Json.asLong(identity.get("command_seq"))));
+                        continue;
                     }
+                    Map<String, Object> collision = collisionById.get(key);
+                    if (collision != null) {
+                        pending.result.complete(legacyCollision(pending.command, collision));
+                        continue;
+                    }
+                    Map<String, Object> legacy = existingById.get(key);
+                    if (legacy != null) {
+                        pending.result.complete(duplicateOrConflict(pending.command,
+                                pending.command.requestDigest(), legacy, null, null));
+                        continue;
+                    }
+                    PendingCommand first = inBatch.get(key);
+                    if (first != null) {
+                        if (first.command.requestDigest().equals(pending.command.requestDigest())) {
+                            pending.duplicateOf = first;
+                        } else {
+                            pending.result.complete(conflictReceipt(pending.command,
+                                    pending.command.requestDigest(), null, null, false));
+                        }
+                        continue;
+                    }
+                    inBatch.put(key, pending);
+                    fresh.add(pending);
                 }
                 precheckTiming.recordNanos(System.nanoTime() - precheckStarted);
                 if (fresh.isEmpty()) {
@@ -537,6 +702,14 @@ public final class JournalEngine implements AutoCloseable {
                     barrier.hit(FaultBarrier.AFTER_COMMIT_BEFORE_REPLY, pending.sequence);
                     pending.result.complete(pending.applied.receipt());
                 }
+                for (PendingCommand pending : batch) {
+                    if (pending.duplicateOf != null) {
+                        Map<String, Object> duplicate =
+                                new LinkedHashMap<>(pending.duplicateOf.applied.receipt());
+                        duplicate.put("outcome", Receipt.Outcome.DUPLICATE.name());
+                        pending.result.complete(duplicate);
+                    }
+                }
             } catch (SQLException exception) {
                 rollbackQuietly(connection);
                 restoreReplica();
@@ -576,6 +749,7 @@ public final class JournalEngine implements AutoCloseable {
                                    long lastSequence, String newHash, long startedNanos)
             throws SQLException {
         List<Map<String, Object>> commandRows = new ArrayList<>(commands.size());
+        List<Map<String, Object>> identityRows = new ArrayList<>(commands.size());
         List<Map<String, Object>> eventRows = new ArrayList<>(commands.size() * 3);
         List<Map<String, Object>> outboxRows = new ArrayList<>(commands.size() * 3);
         for (PendingCommand pending : commands) {
@@ -591,6 +765,15 @@ public final class JournalEngine implements AutoCloseable {
             commandRow.put("receipt", pending.applied.receipt());
             commandRow.put("ingress_epoch_ms", pending.ingressEpochMs);
             commandRows.add(commandRow);
+            Map<String, Object> identityRow = new LinkedHashMap<>();
+            identityRow.put("book_id", config.bookId());
+            identityRow.put("client_id", pending.command.clientId());
+            identityRow.put("command_id", pending.command.commandId());
+            identityRow.put("session_id", config.sessionId());
+            identityRow.put("command_seq", pending.sequence);
+            identityRow.put("operation", pending.command.operation());
+            identityRow.put("request_digest", pending.command.requestDigest());
+            identityRows.add(identityRow);
             int eventIndex = 1;
             for (EventSpec spec : pending.applied.events()) {
                 String eventId = config.sessionId() + "/" + pending.sequence + "/" + eventIndex;
@@ -618,6 +801,13 @@ public final class JournalEngine implements AutoCloseable {
                 + "request_digest text, canonical_request jsonb, receipt jsonb, "
                 + "ingress_epoch_ms bigint)";
         insertRows(connection, commandSql, commandRows);
+        String identitySql = "insert into journal_command_identity (book_id, client_id, command_id, "
+                + "session_id, command_seq, operation, request_digest) "
+                + "select book_id, client_id, command_id, session_id, command_seq, operation, "
+                + "request_digest from jsonb_to_recordset(cast(? as jsonb)) as r(book_id text, "
+                + "client_id text, command_id text, session_id text, command_seq bigint, "
+                + "operation text, request_digest text)";
+        insertRows(connection, identitySql, identityRows);
         String eventSql = "insert into journal_event (book_id, session_id, command_seq, event_index, "
                 + "event_id, event_type, schema_version, payload) select book_id, session_id, "
                 + "command_seq, event_index, event_id, event_type, 1, payload "
@@ -666,6 +856,7 @@ public final class JournalEngine implements AutoCloseable {
         private final CompletableFuture<Map<String, Object>> result = new CompletableFuture<>();
         private long sequence;
         private AppliedCommand applied;
+        private PendingCommand duplicateOf;
 
         private PendingCommand(Command command, Long ingressEpochMs, long enqueuedNanos) {
             this.command = command;
@@ -674,14 +865,26 @@ public final class JournalEngine implements AutoCloseable {
         }
     }
 
-    private Map<String, Object> duplicateOrConflict(Command command, String digest, Map<String, Object> existing) {
+    private Map<String, Object> duplicateOrConflict(Command command, String digest,
+                                                   Map<String, Object> existing,
+                                                   String existingSessionId,
+                                                   Long existingCommandSeq) {
         String storedDigest = Json.asString(existing.get("request_digest"));
-        Map<String, Object> storedReceipt = Json.asObject(existing.get("receipt"));
-        if (storedDigest.equals(digest)) {
+        boolean sameSession = existingSessionId == null
+                || existingSessionId.equals(command.sessionId());
+        if (sameSession && storedDigest.equals(digest)) {
+            Map<String, Object> storedReceipt = Json.asObject(existing.get("receipt"));
             Map<String, Object> duplicate = new LinkedHashMap<>(storedReceipt);
             duplicate.put("outcome", Receipt.Outcome.DUPLICATE.name());
             return duplicate;
         }
+        return conflictReceipt(command, digest, existingSessionId, existingCommandSeq, false);
+    }
+
+    private Map<String, Object> conflictReceipt(Command command, String digest,
+                                                String existingSessionId,
+                                                Long existingCommandSeq,
+                                                boolean legacyCollision) {
         Map<String, Object> conflict = new LinkedHashMap<>();
         conflict.put("schema_version", 1);
         conflict.put("command_seq", 0L);
@@ -698,7 +901,95 @@ public final class JournalEngine implements AutoCloseable {
         conflict.put("execution_ids", List.of());
         conflict.put("reason", RejectReason.IDEMPOTENCY_CONFLICT.name());
         conflict.put("request_digest", digest);
+        if (existingSessionId != null) {
+            conflict.put("existing_session_id", existingSessionId);
+        }
+        if (existingCommandSeq != null) {
+            conflict.put("existing_command_seq", existingCommandSeq);
+        }
+        if (legacyCollision) {
+            conflict.put("legacy_collision", true);
+        }
         return conflict;
+    }
+
+    private Map<String, Object> legacyCollision(Command command, Map<String, Object> collision) {
+        Map<String, Object> conflict = conflictReceipt(command, command.requestDigest(),
+                null, null, true);
+        conflict.put("collision_sessions", collision.get("sessions"));
+        return conflict;
+    }
+
+    private Map<String, Map<String, Object>> findExistingIdentities(
+            Connection connection, List<PendingCommand> batch) throws SQLException {
+        Map<String, Map<String, Object>> result = new LinkedHashMap<>();
+        if (batch.isEmpty()) {
+            return result;
+        }
+        Map<String, List<String>> idsByClient = new LinkedHashMap<>();
+        for (PendingCommand pending : batch) {
+            idsByClient.computeIfAbsent(pending.command.clientId(), ignored -> new ArrayList<>())
+                    .add(pending.command.commandId());
+        }
+        String sql = "select i.client_id, i.command_id, i.session_id, i.command_seq, "
+                + "i.request_digest, c.receipt::text "
+                + "from journal_command_identity i join journal_command c "
+                + "on c.book_id = i.book_id and c.session_id = i.session_id "
+                + "and c.command_seq = i.command_seq "
+                + "where i.book_id = ? and i.client_id = ? and i.command_id = any (?)";
+        try (PreparedStatement statement = connection.prepareStatement(sql)) {
+            for (Map.Entry<String, List<String>> entry : idsByClient.entrySet()) {
+                statement.setString(1, config.bookId());
+                statement.setString(2, entry.getKey());
+                statement.setArray(3, connection.createArrayOf("text",
+                        entry.getValue().toArray(new String[0])));
+                try (ResultSet rows = statement.executeQuery()) {
+                    while (rows.next()) {
+                        Map<String, Object> row = new LinkedHashMap<>();
+                        row.put("session_id", rows.getString("session_id"));
+                        row.put("command_seq", rows.getLong("command_seq"));
+                        row.put("request_digest", rows.getString("request_digest"));
+                        row.put("receipt", Json.parse(rows.getString(6)));
+                        result.put(rows.getString("client_id") + "\u0000"
+                                + rows.getString("command_id"), row);
+                    }
+                }
+            }
+        }
+        return result;
+    }
+
+    private Map<String, Map<String, Object>> findCollisionIdentities(
+            Connection connection, List<PendingCommand> batch) throws SQLException {
+        Map<String, Map<String, Object>> result = new LinkedHashMap<>();
+        if (batch.isEmpty()) {
+            return result;
+        }
+        Map<String, List<String>> idsByClient = new LinkedHashMap<>();
+        for (PendingCommand pending : batch) {
+            idsByClient.computeIfAbsent(pending.command.clientId(), ignored -> new ArrayList<>())
+                    .add(pending.command.commandId());
+        }
+        String sql = "select client_id, command_id, sessions::text "
+                + "from journal_command_identity_collision "
+                + "where book_id = ? and client_id = ? and command_id = any (?)";
+        try (PreparedStatement statement = connection.prepareStatement(sql)) {
+            for (Map.Entry<String, List<String>> entry : idsByClient.entrySet()) {
+                statement.setString(1, config.bookId());
+                statement.setString(2, entry.getKey());
+                statement.setArray(3, connection.createArrayOf("text",
+                        entry.getValue().toArray(new String[0])));
+                try (ResultSet rows = statement.executeQuery()) {
+                    while (rows.next()) {
+                        Map<String, Object> row = new LinkedHashMap<>();
+                        row.put("sessions", Json.parse(rows.getString("sessions")));
+                        result.put(rows.getString("client_id") + "\u0000"
+                                + rows.getString("command_id"), row);
+                    }
+                }
+            }
+        }
+        return result;
     }
 
     private AppliedCommand applyCommand(OrderBook book, Command command, long sequence) {
@@ -1062,13 +1353,33 @@ public final class JournalEngine implements AutoCloseable {
                 statement.setString(3, clientId);
                 statement.setString(4, commandId);
                 try (ResultSet result = statement.executeQuery()) {
-                    if (!result.next()) {
-                        return null;
+                    if (result.next()) {
+                        Map<String, Object> view = Json.object();
+                        view.put("receipt", Json.parse(result.getString(1)));
+                        view.put("canonical_request", Json.parse(result.getString(2)));
+                        return view;
                     }
-                    Map<String, Object> view = Json.object();
-                    view.put("receipt", Json.parse(result.getString(1)));
-                    view.put("canonical_request", Json.parse(result.getString(2)));
-                    return view;
+                }
+                String identitySql = "select c.receipt::text, c.canonical_request::text, "
+                        + "i.session_id from journal_command_identity i join journal_command c "
+                        + "on c.book_id = i.book_id and c.session_id = i.session_id "
+                        + "and c.command_seq = i.command_seq "
+                        + "where i.book_id = ? and i.client_id = ? and i.command_id = ?";
+                try (PreparedStatement identity = connection.prepareStatement(identitySql)) {
+                    identity.setString(1, config.bookId());
+                    identity.setString(2, clientId);
+                    identity.setString(3, commandId);
+                    try (ResultSet result = identity.executeQuery()) {
+                        if (!result.next()) {
+                            return null;
+                        }
+                        Map<String, Object> view = Json.object();
+                        view.put("receipt", Json.parse(result.getString(1)));
+                        view.put("canonical_request", Json.parse(result.getString(2)));
+                        view.put("session_id", result.getString(3));
+                        view.put("cross_session", true);
+                        return view;
+                    }
                 }
             }
         } catch (SQLException exception) {
@@ -1770,7 +2081,8 @@ public final class JournalEngine implements AutoCloseable {
         try (Connection connection = db.connect()) {
             int deleted = 0;
             for (String table : List.of("journal_outbox", "journal_event", "journal_command",
-                    "journal_snapshot", "reference_limit", "journal_book")) {
+                    "journal_command_identity", "journal_snapshot", "reference_limit",
+                    "journal_book")) {
                 String sql = "delete from " + table + " where book_id = ? and session_id = ?";
                 if ("reference_limit".equals(table)) {
                     sql = "delete from reference_limit where session_id = ? and ? <> ''";
@@ -1785,6 +2097,14 @@ public final class JournalEngine implements AutoCloseable {
                     }
                     deleted += statement.executeUpdate();
                 }
+            }
+            try (PreparedStatement statement = connection.prepareStatement(
+                    "delete from journal_command_identity_collision "
+                            + "where book_id = ? and sessions @> cast(? as jsonb)")) {
+                statement.setString(1, config.bookId());
+                statement.setString(2, "[\"" + config.sessionId().replace("\"", "\\\"")
+                        + "\"]");
+                deleted += statement.executeUpdate();
             }
             connection.commit();
             ensureBookRow();

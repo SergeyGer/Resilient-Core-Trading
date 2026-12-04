@@ -47,10 +47,31 @@ class JournalEngineIntegrationTest {
         return Json.asObject(Json.parse(Files.readString(fixturesDir.resolve(name))));
     }
 
+    @org.junit.jupiter.api.BeforeEach
+    void clearRetainedCommandIdentity() throws Exception {
+        String url = System.getenv("JOURNAL_TEST_URL");
+        if (url == null || url.isBlank()) {
+            return;
+        }
+        try (Connection connection = DriverManager.getConnection(url,
+                System.getenv().getOrDefault("JOURNAL_USER", "resilient"),
+                System.getenv().getOrDefault("JOURNAL_PASSWORD", "resilient-local"));
+             Statement statement = connection.createStatement()) {
+            statement.execute("delete from journal_command_identity");
+            statement.execute("delete from journal_command_identity_collision");
+        }
+    }
+
     private static PlaceLimitCommand place(EngineConfig config, long sequence, String client,
                                            Side side, long priceTicks, long lots) {
+        return place(config, sequence, client, side, priceTicks, lots, "cmd-" + sequence);
+    }
+
+    private static PlaceLimitCommand place(EngineConfig config, long sequence, String client,
+                                           Side side, long priceTicks, long lots,
+                                           String commandId) {
         return new PlaceLimitCommand(config.bookId(), config.sessionId(), client,
-                "cmd-" + sequence, side, priceTicks, lots);
+                commandId, side, priceTicks, lots);
     }
 
     private static void execute(Connection connection, String statement) {
@@ -58,6 +79,97 @@ class JournalEngineIntegrationTest {
             handle.execute(statement);
         } catch (Exception exception) {
             throw new IllegalStateException(exception);
+        }
+    }
+
+    @Test
+    void retainedSessionIdentityConflictsAcrossSessionsAndAllowsAnotherClient() throws Exception {
+        String client = "cross-" + UUID.randomUUID();
+        String commandId = "cmd-cross-session";
+        String sessionA = "fx-cross-a-" + UUID.randomUUID();
+        String sessionB = "fx-cross-b-" + UUID.randomUUID();
+        long executions;
+        try (JournalEngine first = JournalEngine.open(config(sessionA))) {
+            first.reset();
+            Map<String, Object> accepted = first.submit(place(config(sessionA), 1, client,
+                    Side.SELL, 11_000L, 300L, commandId));
+            assertEquals("ACCEPTED", accepted.get("outcome"));
+            executions = Json.asLong(accepted.get("executed_lots"));
+        }
+        try (JournalEngine second = JournalEngine.open(config(sessionB))) {
+            second.reset();
+            // Reusing the retained key in a new session is an explicit conflict; no state moves.
+            Map<String, Object> conflict = second.submit(place(config(sessionB), 1, client,
+                    Side.SELL, 11_000L, 300L, commandId));
+            assertEquals("CONFLICT", conflict.get("outcome"));
+            assertEquals("IDEMPOTENCY_CONFLICT", conflict.get("reason"));
+            assertEquals(sessionA, conflict.get("existing_session_id"));
+            assertEquals(0L, second.recoverySummary().get("last_sequence"));
+            // A different client may reuse the same textual key.
+            Map<String, Object> other = second.submit(place(config(sessionB), 1, client + "-2",
+                    Side.SELL, 11_000L, 300L, commandId));
+            assertEquals("ACCEPTED", other.get("outcome"));
+            Map<String, Object> view = second.identityDiagnostics();
+            assertEquals(0L, view.get("legacy_collision_keys"));
+        }
+    }
+
+    @Test
+    void retainedIdentityDuplicateAfterRestartPreservesBusinessFields() throws Exception {
+        String client = "restart-" + UUID.randomUUID();
+        String commandId = "cmd-restart";
+        String session = "fx-restart-" + UUID.randomUUID();
+        Map<String, Object> original;
+        try (JournalEngine first = JournalEngine.open(config(session))) {
+            first.reset();
+            original = first.submit(place(config(session), 1, client, Side.SELL, 11_000L, 300L,
+                    commandId));
+            assertEquals("ACCEPTED", original.get("outcome"));
+        }
+        try (JournalEngine reopened = JournalEngine.open(config(session))) {
+            Map<String, Object> duplicate = reopened.submit(place(config(session), 1, client,
+                    Side.SELL, 11_000L, 300L, commandId));
+            assertEquals("DUPLICATE", duplicate.get("outcome"));
+            for (String field : List.of("order_id", "executed_lots", "remaining_lots",
+                    "cancelled_lots", "execution_ids", "reason")) {
+                assertEquals(original.get(field), duplicate.get(field), field);
+            }
+            assertEquals(1L, reopened.identityDiagnostics().get("session_commands"));
+            Map<String, Object> stored = reopened.getCommand(client, commandId);
+            assertNotNull(stored);
+            assertEquals(original.get("order_id"),
+                    Json.asObject(stored.get("receipt")).get("order_id"));
+        }
+    }
+
+    @Test
+    void concurrentIdenticalCommandsConvergeToOneEffectInOneBatch() throws Exception {
+        String client = "race-" + UUID.randomUUID();
+        String commandId = "cmd-race";
+        String session = "fx-race-" + UUID.randomUUID();
+        try (JournalEngine engine = JournalEngine.open(config(session))) {
+            engine.reset();
+            java.util.concurrent.ExecutorService pool =
+                    java.util.concurrent.Executors.newFixedThreadPool(2);
+            try {
+                java.util.concurrent.Future<Map<String, Object>> first = pool.submit(
+                        () -> engine.submit(place(config(session), 1, client, Side.SELL,
+                                11_000L, 300L, commandId)));
+                java.util.concurrent.Future<Map<String, Object>> second = pool.submit(
+                        () -> engine.submit(place(config(session), 1, client, Side.SELL,
+                                11_000L, 300L, commandId)));
+                Map<String, Object> firstResult = first.get();
+                Map<String, Object> secondResult = second.get();
+                List<Object> outcomes = List.of(firstResult.get("outcome"),
+                        secondResult.get("outcome"));
+                assertTrue(outcomes.contains("ACCEPTED"), outcomes.toString());
+                assertEquals(1, outcomes.stream().filter(value -> "ACCEPTED".equals(value)).count());
+                assertEquals(firstResult.get("order_id"), secondResult.get("order_id"));
+                assertEquals(1L, engine.identityDiagnostics().get("session_commands"));
+                assertEquals(1L, engine.identityDiagnostics().get("session_identity_keys"));
+            } finally {
+                pool.shutdownNow();
+            }
         }
     }
 

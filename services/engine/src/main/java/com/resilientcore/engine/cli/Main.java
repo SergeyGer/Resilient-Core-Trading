@@ -76,6 +76,7 @@ public final class Main {
             case "reset" -> runReset(options, base);
             case "view" -> runView(options, base);
             case "leadership" -> runLeadership(options, base);
+            case "identity-report" -> runIdentityReport(options, base);
             default -> {
                 System.err.println(Json.write(error("UNKNOWN_COMMAND", commandName, null)));
                 System.out.println(usage());
@@ -240,6 +241,13 @@ public final class Main {
         return 0;
     }
 
+    private static int runIdentityReport(Options options, EngineConfig base) {
+        try (JournalEngine engine = JournalEngine.openEngine(namespace(options, base))) {
+            System.out.println(Json.write(engine.identityDiagnostics()));
+        }
+        return 0;
+    }
+
     private static int runView(Options options, EngineConfig base) {
         try (JournalEngine engine = JournalEngine.openEngine(namespace(options, base))) {
             System.out.println(Json.write(engine.recoverySummary()));
@@ -307,6 +315,7 @@ public final class Main {
                   reset      [--book --session]
                   view       [--book --session]
                   leadership [--book --session]
+                  identity-report [--book --session]
 
                 Fault barriers (test only): FAULT_BARRIER=before_commit|after_commit_before_reply,
                 optional FAULT_BARRIER_SEQUENCE=<command sequence>, FAULT_MARKER_DIR=<dir>.

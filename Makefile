@@ -64,6 +64,9 @@ certify-laptop: ## Certify the candidate on the 64 GiB laptop profile (host repo
 bench-v1: up-v1 ## Record durable-reply throughput and latency actuals on this host
 	$(PYTHON) scripts/bench.py
 
+identity-report: ## Show the retained-session command identity migration report (WP02 evidence)
+	$(PYTHON) scripts/idempotency_report.py
+
 ml-v1: up-v1 ## Run the v1.1 Sentinel gate: ML01, ML02 and the v1 regression in both modes
 	$(PYTHON) scripts/ml_v1.py
 
