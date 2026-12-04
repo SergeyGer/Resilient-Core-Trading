@@ -23,6 +23,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import common  # noqa: E402
 import demo_v1 as dv1  # noqa: E402
+import host_cleanup  # noqa: E402
 import servers  # noqa: E402
 import v1_admin  # noqa: E402
 
@@ -87,6 +88,19 @@ def pause(prompt: str, interactive: bool) -> None:
         pass
 
 
+def clean_stale_hosts() -> None:
+    """Terminates leftover project Java processes and frees journal backends before recording."""
+    processes = host_cleanup.java_processes()
+    if processes:
+        print(f"cleaning {len(processes)} stale project Java processes:", flush=True)
+        for pid, command in processes:
+            okay, _ = host_cleanup.kill(pid)
+            print(f"  {'killed' if okay else 'failed'} {pid}: {command[:110]}", flush=True)
+    freed = host_cleanup.terminate_journal_backends()
+    print(f"journal after cleanup: {host_cleanup.journal_connections()} "
+          f"(freed backends: {freed})", flush=True)
+
+
 def leader_owner() -> str:
     result = v1_admin.run(["docker", "exec", "rct-journal", "psql", "-U", "resilient",
                            "-d", "resilient", "-t", "-A", "-c",
@@ -111,6 +125,8 @@ def main() -> int:
     parser.add_argument("--non-interactive", action="store_true")
     parser.add_argument("--open-console", action="store_true")
     parser.add_argument("--skip-trade", action="store_true")
+    parser.add_argument("--no-clean-hosts", action="store_true",
+                        help="keep old project Java processes instead of cleaning them")
     parser.add_argument("--no-voiceover", action="store_true",
                         help="do not play the generated English narration through the speakers")
     args = parser.parse_args()
@@ -119,6 +135,8 @@ def main() -> int:
     except (AttributeError, ValueError):
         pass
     print("=== demo recording driver ===", flush=True)
+    if not args.no_clean_hosts:
+        clean_stale_hosts()
     interactive = not args.non_interactive
     voiceover = load_voiceover()
     narration_enabled = not args.no_voiceover
