@@ -139,6 +139,23 @@ def main() -> int:
             status = "BLOCKED"
         report.add(f"container: {container}", status,
                    line if code == 0 else "run `make up-v1`")
+    try:
+        result = subprocess.run(
+            ["docker", "exec", "rct-journal", "psql", "-U", "resilient", "-d", "resilient",
+             "-t", "-A", "-c",
+             "select count(*), (select setting::int from pg_settings "
+             "where name = 'max_connections') from pg_stat_activity where datname = 'resilient'"],
+            capture_output=True, text=True, timeout=60)
+        connections, maximum = [int(value) for value in result.stdout.strip().split("|")]
+        if connections >= max(10, int(maximum * 0.85)):
+            report.add("journal connections", "BLOCKED",
+                       f"{connections}/{maximum} used - run `python scripts/host_cleanup.py --apply`")
+        elif connections >= int(maximum * 0.6):
+            report.add("journal connections", "WARN", f"{connections}/{maximum} used")
+        else:
+            report.add("journal connections", "PASS", f"{connections}/{maximum} used")
+    except (ValueError, OSError, subprocess.SubprocessError):
+        report.add("journal connections", "WARN", "journal is not reachable yet")
     for name, port in PORTS.items():
         report.add(f"port: {name}", "PASS" if port_open(port) else "WARN",
                    f"{'listening' if port_open(port) else 'not listening yet'}")

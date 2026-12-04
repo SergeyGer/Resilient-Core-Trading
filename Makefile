@@ -64,6 +64,9 @@ certify-laptop: ## Certify the candidate on the 64 GiB laptop profile (host repo
 bench-v1: up-v1 ## Record durable-reply throughput and latency actuals on this host
 	$(PYTHON) scripts/bench.py
 
+host-cleanup: ## List stale project Java processes; use --apply to terminate them and free journal backends
+	$(PYTHON) scripts/host_cleanup.py --apply
+
 record-preflight: ## Check the recording host before starting OBS (toolchain, stack, console, OBS)
 	$(PYTHON) scripts/record_preflight.py
 
