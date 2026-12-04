@@ -140,93 +140,105 @@ class Canvas:
         path.write_bytes(png)
 
 
-def evidence_numbers() -> dict:
-    manifest = ROOT / "releases" / "v1.3.0" / "manifest.json"
-    numbers = {"fills": 2, "turnover": "USD 66,000", "utilization": "8,250 bps",
-               "rto": "0.85 s", "rpo": "0", "accepted": "1,199/s", "durable_p99": "115 ms",
-               "commit": "39f7bad", "verdict": "PASS"}
-    if manifest.exists():
-        data = json.loads(manifest.read_text())
-        runs = [run for run in data.get("runs", []) if run.get("kind") == "steady"]
-        if runs:
-            numbers["accepted"] = f"{(runs[0]['generator']['window']['accepted_per_second'])}/S"
-        numbers["commit"] = str(data.get("git_sha", numbers["commit"]))[:7]
-    return numbers
+def depth_ladder(canvas: "Canvas", x: int, y: int, rows: int) -> None:
+    """Abstract limit-order-book ladder: asks above, bids below, no numbers."""
+    for index in range(rows):
+        width = 40 + ((index * 37) % 150)
+        colour = (56, 189, 248) if index < rows // 2 else (45, 212, 191)
+        canvas.rect(x, y + index * 14, width, 8, colour)
+    canvas.rect(x - 6, y + (rows // 2) * 14 - 4, 230, 3, (148, 163, 184))
 
 
-def option_a(numbers: dict) -> Canvas:
-    canvas = Canvas(WIDTH, HEIGHT, (9, 14, 32))
-    canvas.gradient((9, 14, 32), (17, 32, 64))
-    for index in range(9):
-        canvas.rect(0, 560 + index, WIDTH, 1, (30, 64, 120))
-    canvas.text(72, 64, "RESILIENT CORE TRADING", 5, (255, 255, 255))
-    canvas.text(72, 132, "DURABLE TRADING CORE", 3, (125, 211, 252))
-    canvas.text(72, 186, "TWO FILLS - USD 66,000 - 8,250 BPS", 3, (226, 232, 240))
-    chips = [("2 FILLS", "S1/S2 PARTIAL"), ("RTO 0.85 S", "RPO 0"),
-             ("REPLAY OK", "HASH CHAIN"), ("VERDICT PASS", "EXACT RECONCILIATION")]
-    for index, (headline, caption) in enumerate(chips):
-        x = 72 + index * 292
-        canvas.rect(x, 280, 268, 132, (16, 26, 50), border=2, border_colour=(45, 84, 140))
-        canvas.text(x + 22, 302, headline, 3, (125, 211, 252))
-        canvas.text(x + 22, 356, caption, 2, (148, 163, 184))
-    canvas.text(72, 496, "V1.3.0 ACCEPTANCE CERTIFICATE - DECLARED HOST CLASS",
-                2, (226, 232, 240))
-    canvas.text(72, 530, "ACCEPTED 1,199/S - DURABLE P99 115 MS - MATCHING P99 0.9 MS",
-                2, (148, 163, 184))
-    canvas.text(72, 596, "GITHUB.COM/SERGEYGER/RESILIENT-CORE-TRADING", 2, (96, 165, 250))
-    return canvas
-
-
-def option_b(numbers: dict) -> Canvas:
-    canvas = Canvas(WIDTH, HEIGHT, (5, 9, 20))
-    canvas.rect(0, 0, 620, HEIGHT, (11, 18, 38))
-    canvas.rect(620, 0, 4, HEIGHT, (56, 189, 248))
-    canvas.text(64, 72, "FAULTS ARE", 6, (255, 255, 255))
-    canvas.text(64, 132, "FIRST-CLASS", 6, (56, 189, 248))
-    items = ["LOST REPLY", "FENCED FAILOVER", "EXACT-ONCE SINK", "QUEUE-FULL REFUSAL",
-             "HISTORY-CHAIN REPLAY"]
-    for index, item in enumerate(items):
-        canvas.rect(64, 240 + index * 62, 470, 44, (14, 23, 48), border=1,
-                    border_colour=(30, 58, 95))
-        canvas.text(84, 252 + index * 62, ">" , 3, (56, 189, 248))
-        canvas.text(116, 252 + index * 62, item, 3, (226, 232, 240))
-    canvas.text(680, 96, "RECOVERY", 5, (255, 255, 255))
-    canvas.text(680, 160, "WITH EVIDENCE", 5, (148, 163, 184))
-    metrics = [("RTO", "0.85 S"), ("RPO", "0"), ("DURABLE P99", "115 MS"),
-               ("REPLAY", "OK")]
-    for index, (label, value) in enumerate(metrics):
-        x = 680 + (index % 2) * 270
-        y = 260 + (index // 2) * 128
-        canvas.rect(x, y, 246, 106, (12, 20, 42), border=2, border_colour=(30, 58, 95))
-        canvas.text(x + 18, y + 18, label, 2, (148, 163, 184))
-        canvas.text(x + 18, y + 52, value, 4, (125, 211, 252))
-    canvas.text(680, 540, "CERTIFIED ON THE DECLARED HOST CLASS", 2, (226, 232, 240))
-    canvas.text(680, 572, "EVERY CLAIM BACKED BY A REPRODUCIBLE RUN", 2, (148, 163, 184))
-    canvas.text(680, 606, "GITHUB.COM/SERGEYGER/RESILIENT-CORE-TRADING", 2, (96, 165, 250))
-    return canvas
-
-
-def option_c(numbers: dict) -> Canvas:
-    canvas = Canvas(WIDTH, HEIGHT, (2, 6, 14))
-    canvas.rect(0, 0, WIDTH, 12, (56, 189, 248))
-    canvas.text(72, 64, "RESILIENT CORE TRADING", 4, (226, 232, 240))
-    canvas.text(72, 112, "EVIDENCE, NOT MARKETING", 2, (148, 163, 184))
-    canvas.rect(72, 156, 1136, 356, (7, 13, 26), border=2, border_colour=(30, 58, 95))
-    canvas.text(100, 180, "CERTIFICATION MANIFEST", 2, (148, 163, 184))
-    lines = [
-        ('"VERDICT": "PASS",', (74, 222, 128)),
-        ('"ACCEPTED_PER_SECOND": 1199,', (125, 211, 252)),
-        ('"DURABLE_REPLY_P99_MS": 115,', (125, 211, 252)),
-        ('"MATCHING_P99_MS": 0.9,', (125, 211, 252)),
-        ('"REPLAY": "OK",', (74, 222, 128)),
-        ('"TRADE_RECONCILIATION": "EXACT",', (74, 222, 128)),
-        ('"FAILOVER_RTO_MS": 852, "RPO": 0,', (125, 211, 252)),
+def option_a(_numbers: dict) -> Canvas:
+    canvas = Canvas(WIDTH, HEIGHT, (8, 13, 30))
+    canvas.gradient((8, 13, 30), (16, 30, 60))
+    canvas.rect(0, 0, WIDTH, 6, (56, 189, 248))
+    canvas.text(72, 58, "RESILIENT CORE TRADING", 5, (255, 255, 255))
+    canvas.text(72, 130, "SPOT FX VENUE - LIMIT ORDER BOOK EXECUTION", 3, (125, 211, 252))
+    canvas.text(72, 186, "IDEMPOTENT ORDER PROCESSING", 2, (226, 232, 240))
+    canvas.text(72, 216, "AUTOMATIC FAILOVER", 2, (226, 232, 240))
+    canvas.text(72, 246, "POST-TRADE RECONCILIATION", 2, (226, 232, 240))
+    features = [
+        ("LIMIT ORDER BOOK", "PRICE-TIME PRIORITY MATCHING"),
+        ("FENCED SINGLE WRITER", "RECEIPT AFTER COMMIT - NO SPLIT BRAIN"),
+        ("IDEMPOTENT ORDER FLOW", "RETRIES RETURN THE ORIGINAL BUSINESS RESULT"),
+        ("DURABLE AUDIT JOURNAL", "REPLAY, RECONCILE, AND VERIFY INDEPENDENTLY"),
     ]
-    for index, (line, colour) in enumerate(lines):
-        canvas.text(100, 220 + index * 38, line, 2, colour)
-    canvas.text(72, 548, "DECLARED HOST CLASS - INDEPENDENT VERIFIERS - REPRODUCIBLE EVIDENCE",
-                2, (226, 232, 240))
-    canvas.text(72, 592, "GITHUB.COM/SERGEYGER/RESILIENT-CORE-TRADING", 2, (96, 165, 250))
+    for index, (headline, caption) in enumerate(features):
+        y = 300 + index * 70
+        canvas.rect(72, y + 6, 10, 10, (56, 189, 248))
+        canvas.text(102, y, headline, 3, (255, 255, 255))
+        canvas.text(102, y + 30, caption, 2, (148, 163, 184))
+    depth_ladder(canvas, 940, 96, 14)
+    canvas.rect(72, 600, 1136, 1, (30, 64, 120))
+    canvas.text(72, 612, "SIMULATED SPOT FX VENUE - REPRODUCIBLE EVIDENCE - "
+                 "GITHUB.COM/SERGEYGER/RESILIENT-CORE-TRADING", 2, (96, 165, 250))
+    return canvas
+
+
+def option_b(_numbers: dict) -> Canvas:
+    canvas = Canvas(WIDTH, HEIGHT, (5, 9, 20))
+    canvas.rect(0, 0, 628, HEIGHT, (12, 18, 36))
+    canvas.rect(628, 0, 4, HEIGHT, (248, 113, 113))
+    canvas.text(64, 64, "WHERE TRADING", 5, (255, 255, 255))
+    canvas.text(64, 122, "VENUES BREAK", 5, (248, 113, 113))
+    failures = ["LOST REPLIES", "SPLIT-BRAIN WRITERS", "DUPLICATE FILLS",
+                "UNRECONCILED TRADES", "REPLAY GAPS"]
+    for index, item in enumerate(failures):
+        canvas.rect(64, 240 + index * 62, 492, 44, (20, 14, 24), border=1,
+                    border_colour=(80, 40, 44))
+        canvas.text(84, 252 + index * 62, "X", 3, (248, 113, 113))
+        canvas.text(118, 252 + index * 62, item, 3, (226, 232, 240))
+    canvas.text(668, 64, "RESILIENT CORE", 5, (255, 255, 255))
+    canvas.text(668, 122, "TRADING", 5, (125, 211, 252))
+    canvas.text(668, 186, "SPOT FX VENUE", 2, (148, 163, 184))
+    guarantees = ["RECEIPT AFTER COMMIT", "IDEMPOTENT RETRIES", "FENCED SINGLE WRITER",
+                  "AUTOMATIC FAILOVER", "POST-TRADE RECONCILIATION"]
+    for index, item in enumerate(guarantees):
+        canvas.rect(668, 240 + index * 62, 540, 44, (9, 18, 34), border=1,
+                    border_colour=(30, 72, 120))
+        canvas.text(688, 252 + index * 62, "+", 3, (45, 212, 191))
+        canvas.text(722, 252 + index * 62, item, 3, (226, 232, 240))
+    canvas.rect(64, 596, 1144, 1, (30, 58, 95))
+    canvas.text(64, 608, "GITHUB.COM/SERGEYGER/RESILIENT-CORE-TRADING", 2,
+                (96, 165, 250))
+    canvas.text(668, 608, "DURABLE ORDER LIFECYCLE - INDEPENDENT VERIFICATION", 2,
+                (148, 163, 184))
+    return canvas
+
+
+def option_c(_numbers: dict) -> Canvas:
+    canvas = Canvas(WIDTH, HEIGHT, (6, 10, 22))
+    canvas.rect(0, 0, WIDTH, 8, (56, 189, 248))
+    canvas.text(64, 58, "RESILIENT CORE TRADING", 4, (255, 255, 255))
+    canvas.text(64, 108, "SPOT FX VENUE - LIMIT ORDER BOOK - IDEMPOTENT ORDER PROCESSING",
+                2, (148, 163, 184))
+    stages = [
+        ("ORDER", "ACCEPT", (56, 189, 248)),
+        ("MATCH", "PRICE-TIME", (45, 212, 191)),
+        ("COMMIT", "DURABLE LOG", (125, 211, 252)),
+        ("PUBLISH", "OUTBOX RELAY", (96, 165, 250)),
+        ("RECONCILE", "INDEPENDENT", (74, 222, 128)),
+    ]
+    box_width = 208
+    for index, (title, caption, colour) in enumerate(stages):
+        x = 64 + index * 232
+        canvas.rect(x, 236, box_width, 150, (9, 16, 32), border=2,
+                    border_colour=(30, 64, 110))
+        canvas.rect(x, 236, box_width, 6, colour)
+        canvas.text(x + 20, 270, title, 3, colour)
+        canvas.text(x + 20, 326, caption, 2, (148, 163, 184))
+        if index < len(stages) - 1:
+            canvas.text(x + box_width + 3, 300, ">", 3, (96, 165, 250))
+    canvas.text(64, 446, "FENCED LEADERSHIP - RECEIPT AFTER COMMIT - AUTOMATIC FAILOVER",
+                3, (226, 232, 240))
+    canvas.text(64, 500, "IDEMPOTENT RETRIES - IMMUTABLE POST-TRADE RECONCILIATION",
+                3, (125, 211, 252))
+    canvas.text(64, 560, "THE SAME ORDER PATH RUNS THE CERTIFICATION CAMPAIGN",
+                2, (148, 163, 184))
+    canvas.rect(64, 600, 1152, 1, (30, 64, 120))
+    canvas.text(64, 612, "SIMULATED SPOT FX VENUE - GITHUB.COM/SERGEYGER/RESILIENT-CORE-TRADING",
+                2, (96, 165, 250))
     return canvas
 
 
@@ -238,7 +250,7 @@ def main() -> int:
     args = parser.parse_args()
     out = Path(args.out)
     out.mkdir(parents=True, exist_ok=True)
-    numbers = evidence_numbers()
+    numbers: dict = {}
     options = {"a": option_a(numbers), "b": option_b(numbers), "c": option_c(numbers)}
     for name, canvas in options.items():
         target = out / f"social-preview-option-{name}.png"
