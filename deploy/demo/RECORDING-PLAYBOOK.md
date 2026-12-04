@@ -14,6 +14,9 @@
 | social preview 1280×640 (согласован) | `artifacts/social-preview-1280x640.png` |
 | evidence, тесты, релизы | v1.3.0–v1.3.4 |
 
+> MSYS2 UCRT64 вместо Git Bash: сначала `deploy/demo/START-RECORDING-HERE.md` (поиск репозитория,
+> PATH для JDK/Maven/Docker, команды без `make`).
+
 ## Шаг 0. Подготовка окна (2 минуты)
 
 1. Закройте лишние приложения; включите Focus Assist (уведомления выключены).

@@ -35,7 +35,42 @@ PORTS = {"journal": 55432, "engine-a": 7101, "engine-b": 7102, "gateway": 7200,
 OBS_CANDIDATES = [
     Path(r"C:\Program Files\obs-studio\bin\64bit\obs64.exe"),
     Path(r"C:\Program Files (x86)\obs-studio\bin\64bit\obs64.exe"),
+    Path(os.path.expandvars(r"%LOCALAPPDATA%\Programs\obs-studio\bin\64bit\obs64.exe")),
 ]
+TOOL_CANDIDATES = {
+    "java": [Path(r"C:\Program Files\Eclipse Adoptium")],
+    "mvn": [Path(r"C:\tools"), Path(r"C:\Program Files")],
+    "docker": [Path(r"C:\Program Files\Docker\Docker\resources\bin")],
+}
+
+def find_windows_tool(name: str) -> Path | None:
+    """Finds a tool outside PATH in the standard installed locations (Windows)."""
+    executable = "mvn.cmd" if name == "mvn" else (name + ".exe")
+    for root in TOOL_CANDIDATES.get(name, []):
+        if not root.exists():
+            continue
+        for candidate in root.glob("**/" + executable):
+            if candidate.exists():
+                return candidate
+    return None
+
+
+def path_hint() -> list[str]:
+    hints = []
+    java_home = next((path for path in Path(r"C:\Program Files\Eclipse Adoptium").glob("jdk-*")
+                      if path.exists()), None) if Path(r"C:\Program Files\Eclipse Adoptium").exists() else None
+    mvn = find_windows_tool("mvn")
+    docker = find_windows_tool("docker")
+    if java_home:
+        hints.append(f'export JAVA_HOME="/c/Program Files/Eclipse Adoptium/{java_home.name}"')
+        hints.append('export PATH="$JAVA_HOME/bin:$PATH"')
+    if mvn:
+        posix = "/c/" + str(mvn.parent).replace("\\", "/").split(":", 1)[-1]
+        hints.append(f'export PATH="{posix.rstrip("/")}:$PATH"  # maven')
+    if docker:
+        posix = "/c/" + str(docker.parent).replace("\\", "/").split(":", 1)[-1]
+        hints.append(f'export PATH="{posix.rstrip("/")}:$PATH"  # docker')
+    return hints
 
 
 class Check:
@@ -76,10 +111,17 @@ def main() -> int:
     report.add("operating system", "PASS", f"{platform.system()} {platform.release()}")
     report.add("python", "PASS" if sys.version_info >= (3, 10) else "BLOCKED",
                platform.python_version())
+    detected: dict[str, Path] = {}
     for tool, command in (("git", ["git", "--version"]), ("java", ["java", "-version"]),
                           ("maven", ["mvn", "-version"]),
                           ("docker", ["docker", "--version"])):
         code, line = run(command)
+        if code != 0:
+            candidate = find_windows_tool({"maven": "mvn"}.get(tool, tool))
+            if candidate is not None:
+                detected[tool] = candidate
+                report.add(tool, "WARN", f"found at {candidate} but not on PATH")
+                continue
         report.add(tool, "PASS" if code == 0 else "BLOCKED", line)
     code, line = run(["docker", "compose", "version"])
     report.add("docker compose", "PASS" if code == 0 else "BLOCKED", line)
@@ -106,9 +148,8 @@ def main() -> int:
     if obs is None and platform.system() == "Windows":
         found = shutil.which("obs64")
         obs = Path(found) if found else None
-    report.add("OBS Studio", "PASS" if obs else ("WARN" if platform.system() != "Windows"
-                                                else "BLOCKED"),
-               str(obs) if obs else "install OBS Studio or add obs64 to PATH")
+    report.add("OBS Studio", "PASS" if obs else "WARN",
+               str(obs) if obs else "OBS must already be installed and open for recording (user tool)")
     try:
         free_gb = shutil.disk_usage(ROOT).free / (1024 ** 3)
         report.add("free disk", "PASS" if free_gb >= 10 else "BLOCKED",
@@ -142,6 +183,13 @@ def main() -> int:
     print("=" * 78)
     for name, status, detail in report.rows:
         print(f"[{status:<7}] {name:<34} {detail[:120]}")
+    hints = path_hint() if platform.system() == "Windows" and any(
+        status == "WARN" for _, status, _ in report.rows) else []
+    if hints:
+        print("-" * 78)
+        print("Run these exports in this shell before the next command:")
+        for hint in hints:
+            print("  " + hint)
     print("-" * 78)
     if report.ok():
         print("READY: start OBS (F9) and run:")

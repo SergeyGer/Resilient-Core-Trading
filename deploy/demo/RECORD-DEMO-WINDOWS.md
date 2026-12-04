@@ -4,6 +4,9 @@
 терминал + операторская консоль, английская озвучка. Все данные на экране — только классы хостов,
 без имён машин.
 
+> Если вы в **MSYS2 UCRT64** (приглашение вида `Serg@NUC-MINI UCRT64`) — сначала откройте
+> `deploy/demo/START-RECORDING-HERE.md`: там готовые команды без `make` и настройка PATH.
+
 ## 0. Что понадобится
 
 - Windows 11, Docker Desktop запущен, Git for Windows (Git Bash), JDK 21, Maven 3.9.9, Python 3.12+;
