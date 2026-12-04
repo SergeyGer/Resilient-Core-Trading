@@ -64,6 +64,12 @@ certify-laptop: ## Certify the candidate on the 64 GiB laptop profile (host repo
 bench-v1: up-v1 ## Record durable-reply throughput and latency actuals on this host
 	$(PYTHON) scripts/bench.py
 
+wp02-f08: ## WP02 F08 limit case: missing limit, incomplete verdict, restore and replay
+	$(PYTHON) scripts/wp02_f08_limit.py
+
+wp02-faults: ## WP02 combined F03/F07 evidence: lost reply, failover and exact sink boundary
+	$(PYTHON) scripts/wp02_combined_f03_f07.py
+
 wp02-negative-controls: ## WP02 negative controls: verifier must reject wrong money and swapped sells
 	$(PYTHON) scripts/wp02_negative_controls.py
 
