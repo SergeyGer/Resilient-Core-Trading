@@ -125,8 +125,8 @@ def main() -> int:
     parser.add_argument("--non-interactive", action="store_true")
     parser.add_argument("--open-console", action="store_true")
     parser.add_argument("--skip-trade", action="store_true")
-    parser.add_argument("--no-clean-hosts", action="store_true",
-                        help="keep old project Java processes instead of cleaning them")
+    parser.add_argument("--clean-hosts", action="store_true",
+                        help="terminate old project Java processes first (only when needed)")
     parser.add_argument("--no-voiceover", action="store_true",
                         help="do not play the generated English narration through the speakers")
     args = parser.parse_args()
@@ -135,12 +135,8 @@ def main() -> int:
     except (AttributeError, ValueError):
         pass
     print("=== demo recording driver ===", flush=True)
-    if not args.no_clean_hosts:
-        try:
-            clean_stale_hosts()
-        except Exception as error:  # noqa: BLE001 - cleanup must never abort the recording
-            print(f"WARNING: host cleanup skipped after an error: {type(error).__name__}: {error}",
-                  flush=True)
+    if args.clean_hosts:
+        clean_stale_hosts()
     interactive = not args.non_interactive
     voiceover = load_voiceover()
     narration_enabled = not args.no_voiceover
