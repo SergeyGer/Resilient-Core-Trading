@@ -177,33 +177,32 @@ def option_a(_numbers: dict) -> Canvas:
 
 
 def option_b(_numbers: dict) -> Canvas:
+    """The chosen concept: Resilient Core Trading turns each venue failure mode into a guarantee."""
     canvas = Canvas(WIDTH, HEIGHT, (5, 9, 20))
-    canvas.rect(0, 0, 628, HEIGHT, (12, 18, 36))
-    canvas.rect(628, 0, 4, HEIGHT, (248, 113, 113))
-    canvas.text(64, 64, "WHERE TRADING", 5, (255, 255, 255))
-    canvas.text(64, 122, "VENUES BREAK", 5, (248, 113, 113))
-    failures = ["LOST REPLIES", "SPLIT-BRAIN WRITERS", "DUPLICATE FILLS",
-                "UNRECONCILED TRADES", "REPLAY GAPS"]
-    for index, item in enumerate(failures):
-        canvas.rect(64, 240 + index * 62, 492, 44, (20, 14, 24), border=1,
-                    border_colour=(80, 40, 44))
-        canvas.text(84, 252 + index * 62, "X", 3, (248, 113, 113))
-        canvas.text(118, 252 + index * 62, item, 3, (226, 232, 240))
-    canvas.text(668, 64, "RESILIENT CORE", 5, (255, 255, 255))
-    canvas.text(668, 122, "TRADING", 5, (125, 211, 252))
-    canvas.text(668, 186, "SPOT FX VENUE", 2, (148, 163, 184))
-    guarantees = ["RECEIPT AFTER COMMIT", "IDEMPOTENT RETRIES", "FENCED SINGLE WRITER",
-                  "AUTOMATIC FAILOVER", "POST-TRADE RECONCILIATION"]
-    for index, item in enumerate(guarantees):
-        canvas.rect(668, 240 + index * 62, 540, 44, (9, 18, 34), border=1,
-                    border_colour=(30, 72, 120))
-        canvas.text(688, 252 + index * 62, "+", 3, (45, 212, 191))
-        canvas.text(722, 252 + index * 62, item, 3, (226, 232, 240))
-    canvas.rect(64, 596, 1144, 1, (30, 58, 95))
-    canvas.text(64, 608, "GITHUB.COM/SERGEYGER/RESILIENT-CORE-TRADING", 2,
-                (96, 165, 250))
-    canvas.text(668, 608, "DURABLE ORDER LIFECYCLE - INDEPENDENT VERIFICATION", 2,
-                (148, 163, 184))
+    canvas.gradient((5, 9, 20), (12, 20, 40))
+    canvas.rect(0, 0, WIDTH, 6, (56, 189, 248))
+    canvas.text(64, 36, "RESILIENT CORE TRADING", 6, (255, 255, 255))
+    canvas.text(64, 104, "SPOT FX VENUE - LIMIT ORDER BOOK", 3, (125, 211, 252))
+    canvas.text(64, 140, "IDEMPOTENT ORDER PROCESSING - POST-TRADE RECONCILIATION",
+                3, (148, 163, 184))
+    canvas.text(64, 196, "TRADING VENUE FAILURE MODE", 2, (248, 113, 113))
+    canvas.text(590, 196, "RESILIENT CORE TRADING GUARANTEE", 2, (74, 222, 128))
+    canvas.rect(64, 218, 1152, 1, (30, 58, 95))
+    mappings = [
+        ("LOST REPLIES", "RECEIPT AFTER COMMIT"),
+        ("SPLIT-BRAIN WRITERS", "FENCED SINGLE WRITER"),
+        ("DUPLICATE FILLS", "IDEMPOTENT ORDER PROCESSING"),
+        ("RECONCILIATION GAPS", "POST-TRADE RECONCILIATION"),
+        ("REPLAY GAPS", "DURABLE AUDIT JOURNAL"),
+    ]
+    for index, (failure, guarantee) in enumerate(mappings):
+        y = 236 + index * 70
+        canvas.text(64, y, failure, 4, (252, 165, 165))
+        canvas.text(528, y, "->", 4, (56, 189, 248))
+        canvas.text(590, y, guarantee, 4, (226, 232, 240))
+        canvas.rect(64, y + 52, 1152, 1, (22, 40, 70))
+    canvas.text(64, 598, "SIMULATED SPOT FX VENUE - REPRODUCIBLE EVIDENCE - "
+                 "GITHUB.COM/SERGEYGER/RESILIENT-CORE-TRADING", 2, (96, 165, 250))
     return canvas
 
 
