@@ -62,7 +62,9 @@ case "${step}" in
     mvn -B -q -DskipTests package
     ;;
   infra)
-    docker compose -f deploy/compose/docker-compose.core.yml up -d --wait
+    # The performance profile needs the analytical pipeline for freshness and gateway-to-Kafka
+    # evidence; the v1 profile includes the journal and all analytical services.
+    docker compose -f deploy/compose/docker-compose.v1.yml up -d --wait
     ;;
   certify)
     python3 scripts/certify.py --profile "${profile}"

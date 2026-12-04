@@ -517,6 +517,28 @@ def ensure_up() -> None:
             timeout=240)
 
 
+def ensure_analytics(application_id: str | None = None) -> None:
+    """Starts the relay/streams/sentinel and connector if they are not running (engines untouched)."""
+    env = host_env()
+    if not wait_http(f"http://127.0.0.1:{RELAY_STATUS_PORT}/status", 1):
+        start_relay(env)
+        wait_http(f"http://127.0.0.1:{RELAY_STATUS_PORT}/status", 120)
+        run(["java", "-jar", str(RELAY_JAR), "seed-limits"], env=env, timeout=120)
+    if not wait_http(f"http://127.0.0.1:{STREAMS_STATUS_PORT}/status", 1):
+        start_streams(env, application_id)
+        wait_http(f"http://127.0.0.1:{STREAMS_STATUS_PORT}/status", 120)
+    if not servers.tcp_open(SENTINEL_STATUS_PORT):
+        start_sentinel(env)
+    if not wait_http(f"{CONNECT_URL}/", 60):
+        run(["docker", "compose", "-f", str(COMPOSE_V1), "up", "-d", "connect"], timeout=600)
+        wait_http(f"{CONNECT_URL}/", 240)
+    try:
+        http_json(f"{CONNECT_URL}/connectors/analytics-sink/status")
+    except Exception:  # noqa: BLE001 - register only when missing
+        run(["python3", str(ROOT / "scripts" / "connectors.py"), "register", "--wait"], env=env,
+            timeout=240)
+
+
 def status() -> dict:
     def safe(callable_value):
         try:

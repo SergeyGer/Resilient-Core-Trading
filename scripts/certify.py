@@ -50,10 +50,71 @@ def http_json(url: str, method: str = "GET", body: dict | None = None, timeout: 
 
 RELAY_STATUS_URL = "http://127.0.0.1:7301/status"
 PROFILE = "host-class"  # updated from the CLI before any evidence is written
+ANALYTICS = False       # start the analytical pipeline for freshness/gateway-to-Kafka evidence
 
 
 def engine_status(port: int) -> dict:
     return http_json(f"http://127.0.0.1:{port}/v1/status")
+
+
+def measure_freshness(run_id: str, probes: int = 8) -> dict | None:
+    """Measures durable fill to visible ClickHouse result latency with unique probe trades."""
+    try:
+        if not v1_admin.wait_http(f"http://127.0.0.1:{v1_admin.STREAMS_STATUS_PORT}/status", 5):
+            return None
+    except Exception:  # noqa: BLE001 - the analytical pipeline is optional here
+        return None
+    seller = servers.make_token("perf-seller")
+    buyer = servers.make_token("perf-buyer")
+    samples: list[float] = []
+    for index in range(probes):
+        prefix = f"freshness/{run_id}/{index}"
+        try:
+            code, _, _ = servers.run_client([
+                "place", "--target", f"127.0.0.1:{v1_admin.GATEWAY_PORT}",
+                "--session", "fx1", "--side", "SELL", "--price-ticks", "12000",
+                "--lots", "100", "--command-id", prefix + "/sell",
+                "--retry-attempts", "2", "--retry-delay-ms", "100"],
+                seller, timeout=20)
+            if code != 0:
+                continue
+            code, receipt, _ = servers.run_client([
+                "place", "--target", f"127.0.0.1:{v1_admin.GATEWAY_PORT}",
+                "--session", "fx1", "--side", "BUY", "--price-ticks", "12000",
+                "--lots", "100", "--command-id", prefix + "/buy",
+                "--retry-attempts", "2", "--retry-delay-ms", "100"],
+                buyer, timeout=20)
+            if code != 0 or not receipt or not receipt.get("execution_ids"):
+                continue
+            execution_id = str(receipt["execution_ids"][0])
+            acknowledged = time.monotonic()
+            deadline = acknowledged + 15.0
+            visible = None
+            while time.monotonic() < deadline:
+                count = v1_admin.ch_query(
+                    "SELECT count() FROM rct.executions_canonical WHERE execution_id = '"
+                    + execution_id.replace("'", "''") + "'").strip()
+                if count.splitlines() and count.splitlines()[-1].strip() not in ("", "0"):
+                    visible = time.monotonic()
+                    break
+                time.sleep(0.02)
+            if visible is not None:
+                samples.append((visible - acknowledged) * 1_000_000.0)
+        except (OSError, subprocess.SubprocessError):
+            continue
+    try:
+        v1_admin.run(["java", "-jar", str(common.RELAY_JAR), "drain"], timeout=120)
+    except Exception:  # noqa: BLE001 - draining is best effort for the evidence
+        pass
+    if not samples:
+        return None
+    ordered = sorted(samples)
+    def percentile(ratio: float) -> float:
+        index = min(len(ordered) - 1, max(0, int(round(ratio * (len(ordered) - 1)))))
+        return round(ordered[index], 1)
+    return {"count": len(ordered), "p50_us": percentile(0.50), "p95_us": percentile(0.95),
+            "p99_us": percentile(0.99), "max_us": round(ordered[-1], 1),
+            "probes": probes, "clock_source": "monotonic ack-to-ClickHouse-visible"}
 
 
 def gateway_kafka_instrument() -> dict | None:
@@ -114,6 +175,8 @@ def fresh_stack(session: str, analytics: bool = False, max_inflight: int = 4096)
                                  "engine-b=http://127.0.0.1:7102"),
         }))
     servers.wait_port(v1_admin.GATEWAY_PORT, timeout=60)
+    if analytics:
+        v1_admin.reset_analytics(application_id="rct-certify-" + session)
     reset_engine_timings()
 
 
@@ -412,8 +475,12 @@ def main() -> int:
                         default="host-class")
     parser.add_argument("--run-id", default=None)
     parser.add_argument("--skip-failover", action="store_true")
+    parser.add_argument("--analytics", action="store_true",
+                        help="start relay/streams/sentinel for freshness and gateway-to-Kafka evidence")
     args = parser.parse_args()
+    global ANALYTICS
     PROFILE = args.profile
+    ANALYTICS = args.analytics or args.profile == "performance"
     run_id = args.run_id or f"certify-{now_slug()}"
     run_dir = ROOT / "runs" / run_id
     raw_dir = run_dir / "raw"
@@ -477,7 +544,7 @@ def main() -> int:
         for index, (warmup, duration) in enumerate(steady):
             label = f"steady-{index + 1}"
             require_memory_headroom(f"{label} before stack")
-            fresh_stack("fx1")
+            fresh_stack("fx1", analytics=ANALYTICS)
             require_memory_headroom(f"{label} after stack")
             raw_path = raw_dir / f"{label}.json"
             generator = run_generator(label, steady_rate, warmup, duration, raw_path,
@@ -496,6 +563,12 @@ def main() -> int:
                   f"{reconciliation['journal_trade_events']} / "
                   f"{reconciliation['journal_trade_lots']})", flush=True)
             gateway_kafka = gateway_kafka_instrument()
+            freshness = measure_freshness(run_id + f"-steady-{index}") if ANALYTICS else None
+            if freshness is not None:
+                print(f"  {label}: report freshness p50 {freshness['p50_us'] / 1000:.1f} ms "
+                      f"p95 {freshness['p95_us'] / 1000:.1f} ms "
+                      f"p99 {freshness['p99_us'] / 1000:.1f} ms "
+                      f"({freshness['count']} probes)", flush=True)
             manifest["runs"].append({"label": label, "kind": "steady",
                                      "generator": generator,
                                      "engine_timings": leader.get("timings"),
@@ -509,14 +582,14 @@ def main() -> int:
                                              .get("queue_capacity")},
                                      "replay": replay,
                                      "trade_reconciliation": reconciliation,
-                                     "freshness": None})
+                                     "freshness": freshness})
             print(f"  {label}: accepted {generator['window']['accepted_per_second']}/s "
                   f"durable p99 {generator['histograms']['durable_reply']['p99_us']}us",
                   flush=True)
 
         normal_warmup, normal_duration = normal
         require_memory_headroom("normal")
-        fresh_stack("fx1")
+        fresh_stack("fx1", analytics=ANALYTICS)
         raw_path = raw_dir / "normal.json"
         generator = run_generator("normal",
                                   80.0 if args.profile == "quick" else 2000.0,
@@ -533,7 +606,7 @@ def main() -> int:
 
         burst_rate, burst_duration = burst
         require_memory_headroom("burst")
-        fresh_stack("fx1")
+        fresh_stack("fx1", analytics=ANALYTICS)
         burst_raw = raw_dir / "burst.json"
         burst_generator = run_generator("burst", burst_rate, 0, burst_duration, burst_raw,
                                         f"certify/{run_id}/burst",
