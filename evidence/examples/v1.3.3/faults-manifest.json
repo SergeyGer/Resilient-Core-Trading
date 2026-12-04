@@ -1,0 +1,70 @@
+{
+  "schema_version": 1,
+  "run_id": "wp03-faults-20261204T081409Z-5641d3",
+  "scope": "wp03-group-commit-faults",
+  "git_sha": "b6a2adc4601adfde2e4fae9c6c5a9c719544a251",
+  "checks": [
+    {
+      "id": "A.barrier_reached",
+      "status": "PASS",
+      "detail": "markers ['barrier-before_commit.reached']"
+    },
+    {
+      "id": "A.no_partial_effect_before_promotion",
+      "status": "PASS",
+      "detail": "counts after halt {'commands': 0, 'events': 0, 'outbox': 0, 'identity': 0}"
+    },
+    {
+      "id": "A.retry_commits_exactly_one_effect",
+      "status": "PASS",
+      "detail": "receipt ACCEPTED, counts {'commands': 1, 'events': 1, 'outbox': 1, 'identity': 1}"
+    },
+    {
+      "id": "B.flush_blocked_no_partial_visibility",
+      "status": "PASS",
+      "detail": "while blocked {'queue_depth': 0, 'commands_in_db': 0}"
+    },
+    {
+      "id": "B.batch_diagnostics_recorded",
+      "status": "PASS",
+      "detail": "batches committed after the slow flush: 13"
+    },
+    {
+      "id": "B.batch_commits_disjointly_after_release",
+      "status": "PASS",
+      "detail": "accepted 24, counts {'commands': 24, 'events': 24, 'outbox': 24, 'identity': 24}"
+    },
+    {
+      "id": "B.replay_ok_after_slow_flush",
+      "status": "PASS",
+      "detail": "replay OK"
+    },
+    {
+      "id": "C.explicit_queue_full_refusal",
+      "status": "PASS",
+      "detail": "queue_full_rejections 45"
+    },
+    {
+      "id": "C.retries_converge_without_loss",
+      "status": "PASS",
+      "detail": "accepted 40, counts {'commands': 40, 'events': 40, 'outbox': 40, 'identity': 40}"
+    },
+    {
+      "id": "D.leader_killed_with_inflight_batch",
+      "status": "PASS",
+      "detail": "killed leader engine-b"
+    },
+    {
+      "id": "D.single_effect_after_promotion",
+      "status": "PASS",
+      "detail": "counts {'commands': 1, 'events': 1, 'outbox': 1, 'identity': 1}"
+    },
+    {
+      "id": "D.retry_returns_business_receipt",
+      "status": "PASS",
+      "detail": "retry DUPLICATE"
+    }
+  ],
+  "verdict": "PASS",
+  "reproduction": "make wp03-faults"
+}
