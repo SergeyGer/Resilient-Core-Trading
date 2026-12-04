@@ -1,0 +1,37 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><style>
+  html,body{margin:0;padding:0;background:#080d1a;color:#dbe7ff;width:1920px;height:1080px;overflow:hidden}
+  .term{padding:54px 72px;font-family:"DejaVu Sans Mono","Consolas",monospace;font-size:29px;line-height:1.55}
+  .title{color:#7dd3fc;font-size:32px;margin-bottom:26px}
+  .prompt{color:#7dd3fc}.cmd{color:#e2e8f0}.ok{color:#4ade80}.warn{color:#fbbf24}
+  .dim{color:#8ea3c8}.accent{color:#38bdf8}.bad{color:#f87171}
+  .cursor{display:inline-block;width:16px;height:30px;background:#7dd3fc;vertical-align:-4px;margin-left:4px}
+  .box{border:1px solid #1e3a5f;padding:18px 22px;margin:14px 0;background:#0b1428}
+  .row{display:block;white-space:pre-wrap}
+</style></head><body><div class="term" id="term"></div>
+<!-- SCENE -->
+<script>
+const scene = window.SCENE || {};
+const lines = scene.lines || [];
+const root = document.getElementById('term');
+if (scene.title) { const t=document.createElement('div'); t.className='title'; t.textContent=scene.title; root.appendChild(t); }
+for (const line of lines) {
+  const row = document.createElement('div'); row.className='row';
+  if (line.type === 'box') {
+    const box = document.createElement('div'); box.className='box';
+    const body = document.createElement('div');
+    body.textContent = line.text;
+    if (line.tone) body.className = line.tone;
+    box.appendChild(body); root.appendChild(box); continue;
+  }
+  if (line.prompt) {
+    const p = document.createElement('span'); p.className='prompt'; p.textContent=line.prompt; row.appendChild(p);
+  }
+  const span = document.createElement('span');
+  span.className = line.tone || 'cmd';
+  span.textContent = line.text;
+  row.appendChild(span);
+  if (line.cursor) { const c=document.createElement('span'); c.className='cursor'; row.appendChild(c); }
+  root.appendChild(row);
+}
+</script></body></html>

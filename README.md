@@ -128,9 +128,12 @@ tagged releases; every release attaches its acceptance evidence to the tag.
 | [v1.3.2](https://github.com/SergeyGer/Resilient-Core-Trading/releases/tag/v1.3.2) | Retained-session command identity, versioned delivery metadata and combined failure evidence | Duplicate/conflict oracle tests, F03/F07 combined run (lost reply, failover, three raw deliveries, exact sink boundary), F08 missing-limit restore+replay, schema compatibility and verifier negative controls |
 | [v1.3.3](https://github.com/SergeyGer/Resilient-Core-Trading/releases/tag/v1.3.3) | Bounded durable group-commit fault evidence | Stop-before-commit barrier, locked-fence slow flush, explicit queue-full backpressure and promotion with an in-flight batch, each with observed durable counters |
 | [v1.3.4](https://github.com/SergeyGer/Resilient-Core-Trading/releases/tag/v1.3.4) | Report-freshness and gateway-to-Kafka acknowledgement instruments | Measured per-run gateway-to-Kafka histograms and durable-fill-to-ClickHouse-visible freshness percentiles, gated on the performance profile and recorded on the declared host class |
+| [v1.4.0](https://github.com/SergeyGer/Resilient-Core-Trading/releases/tag/v1.4.0) | Public demo video, social preview and final programme acceptance (no functional change) | Two-minute English-voiced 1080p walkthrough generated from a live run, console frames, core and analytical verifier PASS, failover retry DUPLICATE, and the WP01-WP06 programme status |
 
 Every release tags a commit whose quality gates pass and attaches its acceptance evidence,
-including the machine-readable failure-matrix result and independent verifier verdicts.
+including the machine-readable failure-matrix result and independent verifier verdicts. The public
+demo video and its production method are documented in
+[the demo-video note](docs/releases/demo-video.md).
 
 The v1.0 numerical performance gate is certified in two host classes under ADR
 [0008](docs/adr/0008-reference-host-performance-limits.md),

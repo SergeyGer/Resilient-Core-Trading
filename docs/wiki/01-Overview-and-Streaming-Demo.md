@@ -91,6 +91,11 @@ USD 66,000, 82.5 % of the limit, one warning. The v0.1 operator view is delibera
 live journal view and fixed fixture controls, which is enough to show that the two fills and the
 turnover come from committed records rather than from the display layer.
 
+The `v1.4.0` release publishes a two-minute English-voiced walkthrough generated from a live run
+(terminal scenes from the run's real receipts and verifier verdicts, operator-console screenshots,
+committed narration). See [the demo-video note](../docs/releases/demo-video.md) and the release
+assets; reproduction uses `scripts/build_demo_video.py`.
+
 ## Reproduce the demo
 
 The command set is introduced by the release that implements it. Until the v0.1 tag, these
