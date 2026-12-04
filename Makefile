@@ -64,6 +64,9 @@ certify-laptop: ## Certify the candidate on the 64 GiB laptop profile (host repo
 bench-v1: up-v1 ## Record durable-reply throughput and latency actuals on this host
 	$(PYTHON) scripts/bench.py
 
+record-preflight: ## Check the recording host before starting OBS (toolchain, stack, console, OBS)
+	$(PYTHON) scripts/record_preflight.py
+
 demo-recording: ## Interactive operator-console walkthrough for the OBS demo recording
 	$(PYTHON) scripts/demo_recording.py --tag v1.4.0 --open-console
 
