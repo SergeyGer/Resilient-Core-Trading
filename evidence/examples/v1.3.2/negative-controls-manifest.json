@@ -1,0 +1,69 @@
+{
+  "schema_version": 1,
+  "run_id": "wp02-negative-20261204T074502Z-9bf36c",
+  "scope": "wp02-negative-controls",
+  "export_dir": "runs/latest-v1/journal-export",
+  "fixture": "fixtures/two_fill.json",
+  "git_sha": "3dbf3980b3f14a7aabae228871cb9b97103e695a",
+  "controls": [
+    {
+      "name": "clean_baseline",
+      "expect": "PASS",
+      "exit_code": 0,
+      "failed_checks": []
+    },
+    {
+      "name": "turnover_33000",
+      "expect": "FAIL",
+      "exit_code": 1,
+      "failed_checks": [
+        "fixture.oracle_reconciliation",
+        "turnover.buyer_turnover"
+      ],
+      "fixture": "runs/wp02-negative-20261204T074502Z-9bf36c/fixtures/turnover_33000.json"
+    },
+    {
+      "name": "turnover_99000",
+      "expect": "FAIL",
+      "exit_code": 1,
+      "failed_checks": [
+        "fixture.oracle_reconciliation",
+        "turnover.buyer_turnover"
+      ],
+      "fixture": "runs/wp02-negative-20261204T074502Z-9bf36c/fixtures/turnover_99000.json"
+    },
+    {
+      "name": "expected_swapped_sellers",
+      "expect": "FAIL",
+      "exit_code": 1,
+      "failed_checks": [
+        "fixture.oracle_reconciliation",
+        "executions.match_expected"
+      ],
+      "fixture": "runs/wp02-negative-20261204T074502Z-9bf36c/fixtures/expected_swapped_sellers.json"
+    },
+    {
+      "name": "corrupt_swap_sellers",
+      "expect": "FAIL",
+      "exit_code": 1,
+      "failed_checks": [
+        "executions.format_and_consistency",
+        "executions.match_expected"
+      ]
+    },
+    {
+      "name": "corrupt_double_count",
+      "expect": "FAIL",
+      "exit_code": 1,
+      "failed_checks": [
+        "receipts.reconciliation",
+        "executions.match_expected",
+        "book.executions_reconcile",
+        "turnover.buyer_turnover",
+        "turnover.utilization",
+        "alerts.expected_and_counts"
+      ]
+    }
+  ],
+  "verdict": "PASS"
+}

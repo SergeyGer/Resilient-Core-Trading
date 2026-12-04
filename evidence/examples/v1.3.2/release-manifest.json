@@ -1,0 +1,394 @@
+{
+  "schema_version": 1,
+  "tag": "v1.3.2",
+  "scope": "wp02-command-identity-delivery-combined-failures",
+  "repository": "https://github.com/SergeyGer/Resilient-Core-Trading",
+  "combined_f03_f07": {
+    "run": "wp02-combined-20261204T075410Z-600fe4",
+    "verdict": "PASS",
+    "checks": [
+      {
+        "id": "F03.F1_committed",
+        "status": "PASS",
+        "detail": "S1 ACCEPTED",
+        "expected": null,
+        "observed": null
+      },
+      {
+        "id": "F03.F2_committed",
+        "status": "PASS",
+        "detail": "S2 ACCEPTED",
+        "expected": null,
+        "observed": null
+      },
+      {
+        "id": "F03.lost_reply_witnessed",
+        "status": "PASS",
+        "detail": "barrier markers ['barrier-after_commit_before_reply.reached']",
+        "expected": null,
+        "observed": null
+      },
+      {
+        "id": "F03.retry_preserves_original_receipt",
+        "status": "PASS",
+        "detail": "buy retry {\"schema_version\": 1, \"operation\": \"PlaceLimit\", \"command_id\": \"buy-0001\", \"command_seq\": 3, \"outcome\": \"DUPLICATE\", \"book_id\": \"EURUSD\", \"session_id\": \"fx1\", \"client_id\": \"B\", \"order_id\": \"fx1/3\", \"executed_lots\": 600, \"remaining_lots\": 0, \"cancelled_lots\": 0, \"execution_ids\": [\"fx1/3/1\", \"fx1/3/2\"], \"reason\": null, \"request_digest\": \"e7b228a56ae7bb58a58bd891fe2779f152e54431a2de1c75f898b064d802cb44\", \"epoch\": 1, \"served_by\": \"engine-a\", \"delivery\": {\"version\": 1, \"served_by\": \"engine-a\", \"epoch\": 1, \"retry\": true, \"duplicate_delivery\": true}, \"_client_attempts\": [{\"attempt\": 1, \"at_epoch_ms\": 1796370965630, \"status\": \"OK\"}], \"_client_started_epoch_ms\": 1796370962588, \"_client_ack_epoch_ms\": 1796370965632}",
+        "expected": null,
+        "observed": null
+      },
+      {
+        "id": "F03.retry_delivery_metadata",
+        "status": "PASS",
+        "detail": "delivery {'version': 1, 'served_by': 'engine-a', 'epoch': 1, 'retry': True, 'duplicate_delivery': True}",
+        "expected": null,
+        "observed": null
+      },
+      {
+        "id": "F07.relay_drained",
+        "status": "PASS",
+        "detail": "relay drain {'backlog_rows': 0, 'oldest_backlog_age_ms': 0, 'max_outbox_id': 0, 'cursor': 36157468, 'published': 62622, 'last_topic': 'executions.raw.v1', 'last_partition': 2, 'last_offset': 1, 'cursor_updated_at_epoch_ms': 1796370963217, 'event': 'relay_drained', 'positions': {'executions.raw.v1-0': 627, 'executions.raw.v1-1': 640, 'executions.raw.v1-2': 1, 'orders.events.v1-0': 15087, 'orders.events.v1-1': 2, 'orders.events.v1-2': 15005}}",
+        "expected": null,
+        "observed": null
+      },
+      {
+        "id": "F07.two_unique_fills",
+        "status": "PASS",
+        "detail": "streams unique executions 2",
+        "expected": null,
+        "observed": null
+      },
+      {
+        "id": "F07.held_boundary_reached",
+        "status": "PASS",
+        "detail": "connector pause state ('PAUSED', ['PAUSED'])",
+        "expected": null,
+        "observed": null
+      },
+      {
+        "id": "F07.boundary_held_no_physical_insert",
+        "status": "PASS",
+        "detail": "raw rows 2 -> 2",
+        "expected": null,
+        "observed": null
+      },
+      {
+        "id": "F07.pending_source_offsets_recorded",
+        "status": "PASS",
+        "detail": "raw end executions.raw.v1:0:0\nexecutions.raw.v1:1:0\nexecutions.raw.v1:2:3, consumer 9b91-7fd7188049e4 /172.18.0.7     connector-consumer-analytics-sink-0\nconnect-analytics-sink integrity.alerts.v1     2          0               0               0               connector-consumer-analytics-sink-0-30ce8036-230d-41a5-9b91-7fd7188049e4 /172.18.0.7     connector-consumer-analytics-sink-0",
+        "expected": null,
+        "observed": null
+      },
+      {
+        "id": "F07.sink_restarted_running",
+        "status": "PASS",
+        "detail": "connector states ('RUNNING', ['RUNNING'])",
+        "expected": null,
+        "observed": null
+      },
+      {
+        "id": "F07.redelivery_physical_rows",
+        "status": "PASS",
+        "detail": "raw rows 3, unique canonical 2",
+        "expected": null,
+        "observed": null
+      },
+      {
+        "id": "F07.consumer_position_advanced",
+        "status": "PASS",
+        "detail": "consumer group position moved after the restart",
+        "expected": null,
+        "observed": null
+      },
+      {
+        "id": "F07.cut_projection",
+        "status": "PASS",
+        "detail": "projection {'canonical': 2, 'raw': 3, 'turnover': 6600000, 'utilization': 8250, 'alerts': [80], 'markers': ['streams']}",
+        "expected": null,
+        "observed": null
+      },
+      {
+        "id": "F03.s2_resting_remainder",
+        "status": "PASS",
+        "detail": "two unique fills at the cut",
+        "expected": null,
+        "observed": null
+      },
+      {
+        "id": "F03.single_effect_per_command",
+        "status": "PASS",
+        "detail": "identity {'commands': 16, 'identity_keys': 4, 'legacy_collision_keys': 0, 'session_commands': 3, 'session_identity_keys': 3, 'collisions': [], 'migration_marker': True}",
+        "expected": null,
+        "observed": null
+      },
+      {
+        "id": "verify.core",
+        "status": "PASS",
+        "detail": "core verifier verdict PASS",
+        "expected": null,
+        "observed": null
+      },
+      {
+        "id": "verify.analytics",
+        "status": "PASS",
+        "detail": "analytics verdict PASS: []",
+        "expected": null,
+        "observed": null
+      },
+      {
+        "id": "journal.replay_ready",
+        "status": "PASS",
+        "detail": "replay status OK",
+        "expected": null,
+        "observed": null
+      },
+      {
+        "id": "positions.relay_drained",
+        "status": "PASS",
+        "detail": "relay backlog 0",
+        "expected": null,
+        "observed": null
+      },
+      {
+        "id": "schema.compatibility_recorded",
+        "status": "PASS",
+        "detail": "schema-registry subjects ['executions.canonical.v1-value', 'executions.raw.v1-value', 'run.markers.streams.v1-value', 'run.markers.v1-value']",
+        "expected": null,
+        "observed": null
+      }
+    ],
+    "projection": {
+      "canonical": 2,
+      "raw": 3,
+      "turnover": 6600000,
+      "utilization": 8250,
+      "alerts": [
+        80
+      ],
+      "markers": [
+        "streams"
+      ]
+    },
+    "f07_boundary": {
+      "reached": true,
+      "pause_state": [
+        "PAUSED",
+        [
+          "PAUSED"
+        ]
+      ],
+      "before_pause": {
+        "connector": [
+          "RUNNING",
+          [
+            "RUNNING"
+          ]
+        ],
+        "consumer_offsets": "GROUP                  TOPIC                   PARTITION  CURRENT-OFFSET  LOG-END-OFFSET  LAG             CONSUMER-ID                                                              HOST            CLIENT-ID\nconnect-analytics-sink orders.events.v1        0          0               0               0               connector-consumer-analytics-sink-0-30ce8036-230d-41a5-9b91-7fd7188049e4 /172.18.0.7     connector-consumer-analytics-sink-0\nconnect-analytics-sink run.markers.streams.v1  0          0               0               0               connector-consumer-analytics-sink-0-30ce8036-230d-41a5-9b91-7fd7188049e4 /172.18.0.7     connector-consumer-analytics-sink-0\nconnect-analytics-sink data_quality.v1         1          0               0               0               connector-consumer-analytics-sink-0-30ce8036-230d-41a5-9b91-7fd7188049e4 /172.18.0.7     connector-consumer-analytics-sink-0\nconnect-analytics-sink executions.canonical.v1 1          0               0               0               connector-consumer-analytics-sink-0-30ce8036-230d-41a5-9b91-7fd7188049e4 /172.18.0.7     connector-consumer-analytics-sink-0\nconnect-analytics-sink alerts.v1               0          0               0               0               connector-consumer-analytics-sink-0-30ce8036-230d-41a5-9b91-7fd7188049e4 /172.18.0.7     connector-consumer-analytics-sink-0\nconnect-analytics-sink executions.raw.v1       0          0               0               0               connector-consumer-analytics-sink-0-30ce8036-230d-41a5-9b91-7fd7188049e4 /172.18.0.7     connector-consumer-analytics-sink-0\nconnect-analytics-sink executions.canonical.v1 2          2               3               1               connector-consumer-analytics-sink-0-30ce8036-230d-41a5-9b91-7fd7188049e4 /172.18.0.7     connector-consumer-analytics-sink-0\nconnect-analytics-sink executions.canonical.v1 0          0               0               0               connector-consumer-analytics-sink-0-30ce8036-230d-41a5-9b91-7fd7188049e4 /172.18.0.7     connector-consumer-analytics-sink-0\nconnect-analytics-sink turnover.v1             0          0               0               0               connector-consumer-analytics-sink-0-30ce8036-230d-41a5-9b91-7fd7188049e4 /172.18.0.7     connector-consumer-analytics-sink-0\nconnect-analytics-sink integrity.alerts.v1     0          0               0               0               connector-consumer-analytics-sink-0-30ce8036-230d-41a5-9b91-7fd7188049e4 /172.18.0.7     connector-consumer-analytics-sink-0\nconnect-analytics-sink turnover.v1             1          0               0               0               connector-consumer-analytics-sink-0-30ce8036-230d-41a5-9b91-7fd7188049e4 /172.18.0.7     connector-consumer-analytics-sink-0\nconnect-analytics-sink run.markers.streams.v1  2          0               0               0               connector-consumer-analytics-sink-0-30ce8036-230d-41a5-9b91-7fd7188049e4 /172.18.0.7     connector-consumer-analytics-sink-0\nconnect-analytics-sink integrity.alerts.v1     1          0               0               0               connector-consumer-analytics-sink-0-30ce8036-230d-41a5-9b91-7fd7188049e4 /172.18.0.7     connector-consumer-analytics-sink-0\nconnect-analytics-sink orders.events.v1        2          0               0               0               connector-consumer-analytics-sink-0-30ce8036-230d-41a5-9b91-7fd7188049e4 /172.18.0.7     connector-consumer-analytics-sink-0\nconnect-analytics-sink data_quality.v1         2          0               0               0               connector-consumer-analytics-sink-0-30ce8036-230d-41a5-9b91-7fd7188049e4 /172.18.0.7     connector-consumer-analytics-sink-0\nconnect-analytics-sink executions.raw.v1       1          0               0               0               connector-consumer-analytics-sink-0-30ce8036-230d-41a5-9b91-7fd7188049e4 /172.18.0.7     connector-consumer-analytics-sink-0\nconnect-analytics-sink turnover.v1             2          2               3               1               connector-consumer-analytics-sink-0-30ce8036-230d-41a5-9b91-7fd7188049e4 /172.18.0.7     connector-consumer-analytics-sink-0\nconnect-analytics-sink run.markers.streams.v1  1          0               0               0               connector-consumer-analytics-sink-0-30ce8036-230d-41a5-9b91-7fd7188049e4 /172.18.0.7     connector-consumer-analytics-sink-0\nconnect-analytics-sink alerts.v1               1          0               0               0               connector-consumer-analytics-sink-0-30ce8036-230d-41a5-9b91-7fd7188049e4 /172.18.0.7     connector-consumer-analytics-sink-0\nconnect-analytics-sink alerts.v1               2          1               2               1               connector-consumer-analytics-sink-0-30ce8036-230d-41a5-9b91-7fd7188049e4 /172.18.0.7     connector-consumer-analytics-sink-0\nconnect-analytics-sink data_quality.v1         0          0               0               0               connector-consumer-analytics-sink-0-30ce8036-230d-41a5-9b91-7fd7188049e4 /172.18.0.7     connector-consumer-analytics-sink-0\nconnect-analytics-sink orders.events.v1        1          3               3               0               connector-consumer-analytics-sink-0-30ce8036-230d-41a5-9b91-7fd7188049e4 /172.18.0.7     connector-consumer-analytics-sink-0\nconnect-analytics-sink executions.raw.v1       2          2               2               0               connector-consumer-analytics-sink-0-30ce8036-230d-41a5-9b91-7fd7188049e4 /172.18.0.7     connector-consumer-analytics-sink-0\nconnect-analytics-sink integrity.alerts.v1     2          0               0               0               connector-consumer-analytics-sink-0-30ce8036-230d-41a5-9b91-7fd7188049e4 /172.18.0.7     connector-consumer-analytics-sink-0",
+        "raw_end": "executions.raw.v1:0:0\nexecutions.raw.v1:1:0\nexecutions.raw.v1:2:2",
+        "canonical_end": "executions.canonical.v1:0:0\nexecutions.canonical.v1:1:0\nexecutions.canonical.v1:2:3",
+        "clickhouse_raw": 2,
+        "clickhouse_canonical": 2,
+        "parts": {
+          "executions_raw": "2\t2",
+          "executions_canonical": "1\t2"
+        }
+      },
+      "held_start": {
+        "clickhouse_raw": 2,
+        "clickhouse_canonical": 2,
+        "consumer_offsets": "GROUP                  TOPIC                   PARTITION  CURRENT-OFFSET  LOG-END-OFFSET  LAG             CONSUMER-ID                                                              HOST            CLIENT-ID\nconnect-analytics-sink orders.events.v1        0          0               0               0               connector-consumer-analytics-sink-0-30ce8036-230d-41a5-9b91-7fd7188049e4 /172.18.0.7     connector-consumer-analytics-sink-0\nconnect-analytics-sink run.markers.streams.v1  0          0               0               0               connector-consumer-analytics-sink-0-30ce8036-230d-41a5-9b91-7fd7188049e4 /172.18.0.7     connector-consumer-analytics-sink-0\nconnect-analytics-sink data_quality.v1         1          0               0               0               connector-consumer-analytics-sink-0-30ce8036-230d-41a5-9b91-7fd7188049e4 /172.18.0.7     connector-consumer-analytics-sink-0\nconnect-analytics-sink executions.canonical.v1 1          0               0               0               connector-consumer-analytics-sink-0-30ce8036-230d-41a5-9b91-7fd7188049e4 /172.18.0.7     connector-consumer-analytics-sink-0\nconnect-analytics-sink alerts.v1               0          0               0               0               connector-consumer-analytics-sink-0-30ce8036-230d-41a5-9b91-7fd7188049e4 /172.18.0.7     connector-consumer-analytics-sink-0\nconnect-analytics-sink executions.raw.v1       0          0               0               0               connector-consumer-analytics-sink-0-30ce8036-230d-41a5-9b91-7fd7188049e4 /172.18.0.7     connector-consumer-analytics-sink-0\nconnect-analytics-sink executions.canonical.v1 2          2               3               1               connector-consumer-analytics-sink-0-30ce8036-230d-41a5-9b91-7fd7188049e4 /172.18.0.7     connector-consumer-analytics-sink-0\nconnect-analytics-sink executions.canonical.v1 0          0               0               0               connector-consumer-analytics-sink-0-30ce8036-230d-41a5-9b91-7fd7188049e4 /172.18.0.7     connector-consumer-analytics-sink-0\nconnect-analytics-sink turnover.v1             0          0               0               0               connector-consumer-analytics-sink-0-30ce8036-230d-41a5-9b91-7fd7188049e4 /172.18.0.7     connector-consumer-analytics-sink-0\nconnect-analytics-sink integrity.alerts.v1     0          0               0               0               connector-consumer-analytics-sink-0-30ce8036-230d-41a5-9b91-7fd7188049e4 /172.18.0.7     connector-consumer-analytics-sink-0\nconnect-analytics-sink turnover.v1             1          0               0               0               connector-consumer-analytics-sink-0-30ce8036-230d-41a5-9b91-7fd7188049e4 /172.18.0.7     connector-consumer-analytics-sink-0\nconnect-analytics-sink run.markers.streams.v1  2          0               0               0               connector-consumer-analytics-sink-0-30ce8036-230d-41a5-9b91-7fd7188049e4 /172.18.0.7     connector-consumer-analytics-sink-0\nconnect-analytics-sink integrity.alerts.v1     1          0               0               0               connector-consumer-analytics-sink-0-30ce8036-230d-41a5-9b91-7fd7188049e4 /172.18.0.7     connector-consumer-analytics-sink-0\nconnect-analytics-sink orders.events.v1        2          0               0               0               connector-consumer-analytics-sink-0-30ce8036-230d-41a5-9b91-7fd7188049e4 /172.18.0.7     connector-consumer-analytics-sink-0\nconnect-analytics-sink data_quality.v1         2          0               0               0               connector-consumer-analytics-sink-0-30ce8036-230d-41a5-9b91-7fd7188049e4 /172.18.0.7     connector-consumer-analytics-sink-0\nconnect-analytics-sink executions.raw.v1       1          0               0               0               connector-consumer-analytics-sink-0-30ce8036-230d-41a5-9b91-7fd7188049e4 /172.18.0.7     connector-consumer-analytics-sink-0\nconnect-analytics-sink turnover.v1             2          2               3               1               connector-consumer-analytics-sink-0-30ce8036-230d-41a5-9b91-7fd7188049e4 /172.18.0.7     connector-consumer-analytics-sink-0\nconnect-analytics-sink run.markers.streams.v1  1          0               0               0               connector-consumer-analytics-sink-0-30ce8036-230d-41a5-9b91-7fd7188049e4 /172.18.0.7     connector-consumer-analytics-sink-0\nconnect-analytics-sink alerts.v1               1          0               0               0               connector-consumer-analytics-sink-0-30ce8036-230d-41a5-9b91-7fd7188049e4 /172.18.0.7     connector-consumer-analytics-sink-0\nconnect-analytics-sink alerts.v1               2          1               2               1               connector-consumer-analytics-sink-0-30ce8036-230d-41a5-9b91-7fd7188049e4 /172.18.0.7     connector-consumer-analytics-sink-0\nconnect-analytics-sink data_quality.v1         0          0               0               0               connector-consumer-analytics-sink-0-30ce8036-230d-41a5-9b91-7fd7188049e4 /172.18.0.7     connector-consumer-analytics-sink-0\nconnect-analytics-sink orders.events.v1        1          3               3               0               connector-consumer-analytics-sink-0-30ce8036-230d-41a5-9b91-7fd7188049e4 /172.18.0.7     connector-consumer-analytics-sink-0\nconnect-analytics-sink executions.raw.v1       2          2               2               0               connector-consumer-analytics-sink-0-30ce8036-230d-41a5-9b91-7fd7188049e4 /172.18.0.7     connector-consumer-analytics-sink-0\nconnect-analytics-sink integrity.alerts.v1     2          0               0               0               connector-consumer-analytics-sink-0-30ce8036-230d-41a5-9b91-7fd7188049e4 /172.18.0.7     connector-consumer-analytics-sink-0",
+        "raw_end": "executions.raw.v1:0:0\nexecutions.raw.v1:1:0\nexecutions.raw.v1:2:2"
+      },
+      "while_paused": {
+        "clickhouse_raw": 2,
+        "consumer_offsets": "GROUP                  TOPIC                   PARTITION  CURRENT-OFFSET  LOG-END-OFFSET  LAG             CONSUMER-ID                                                              HOST            CLIENT-ID\nconnect-analytics-sink orders.events.v1        0          0               0               0               connector-consumer-analytics-sink-0-30ce8036-230d-41a5-9b91-7fd7188049e4 /172.18.0.7     connector-consumer-analytics-sink-0\nconnect-analytics-sink run.markers.streams.v1  0          0               0               0               connector-consumer-analytics-sink-0-30ce8036-230d-41a5-9b91-7fd7188049e4 /172.18.0.7     connector-consumer-analytics-sink-0\nconnect-analytics-sink data_quality.v1         1          0               0               0               connector-consumer-analytics-sink-0-30ce8036-230d-41a5-9b91-7fd7188049e4 /172.18.0.7     connector-consumer-analytics-sink-0\nconnect-analytics-sink executions.canonical.v1 1          0               0               0               connector-consumer-analytics-sink-0-30ce8036-230d-41a5-9b91-7fd7188049e4 /172.18.0.7     connector-consumer-analytics-sink-0\nconnect-analytics-sink alerts.v1               0          0               0               0               connector-consumer-analytics-sink-0-30ce8036-230d-41a5-9b91-7fd7188049e4 /172.18.0.7     connector-consumer-analytics-sink-0\nconnect-analytics-sink executions.raw.v1       0          0               0               0               connector-consumer-analytics-sink-0-30ce8036-230d-41a5-9b91-7fd7188049e4 /172.18.0.7     connector-consumer-analytics-sink-0\nconnect-analytics-sink executions.canonical.v1 2          2               3               1               connector-consumer-analytics-sink-0-30ce8036-230d-41a5-9b91-7fd7188049e4 /172.18.0.7     connector-consumer-analytics-sink-0\nconnect-analytics-sink executions.canonical.v1 0          0               0               0               connector-consumer-analytics-sink-0-30ce8036-230d-41a5-9b91-7fd7188049e4 /172.18.0.7     connector-consumer-analytics-sink-0\nconnect-analytics-sink turnover.v1             0          0               0               0               connector-consumer-analytics-sink-0-30ce8036-230d-41a5-9b91-7fd7188049e4 /172.18.0.7     connector-consumer-analytics-sink-0\nconnect-analytics-sink integrity.alerts.v1     0          0               0               0               connector-consumer-analytics-sink-0-30ce8036-230d-41a5-9b91-7fd7188049e4 /172.18.0.7     connector-consumer-analytics-sink-0\nconnect-analytics-sink turnover.v1             1          0               0               0               connector-consumer-analytics-sink-0-30ce8036-230d-41a5-9b91-7fd7188049e4 /172.18.0.7     connector-consumer-analytics-sink-0\nconnect-analytics-sink run.markers.streams.v1  2          0               0               0               connector-consumer-analytics-sink-0-30ce8036-230d-41a5-9b91-7fd7188049e4 /172.18.0.7     connector-consumer-analytics-sink-0\nconnect-analytics-sink integrity.alerts.v1     1          0               0               0               connector-consumer-analytics-sink-0-30ce8036-230d-41a5-9b91-7fd7188049e4 /172.18.0.7     connector-consumer-analytics-sink-0\nconnect-analytics-sink orders.events.v1        2          0               0               0               connector-consumer-analytics-sink-0-30ce8036-230d-41a5-9b91-7fd7188049e4 /172.18.0.7     connector-consumer-analytics-sink-0\nconnect-analytics-sink data_quality.v1         2          0               0               0               connector-consumer-analytics-sink-0-30ce8036-230d-41a5-9b91-7fd7188049e4 /172.18.0.7     connector-consumer-analytics-sink-0\nconnect-analytics-sink executions.raw.v1       1          0               0               0               connector-consumer-analytics-sink-0-30ce8036-230d-41a5-9b91-7fd7188049e4 /172.18.0.7     connector-consumer-analytics-sink-0\nconnect-analytics-sink turnover.v1             2          2               3               1               connector-consumer-analytics-sink-0-30ce8036-230d-41a5-9b91-7fd7188049e4 /172.18.0.7     connector-consumer-analytics-sink-0\nconnect-analytics-sink run.markers.streams.v1  1          0               0               0               connector-consumer-analytics-sink-0-30ce8036-230d-41a5-9b91-7fd7188049e4 /172.18.0.7     connector-consumer-analytics-sink-0\nconnect-analytics-sink alerts.v1               1          0               0               0               connector-consumer-analytics-sink-0-30ce8036-230d-41a5-9b91-7fd7188049e4 /172.18.0.7     connector-consumer-analytics-sink-0\nconnect-analytics-sink alerts.v1               2          1               2               1               connector-consumer-analytics-sink-0-30ce8036-230d-41a5-9b91-7fd7188049e4 /172.18.0.7     connector-consumer-analytics-sink-0\nconnect-analytics-sink data_quality.v1         0          0               0               0               connector-consumer-analytics-sink-0-30ce8036-230d-41a5-9b91-7fd7188049e4 /172.18.0.7     connector-consumer-analytics-sink-0\nconnect-analytics-sink orders.events.v1        1          3               3               0               connector-consumer-analytics-sink-0-30ce8036-230d-41a5-9b91-7fd7188049e4 /172.18.0.7     connector-consumer-analytics-sink-0\nconnect-analytics-sink executions.raw.v1       2          2               3               1               connector-consumer-analytics-sink-0-30ce8036-230d-41a5-9b91-7fd7188049e4 /172.18.0.7     connector-consumer-analytics-sink-0\nconnect-analytics-sink integrity.alerts.v1     2          0               0               0               connector-consumer-analytics-sink-0-30ce8036-230d-41a5-9b91-7fd7188049e4 /172.18.0.7     connector-consumer-analytics-sink-0",
+        "raw_end": "executions.raw.v1:0:0\nexecutions.raw.v1:1:0\nexecutions.raw.v1:2:3"
+      },
+      "republish": {
+        "event": "republish_summary",
+        "published": 1,
+        "execution_id": "fx1/3/2"
+      },
+      "pending": true,
+      "running": [
+        "RUNNING",
+        [
+          "RUNNING"
+        ]
+      ],
+      "after_resume": {
+        "connector": [
+          "RUNNING",
+          [
+            "RUNNING"
+          ]
+        ],
+        "consumer_offsets": "GROUP                  TOPIC                   PARTITION  CURRENT-OFFSET  LOG-END-OFFSET  LAG             CONSUMER-ID                                                              HOST            CLIENT-ID\nconnect-analytics-sink orders.events.v1        0          0               0               0               connector-consumer-analytics-sink-0-30ce8036-230d-41a5-9b91-7fd7188049e4 /172.18.0.7     connector-consumer-analytics-sink-0\nconnect-analytics-sink run.markers.streams.v1  0          0               0               0               connector-consumer-analytics-sink-0-30ce8036-230d-41a5-9b91-7fd7188049e4 /172.18.0.7     connector-consumer-analytics-sink-0\nconnect-analytics-sink data_quality.v1         1          0               0               0               connector-consumer-analytics-sink-0-30ce8036-230d-41a5-9b91-7fd7188049e4 /172.18.0.7     connector-consumer-analytics-sink-0\nconnect-analytics-sink executions.canonical.v1 1          0               0               0               connector-consumer-analytics-sink-0-30ce8036-230d-41a5-9b91-7fd7188049e4 /172.18.0.7     connector-consumer-analytics-sink-0\nconnect-analytics-sink alerts.v1               0          0               0               0               connector-consumer-analytics-sink-0-30ce8036-230d-41a5-9b91-7fd7188049e4 /172.18.0.7     connector-consumer-analytics-sink-0\nconnect-analytics-sink executions.raw.v1       0          0               0               0               connector-consumer-analytics-sink-0-30ce8036-230d-41a5-9b91-7fd7188049e4 /172.18.0.7     connector-consumer-analytics-sink-0\nconnect-analytics-sink executions.canonical.v1 2          2               3               1               connector-consumer-analytics-sink-0-30ce8036-230d-41a5-9b91-7fd7188049e4 /172.18.0.7     connector-consumer-analytics-sink-0\nconnect-analytics-sink executions.canonical.v1 0          0               0               0               connector-consumer-analytics-sink-0-30ce8036-230d-41a5-9b91-7fd7188049e4 /172.18.0.7     connector-consumer-analytics-sink-0\nconnect-analytics-sink turnover.v1             0          0               0               0               connector-consumer-analytics-sink-0-30ce8036-230d-41a5-9b91-7fd7188049e4 /172.18.0.7     connector-consumer-analytics-sink-0\nconnect-analytics-sink integrity.alerts.v1     0          0               0               0               connector-consumer-analytics-sink-0-30ce8036-230d-41a5-9b91-7fd7188049e4 /172.18.0.7     connector-consumer-analytics-sink-0\nconnect-analytics-sink turnover.v1             1          0               0               0               connector-consumer-analytics-sink-0-30ce8036-230d-41a5-9b91-7fd7188049e4 /172.18.0.7     connector-consumer-analytics-sink-0\nconnect-analytics-sink run.markers.streams.v1  2          0               0               0               connector-consumer-analytics-sink-0-30ce8036-230d-41a5-9b91-7fd7188049e4 /172.18.0.7     connector-consumer-analytics-sink-0\nconnect-analytics-sink integrity.alerts.v1     1          0               0               0               connector-consumer-analytics-sink-0-30ce8036-230d-41a5-9b91-7fd7188049e4 /172.18.0.7     connector-consumer-analytics-sink-0\nconnect-analytics-sink orders.events.v1        2          0               0               0               connector-consumer-analytics-sink-0-30ce8036-230d-41a5-9b91-7fd7188049e4 /172.18.0.7     connector-consumer-analytics-sink-0\nconnect-analytics-sink data_quality.v1         2          0               0               0               connector-consumer-analytics-sink-0-30ce8036-230d-41a5-9b91-7fd7188049e4 /172.18.0.7     connector-consumer-analytics-sink-0\nconnect-analytics-sink executions.raw.v1       1          0               0               0               connector-consumer-analytics-sink-0-30ce8036-230d-41a5-9b91-7fd7188049e4 /172.18.0.7     connector-consumer-analytics-sink-0\nconnect-analytics-sink turnover.v1             2          2               3               1               connector-consumer-analytics-sink-0-30ce8036-230d-41a5-9b91-7fd7188049e4 /172.18.0.7     connector-consumer-analytics-sink-0\nconnect-analytics-sink run.markers.streams.v1  1          0               0               0               connector-consumer-analytics-sink-0-30ce8036-230d-41a5-9b91-7fd7188049e4 /172.18.0.7     connector-consumer-analytics-sink-0\nconnect-analytics-sink alerts.v1               1          0               0               0               connector-consumer-analytics-sink-0-30ce8036-230d-41a5-9b91-7fd7188049e4 /172.18.0.7     connector-consumer-analytics-sink-0\nconnect-analytics-sink alerts.v1               2          1               2               1               connector-consumer-analytics-sink-0-30ce8036-230d-41a5-9b91-7fd7188049e4 /172.18.0.7     connector-consumer-analytics-sink-0\nconnect-analytics-sink data_quality.v1         0          0               0               0               connector-consumer-analytics-sink-0-30ce8036-230d-41a5-9b91-7fd7188049e4 /172.18.0.7     connector-consumer-analytics-sink-0\nconnect-analytics-sink orders.events.v1        1          3               3               0               connector-consumer-analytics-sink-0-30ce8036-230d-41a5-9b91-7fd7188049e4 /172.18.0.7     connector-consumer-analytics-sink-0\nconnect-analytics-sink executions.raw.v1       2          3               3               0               connector-consumer-analytics-sink-0-30ce8036-230d-41a5-9b91-7fd7188049e4 /172.18.0.7     connector-consumer-analytics-sink-0\nconnect-analytics-sink integrity.alerts.v1     2          0               0               0               connector-consumer-analytics-sink-0-30ce8036-230d-41a5-9b91-7fd7188049e4 /172.18.0.7     connector-consumer-analytics-sink-0",
+        "raw_end": "executions.raw.v1:0:0\nexecutions.raw.v1:1:0\nexecutions.raw.v1:2:3",
+        "clickhouse_raw": 3,
+        "clickhouse_canonical": 2,
+        "parts": {
+          "executions_raw": "3\t3",
+          "executions_canonical": "1\t2"
+        }
+      }
+    }
+  },
+  "f08": {
+    "run": "wp02-f08-20261204T075715Z-fabe25",
+    "verdict": "PASS",
+    "checks": [
+      {
+        "id": "F08.trade_still_committed",
+        "status": "PASS",
+        "detail": "buy receipt ACCEPTED fx1/3",
+        "expected": null,
+        "observed": null
+      },
+      {
+        "id": "F08.data_quality_missing_limit",
+        "status": "PASS",
+        "detail": "MISSING_LIMIT rows 1",
+        "expected": null,
+        "observed": null
+      },
+      {
+        "id": "F08.no_limit_alerts_without_input",
+        "status": "PASS",
+        "detail": "alerts without limit 0",
+        "expected": null,
+        "observed": null
+      },
+      {
+        "id": "F08.incomplete_verdict_without_limit",
+        "status": "PASS",
+        "detail": "analytics verdict FAIL failing ['turnover.total', 'turnover.utilization', 'turnover.limit', 'alerts.count_80']",
+        "expected": null,
+        "observed": null
+      },
+      {
+        "id": "F08.core_journal_still_valid",
+        "status": "PASS",
+        "detail": "core verifier PASS",
+        "expected": null,
+        "observed": null
+      },
+      {
+        "id": "F08.replay_cut",
+        "status": "PASS",
+        "detail": "projection {'canonical': 2, 'raw': 2, 'turnover': 6600000, 'utilization': 8250, 'alerts': [80], 'markers': ['streams']}",
+        "expected": null,
+        "observed": null
+      },
+      {
+        "id": "F08.replay_verdict",
+        "status": "PASS",
+        "detail": "replay analytics verdict PASS: []",
+        "expected": null,
+        "observed": null
+      },
+      {
+        "id": "F08.schema_compatibility",
+        "status": "PASS",
+        "detail": "schema versions unchanged: ['alerts.v1-value', 'data_quality.v1-value', 'executions.canonical.v1-value', 'executions.raw.v1-value']",
+        "expected": null,
+        "observed": null
+      }
+    ],
+    "replay_projection": {
+      "canonical": 2,
+      "raw": 2,
+      "turnover": 6600000,
+      "utilization": 8250,
+      "alerts": [
+        80
+      ],
+      "markers": [
+        "streams"
+      ]
+    }
+  },
+  "negative_controls": {
+    "run": "wp02-negative-20261204T074502Z-9bf36c",
+    "verdict": "PASS",
+    "controls": [
+      {
+        "name": "clean_baseline",
+        "expect": "PASS",
+        "exit_code": 0,
+        "failed_checks": []
+      },
+      {
+        "name": "turnover_33000",
+        "expect": "FAIL",
+        "exit_code": 1,
+        "failed_checks": [
+          "fixture.oracle_reconciliation",
+          "turnover.buyer_turnover"
+        ],
+        "fixture": "runs/wp02-negative-20261204T074502Z-9bf36c/fixtures/turnover_33000.json"
+      },
+      {
+        "name": "turnover_99000",
+        "expect": "FAIL",
+        "exit_code": 1,
+        "failed_checks": [
+          "fixture.oracle_reconciliation",
+          "turnover.buyer_turnover"
+        ],
+        "fixture": "runs/wp02-negative-20261204T074502Z-9bf36c/fixtures/turnover_99000.json"
+      },
+      {
+        "name": "expected_swapped_sellers",
+        "expect": "FAIL",
+        "exit_code": 1,
+        "failed_checks": [
+          "fixture.oracle_reconciliation",
+          "executions.match_expected"
+        ],
+        "fixture": "runs/wp02-negative-20261204T074502Z-9bf36c/fixtures/expected_swapped_sellers.json"
+      },
+      {
+        "name": "corrupt_swap_sellers",
+        "expect": "FAIL",
+        "exit_code": 1,
+        "failed_checks": [
+          "executions.format_and_consistency",
+          "executions.match_expected"
+        ]
+      },
+      {
+        "name": "corrupt_double_count",
+        "expect": "FAIL",
+        "exit_code": 1,
+        "failed_checks": [
+          "receipts.reconciliation",
+          "executions.match_expected",
+          "book.executions_reconcile",
+          "turnover.buyer_turnover",
+          "turnover.utilization",
+          "alerts.expected_and_counts"
+        ]
+      }
+    ]
+  },
+  "identity_report": {
+    "run": "idempotency-20261204T072704Z-123cdf",
+    "verdict": "PASS",
+    "identity": {
+      "commands": 52,
+      "identity_keys": 1,
+      "legacy_collision_keys": 0,
+      "session_commands": 3,
+      "session_identity_keys": 0,
+      "collisions": [],
+      "migration_marker": true
+    }
+  },
+  "delivery_contract": "docs/contracts/command-delivery-metadata-v1.md",
+  "reproduction": [
+    "make wp02-faults",
+    "make wp02-f08",
+    "make wp02-negative-controls",
+    "make identity-report"
+  ]
+}

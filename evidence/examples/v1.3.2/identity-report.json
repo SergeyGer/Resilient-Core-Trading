@@ -1,0 +1,18 @@
+{
+  "schema_version": 1,
+  "run_id": "idempotency-20261204T072704Z-123cdf",
+  "scope": "wp02-retained-session-identity",
+  "book_id": "EURUSD",
+  "session_id": "fx1",
+  "git_sha": "5fe4be0c55a3a880a9fdef06a74dcdc1e7c0d937",
+  "identity": {
+    "commands": 52,
+    "identity_keys": 1,
+    "legacy_collision_keys": 0,
+    "session_commands": 3,
+    "session_identity_keys": 0,
+    "collisions": [],
+    "migration_marker": true
+  },
+  "verdict": "PASS"
+}
