@@ -160,9 +160,18 @@ def main() -> int:
             report.add("journal connections", "PASS", f"{connections}/{maximum} used")
     except (ValueError, OSError, subprocess.SubprocessError):
         report.add("journal connections", "WARN", "journal is not reachable yet")
+    essential_ports = {"engine-a", "engine-b", "gateway", "relay-status",
+                       "streams-status", "console"}
     for name, port in PORTS.items():
-        report.add(f"port: {name}", "PASS" if port_open(port) else "WARN",
-                   f"{'listening' if port_open(port) else 'not listening yet'}")
+        open_now = port_open(port)
+        if open_now:
+            report.add(f"port: {name}", "PASS", "listening")
+        elif name in essential_ports:
+            report.add(f"port: {name}", "BLOCKED",
+                       "not listening - run `python scripts/v1_admin.py down` then "
+                       "`python scripts/v1_admin.py up`")
+        else:
+            report.add(f"port: {name}", "WARN", "not listening yet")
     report.add("operator console", "PASS" if http_ok("http://127.0.0.1:18080/") else "WARN",
                "http://127.0.0.1:18080/")
     voiceover = ROOT / "deploy" / "demo" / "voiceover" / "segments.json"
