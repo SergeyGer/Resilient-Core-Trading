@@ -64,6 +64,9 @@ certify-laptop: ## Certify the candidate on the 64 GiB laptop profile (host repo
 bench-v1: up-v1 ## Record durable-reply throughput and latency actuals on this host
 	$(PYTHON) scripts/bench.py
 
+wp02-negative-controls: ## WP02 negative controls: verifier must reject wrong money and swapped sells
+	$(PYTHON) scripts/wp02_negative_controls.py
+
 identity-report: ## Show the retained-session command identity migration report (WP02 evidence)
 	$(PYTHON) scripts/idempotency_report.py
 
