@@ -41,23 +41,53 @@ PATTERNS = (
 )
 
 
+def windows_java_processes() -> list[tuple[int, str]]:
+    """Lists java.exe processes via PowerShell/CIM (wmic is absent on current Windows 11)."""
+    try:
+        result = subprocess.run(
+            ["wmic", "process", "where", "name='java.exe'", "get",
+             "ProcessId,CommandLine", "/format:csv"],
+            capture_output=True, text=True, timeout=120, errors="replace")
+        if result.returncode == 0 and result.stdout.strip():
+            rows = []
+            for line in result.stdout.splitlines():
+                if not line.strip() or line.startswith("Node,"):
+                    continue
+                parts = line.rsplit(",", 2)
+                if len(parts) < 3 or not parts[2].strip().isdigit():
+                    continue
+                rows.append((int(parts[2].strip()), parts[0]))
+            if rows:
+                return rows
+    except (FileNotFoundError, OSError, subprocess.SubprocessError):
+        pass
+    script = ("Get-CimInstance Win32_Process -Filter \"name='java.exe'\" | "
+              "Select-Object ProcessId,CommandLine | ConvertTo-Json -Compress")
+    try:
+        result = subprocess.run(["powershell", "-NoProfile", "-Command", script],
+                                capture_output=True, text=True, timeout=120, errors="replace")
+        raw = (result.stdout or "").strip()
+        if not raw:
+            return []
+        data = json.loads(raw)
+        if isinstance(data, dict):
+            data = [data]
+        rows = []
+        for item in data:
+            pid = item.get("ProcessId")
+            command = item.get("CommandLine") or ""
+            if isinstance(pid, int) and command:
+                rows.append((pid, command))
+        return rows
+    except (FileNotFoundError, OSError, subprocess.SubprocessError, json.JSONDecodeError):
+        return []
+
+
 def java_processes() -> list[tuple[int, str]]:
     system = platform.system()
     processes: list[tuple[int, str]] = []
     if system == "Windows":
-        result = subprocess.run(["wmic", "process", "where", "name='java.exe'", "get",
-                                 "ProcessId,CommandLine", "/format:csv"],
-                                capture_output=True, text=True, timeout=120)
-        for line in (result.stdout or "").splitlines():
-            if not line.strip() or line.startswith("Node,"):
-                continue
-            parts = line.rsplit(",", 2)
-            if len(parts) < 3:
-                continue
-            command_line, _, pid = parts
-            if not pid.strip().isdigit():
-                continue
-            processes.append((int(pid.strip()), command_line))
+        processes.extend(windows_java_processes())
     else:
         result = subprocess.run(["ps", "-eo", "pid=,args="], capture_output=True, text=True,
                                 timeout=60)
