@@ -93,7 +93,7 @@ turnover come from committed records rather than from the display layer.
 
 The `v1.4.0` release publishes a two-minute English-voiced walkthrough generated from a live run
 (terminal scenes from the run's real receipts and verifier verdicts, operator-console screenshots,
-committed narration). See [the demo-video note](../docs/releases/demo-video.md) and the release
+committed narration). See [the demo-video note](https://github.com/SergeyGer/Resilient-Core-Trading/blob/main/docs/releases/demo-video.md) and the release
 assets; reproduction uses `scripts/build_demo_video.py`.
 
 ## Reproduce the demo
