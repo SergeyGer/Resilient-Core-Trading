@@ -22,12 +22,11 @@
     "burst_offered_rate_per_second": 10000.0
   },
   "host": {
-    "hostname": "ubuntu-16gb-fsn1-2",
+    "hostname": "declared host class",
     "cpu_model": "Intel Xeon Processor (Skylake, IBRS, no TSX)",
     "cpu_count": 8,
     "memory_total_bytes": 16372264960,
     "kernel": "6.8.0-147-generic",
-    "machine": "x86_64",
     "filesystem": {
       "total_bytes": 160921083904,
       "free_bytes": 45357805568
@@ -346,8 +345,8 @@
   },
   "evidence_archive": {
     "name": "resilient-core-trading-v1.3.0-evidence.zip",
-    "sha256": "64c53d6c3ad0c1ac226b078e10a0862e73a72d1b58cb5f722a67c17740ab5a07",
-    "size_bytes": 29297
+    "sha256": "a2af3842420889dde74c7ae4d081619f444225af6ca61c4aea16797836b8f986",
+    "size_bytes": 29279
   },
   "example_files": [
     "evidence/examples/v1.3.0/acceptance-matrix.md",

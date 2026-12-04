@@ -6,12 +6,11 @@
   "git_sha": "39f7bad6503f6c2c4bc3f49f6344f942c7dca6e9",
   "repository": "https://github.com/SergeyGer/Resilient-Core-Trading",
   "host": {
-    "hostname": "ubuntu-16gb-fsn1-2",
+    "hostname": "declared host class",
     "cpu_model": "Intel Xeon Processor (Skylake, IBRS, no TSX)",
     "cpu_count": 8,
     "memory_total_bytes": 16372264960,
     "kernel": "6.8.0-147-generic",
-    "machine": "x86_64",
     "filesystem": {
       "total_bytes": 160921083904,
       "free_bytes": 45357805568

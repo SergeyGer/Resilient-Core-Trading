@@ -59,7 +59,7 @@ systemd is available (otherwise in the background with a log file).
 
 ## Step 4 - verify the runner
 
-GitHub: `Settings -> Actions -> Runners` must show an idle runner named `NUC-MINI-rct-perf` with the
+GitHub: `Settings -> Actions -> Runners` must show an idle runner named `rct-performance-runner` with the
 label `rct-perf`. Then either dispatch the campaign from the laptop:
 
 ```bash
@@ -74,7 +74,7 @@ the uploaded artifacts.
 ## Troubleshooting the reported error
 
 ```
-Serg@NUC-MINI UCRT64 ~
+user@host UCRT64 ~
 $ ./deploy/laptop/runner-bootstrap.sh ...
 bash: ./deploy/laptop/runner-bootstrap.sh: No such file or directory
 ```

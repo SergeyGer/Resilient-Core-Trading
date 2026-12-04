@@ -4,7 +4,7 @@
 нативно в Windows через **Git for Windows** (или MSYS2 UCRT64): git, Python, Docker Desktop и bash
 уже есть; не хватает только JDK 21 и Maven. Workflow сам находит bash: Git for Windows
 (`C:\Program Files\Git\bin\bash.exe`), MSYS2 или путь из input `msys_root`; Windows Store
-WSL-relay (`WindowsApps\bash.exe`) намеренно не используется. Этот режим подтверждён на ноутбуке `NUC-MINI` (16 vCPU, 64 GiB, 3.5 TiB
+WSL-relay (`WindowsApps\bash.exe`) намеренно не используется. Этот режим подтверждён на designated performance host (16 vCPU, 64 GiB, NVMe)
 свободно, Docker Desktop 29.8.1).
 
 ## 1. Установить JDK 21 и Maven (один раз)
@@ -83,7 +83,7 @@ bash deploy/laptop/check-prereqs.sh
 ## 4. Как выполняется сертификация на Windows-раннере
 
 Workflow `.github/workflows/heavy-certification-windows.yml` запускается вручную на
-self-hosted-раннере с метками `self-hosted, Windows, X64` (это ваш `NUC-MINI`). Шаги:
+self-hosted-раннере с метками `self-hosted, Windows, X64` (это designated performance host). Шаги:
 
 1. checkout репозитория (Windows workspace);
 2. `python3 scripts/host_budget.py --json --out host-report.json` - запись CPU/RAM/диска и

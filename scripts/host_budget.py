@@ -101,7 +101,8 @@ def load_budget() -> dict:
 
 def render_budget(budget: dict, meminfo: dict) -> None:
     total = meminfo["MemTotal"]
-    print(f"host: {platform.node()} | kernel {platform.release()} | CPU {os.cpu_count()} | "
+    print(f"host: {os.environ.get('HOST_LABEL', 'certification-host-class')} | "
+          f"kernel {platform.release()} | CPU {os.cpu_count()} | "
           f"RAM {gib(total)} GiB | free {gib(meminfo['MemAvailable'])} GiB available")
     print(f"\nplanned partition for a 64 GiB certification laptop "
           f"({budget['profile']}):")
@@ -126,7 +127,8 @@ def render_capability(budget: dict, fsync: dict, meminfo: dict, filesystem: dict
         "schema_version": 1,
         "profile": budget["profile"],
         "host": {
-            "node": platform.node(), "kernel": platform.release(),
+            "node": os.environ.get("HOST_LABEL", "certification-host-class"),
+            "kernel": platform.release(),
             "cpu_count": os.cpu_count(), "memory_gib": gib(meminfo["MemTotal"]),
             "available_gib": gib(meminfo["MemAvailable"]), "filesystem": filesystem,
             "java": subprocess.run(["java", "-version"], capture_output=True,

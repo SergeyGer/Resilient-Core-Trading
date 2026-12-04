@@ -37,6 +37,17 @@ Define a first-class **64 GiB certification laptop profile** (`deploy/laptop/`):
   host report JSON are attached to the acceptance issue. A failed target stays FAIL; a missing
   instrument stays BLOCKED; previous runs are never rewritten.
 
+
+### Campaign result
+
+The designated performance host class was exercised with the corrected certification at the original
+5,200 offered placements/s. It did not sustain the target: measured unique acceptance collapsed to
+43-63/s with durable-reply p99 of 8.4-11.9 s and a large drained-missing backlog, while replay stayed
+OK in every repetition. The numeric evidence and the saturation analysis are recorded in
+`docs/releases/performance-remediation.md` ("Designated performance host campaign"). The host-class
+certificate under ADR 0010 is unaffected; the original 5,000/s capacity goal remains open and is
+tracked as measured-limits evidence rather than a passed gate.
+
 ## Consequences
 
 - No target changes: the certification on the laptop either satisfies the original numerical gates

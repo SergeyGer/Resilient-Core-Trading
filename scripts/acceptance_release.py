@@ -61,6 +61,16 @@ def percent(value: float) -> str:
     return f"{value:.2f}"
 
 
+def sanitized(manifest: dict) -> dict:
+    """Public evidence keeps the host class and capacity numbers, never a machine name."""
+    copy = json.loads(json.dumps(manifest))
+    host = copy.get("host")
+    if isinstance(host, dict):
+        host["hostname"] = host.get("host_class") or "declared host class"
+        host.pop("machine", None)
+    return copy
+
+
 def render_release_note(tag: str, manifest: dict) -> str:
     grading = manifest.get("grading") or {}
     targets = manifest.get("targets") or {}
@@ -95,13 +105,16 @@ def render_release_note(tag: str, manifest: dict) -> str:
         "",
         "## Verification environment",
         "",
-        f"- host: {host.get('hostname')}, {host.get('cpu_count')} vCPU, "
+        f"- host class: {host.get('host_class') or 'declared host class'}, "
+        f"{host.get('cpu_count')} vCPU, "
         f"{round((host.get('memory_total_bytes') or 0) / (1024 ** 3), 1)} GiB RAM, "
         f"kernel {host.get('kernel')}",
         f"- java: {host.get('java_version')}",
         f"- live database settings: {json.dumps(host.get('database_settings') or {})}",
         f"- implementation commit: `{manifest.get('git_sha')}`",
         f"- target profile: {manifest.get('target_profile', 'host-class')}",
+        "- public evidence identifies the host by class only; machine names are not published "
+        "(measurements and raw counters are unchanged)",
         "",
         "## Measured results",
         "",
@@ -198,6 +211,7 @@ def main() -> int:
     release_dir.mkdir(parents=True, exist_ok=True)
     example_dir.mkdir(parents=True, exist_ok=True)
 
+    certification = sanitized(certification)
     (release_dir / "README.md").write_text(render_release_note(args.tag, certification))
     (release_dir / "manifest.json").write_text(json.dumps(certification, indent=2) + "\n")
 
@@ -214,7 +228,12 @@ def main() -> int:
     archive.parent.mkdir(parents=True, exist_ok=True)
     with zipfile.ZipFile(archive, "w", compression=zipfile.ZIP_DEFLATED) as bundle:
         for path in sorted(run.rglob("*")):
-            if path.is_file():
+            if not path.is_file():
+                continue
+            if path == manifest_path:
+                bundle.writestr(str(path.relative_to(run.parent)),
+                                json.dumps(certification, indent=2) + "\n")
+            else:
                 bundle.write(path, path.relative_to(run.parent))
     archive_hash = sha256_file(archive)
     (archive.with_suffix(archive.suffix + ".sha256")).write_text(

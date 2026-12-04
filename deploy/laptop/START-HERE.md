@@ -8,7 +8,7 @@ artifacts workflow.
 > Важно понимать две разные оболочки:
 > * **PowerShell** - приглашение вида `PS C:\Users\Serg>`; здесь запускаются команды `wsl ...` и
 >   файлы `.ps1`.
-> * **Ubuntu (WSL2)** - приглашение вида `serg@NUC-MINI:~$`; здесь запускаются `git`, `docker`,
+> * **Ubuntu (WSL2)** - приглашение вида `user@host:~$`; здесь запускаются `git`, `docker`,
 >   `make` и файлы `.sh` (в том числе `runner-bootstrap.sh`).
 > Ошибка `No such file or directory` чаще всего означает, что команда запущена не в той оболочке или
 > не из каталога репозитория.
@@ -84,7 +84,7 @@ WSL не включена; повторите пункт 3.
 
 ## Шаг 3. Клонировать репозиторий внутри Ubuntu (не в /mnt/c, не на VPS)
 
-В терминале **Ubuntu** (приглашение `serg@NUC-MINI:`):
+В терминале **Ubuntu** (приглашение `user@host:`):
 
 ```bash
 cd ~
@@ -140,14 +140,14 @@ bash deploy/laptop/runner-bootstrap.sh SergeyGer/Resilient-Core-Trading ВСТА
 Ожидаемый успешный вывод заканчивается строками:
 
 ```
-runner registered for SergeyGer/Resilient-Core-Trading: NUC-MINI-rct-perf (labels: rct-perf)
+runner registered for SergeyGer/Resilient-Core-Trading: rct-performance-runner (labels: rct-perf)
 == runner service started
 ```
 
 ## Шаг 6. Проверить, что runner виден GitHub
 
 Откройте `https://github.com/SergeyGer/Resilient-Core-Trading/settings/actions/runners`:
-должен быть runner `NUC-MINI-rct-perf` со статусом **Idle** и метками
+должен быть runner `rct-performance-runner` со статусом **Idle** и метками
 `self-hosted`, `linux`, `x64`, `rct-perf`.
 
 После этого напишите агенту: "runner готов" - он запустит тяжёлые кампании через GitHub API и

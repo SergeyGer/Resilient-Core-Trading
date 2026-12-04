@@ -22,11 +22,12 @@ declared-host certificate.
 
 ## Verification environment
 
-- host: ubuntu-16gb-fsn1-2, 8 vCPU, 15.2 GiB RAM, kernel 6.8.0-147-generic
+- host class: declared host class, 8 vCPU, 15.2 GiB RAM, kernel 6.8.0-147-generic
 - java: openjdk version "21.0.13.1" 2026-11-17
 - live database settings: {"fsync": "on", "full_page_writes": "on", "max_connections": "80", "shared_buffers": "16384", "synchronous_commit": "on", "wal_level": "replica", "work_mem": "4096"}
 - implementation commit: `39f7bad6503f6c2c4bc3f49f6344f942c7dca6e9`
 - target profile: host-class
+- public evidence identifies the host by class only; machine names are not published (measurements and raw counters are unchanged)
 
 ## Measured results
 

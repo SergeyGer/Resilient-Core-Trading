@@ -163,3 +163,37 @@ server-side phases report only about 100 ms per command; that transport/queueing
 targets. The concurrent-probe acceptance numbers therefore remain `FAIL`, and no certification run is
 claimed. The next checkpoint adds per-phase evidence for the gateway/HTTP path and persistence
 tuning, then repeats the scaling curve before the three clean certification runs.
+
+
+### Designated performance host campaign (capacity goal)
+
+The corrected certification was executed on the designated performance host class: 16 logical cores,
+64 GiB RAM, NVMe storage (`os.fsync` p99 0.94 ms), Windows 11 with Docker Desktop, running the three
+steady repetitions at the original 5,200 offered placements/s plus normal, burst and failover.
+
+The campaign did **not** meet the original capacity goal and no numerical certificate is claimed for
+this host class yet. The run is kept as measured-limits evidence:
+
+| Observation | Steady-1 | Steady-2 | Steady-3 |
+| --- | --- | --- | --- |
+| Offered placements/s | 5,200 | 5,200 | 5,200 |
+| Unique accepted/s (measured window) | 43 | 45 | 63 |
+| Durable-reply p99 | 8.36 s | 8.36 s | 11.85 s |
+| Missing commands (drained) | 784,623 | 817,825 | 812,146 |
+| Measured capacity rejections | 223,827 | 348,213 | 304,753 |
+| `UNAVAILABLE` measured | 560,796 | — | — |
+| Replay after run | OK | OK | OK |
+| Actual steady-run wall time | 2,390 s | — | — |
+
+Normal profile: 67 accepted/s of 2,000 offered/s. Burst profile: 10,000/s offered, sustained drain
+stretched to 182 s. Engine diagnostics show batch persistence p50 30 ms and p99 258 ms per batch,
+queue wait p50 45 ms rising to p99 262 ms, and a large backlog: the offered rate is far beyond the
+throughput the host sustains with the current gateway-admission, batching and PostgreSQL commit path
+on the native Windows/Docker host. The run is therefore `BLOCKED`/`FAIL` for the capacity goal, not a
+certificate; the client-side overload accounting (admission refusals, deadline and drained-missing
+counters) is preserved in the evidence archive.
+
+Consequence: the host-class certificate in ADR 0010 stays valid, while the original 5,000/s capacity
+goal for the designated performance host remains open. The next investigation targets the native
+Windows/Docker persistence and gateway path (batch size and dwell, PostgreSQL commit settings on the
+Docker volume, gateway admission and retry behavior under overload) before another campaign.

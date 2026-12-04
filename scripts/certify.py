@@ -49,6 +49,7 @@ def http_json(url: str, method: str = "GET", body: dict | None = None, timeout: 
 
 
 RELAY_STATUS_URL = "http://127.0.0.1:7301/status"
+PROFILE = "host-class"  # updated from the CLI before any evidence is written
 
 
 def engine_status(port: int) -> dict:
@@ -216,8 +217,11 @@ def host_record() -> dict:
                 database[key.strip()] = value.strip()
     except (OSError, subprocess.SubprocessError):
         database = {"error": "live database query failed"}
+    host_class = ("designated-performance-host" if PROFILE == "performance"
+                  else "declared-host-class")
     return {
-        "hostname": platform.node(),
+        "hostname": host_class,
+        "host_class": host_class,
         "cpu_model": cpu,
         "cpu_count": os.cpu_count(),
         "memory_total_bytes": total_ram,
@@ -409,6 +413,7 @@ def main() -> int:
     parser.add_argument("--run-id", default=None)
     parser.add_argument("--skip-failover", action="store_true")
     args = parser.parse_args()
+    PROFILE = args.profile
     run_id = args.run_id or f"certify-{now_slug()}"
     run_dir = ROOT / "runs" / run_id
     raw_dir = run_dir / "raw"
