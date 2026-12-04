@@ -150,8 +150,11 @@ def main() -> int:
         common.run_engine(["reset", "--session", SESSION], env)
         common.run_engine(["seed", "--session", SESSION, "--fixture", str(fixture)], env)
         v1_admin.reset_analytics(application_id="rct-demo-" + str(int(time.time())))
+    except SystemExit as exit_error:  # e.g. missing build artifacts from v1_admin.ensure_built
+        print(f"BLOCKED: {exit_error}", flush=True)
+        return 2
     except Exception as error:  # noqa: BLE001 - a broken stack is a blocked recording
-        print(f"BLOCKED: {error}")
+        print(f"BLOCKED: {error}", flush=True)
         return 2
     print("=" * 78)
     print("DEMO RECORDING WALKTHROUGH")
@@ -259,4 +262,10 @@ def main() -> int:
 
 
 if __name__ == "__main__":
-    raise SystemExit(main())
+    try:
+        exit_code = main()
+    except BaseException:  # noqa: BLE001 - never exit silently on the recording host
+        import traceback
+        traceback.print_exc()
+        exit_code = 1
+    raise SystemExit(exit_code)
