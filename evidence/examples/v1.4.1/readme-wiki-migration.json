@@ -142,7 +142,18 @@
     "visual_index_in_overview": true,
     "readme_links_seven_guides": true,
     "documentation_checks": "172 checks",
-    "public_signed_out": "PENDING repository visibility change; authenticated rendering verified at the recorded Wiki revision"
+    "public_signed_out": "PASS: repository public, no self-hosted runners, signed-out README/Wiki/figure URLs return 200",
+    "signed_out_urls": {
+      "repository": "https://github.com/SergeyGer/Resilient-Core-Trading -> 200",
+      "wiki": "https://github.com/SergeyGer/Resilient-Core-Trading/wiki -> 200",
+      "readme_raw": "https://raw.githubusercontent.com/SergeyGer/Resilient-Core-Trading/main/README.md -> 200",
+      "figure_raw": "https://raw.githubusercontent.com/SergeyGer/Resilient-Core-Trading/main/docs/wiki/images/d1-runtime-deployment.png -> 200",
+      "architecture_wiki": "https://github.com/SergeyGer/Resilient-Core-Trading/wiki/Architecture-and-Contracts -> 200",
+      "sre_wiki": "https://github.com/SergeyGer/Resilient-Core-Trading/wiki/SRE-and-Failure-Drills -> 200",
+      "release_history_wiki": "https://github.com/SergeyGer/Resilient-Core-Trading/wiki/Deployment-and-Releases -> 200"
+    },
+    "self_hosted_runners": "none registered; GitHub Actions runners list is empty",
+    "repository_visibility": "public"
   },
   "figure_asset_sha256": {
     "docs/wiki/images/d1-runtime-deployment.png": "686a8094baf028e043bae4d33c3faa6ae03f8c2e03c5c082aedcb49311755a8e",
