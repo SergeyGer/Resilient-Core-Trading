@@ -1,0 +1,97 @@
+{
+  "schema_version": 1,
+  "repository": "https://github.com/SergeyGer/Resilient-Core-Trading",
+  "visibility": "public",
+  "private": false,
+  "default_branch": "main",
+  "self_hosted_runners": {
+    "http_status": 200,
+    "count": 0
+  },
+  "branch_protection": {
+    "http_status": 200,
+    "required_status_checks": {
+      "url": "https://api.github.com/repos/SergeyGer/Resilient-Core-Trading/branches/main/protection/required_status_checks",
+      "strict": true,
+      "contexts": [
+        "build-and-test"
+      ],
+      "contexts_url": "https://api.github.com/repos/SergeyGer/Resilient-Core-Trading/branches/main/protection/required_status_checks/contexts",
+      "checks": [
+        {
+          "context": "build-and-test",
+          "app_id": 15368
+        }
+      ]
+    },
+    "required_pull_request_reviews": {
+      "url": "https://api.github.com/repos/SergeyGer/Resilient-Core-Trading/branches/main/protection/required_pull_request_reviews",
+      "dismiss_stale_reviews": true,
+      "require_code_owner_reviews": false,
+      "require_last_push_approval": false,
+      "required_approving_review_count": 1
+    },
+    "allow_force_pushes": {
+      "enabled": false
+    },
+    "allow_deletions": {
+      "enabled": false
+    },
+    "enforce_admins": {
+      "url": "https://api.github.com/repos/SergeyGer/Resilient-Core-Trading/branches/main/protection/enforce_admins",
+      "enabled": false
+    },
+    "contexts": [
+      "build-and-test"
+    ],
+    "note": "Required check build-and-test; 1 approving review; no force pushes, deletions or linear-history gaps; Analytics E2E is enforced by the tested-SHA publication guard rather than a PR status context because it is dispatched for candidate SHAs."
+  },
+  "dependabot": {
+    "vulnerability_alerts": 204,
+    "automated_security_fixes": {
+      "http_status": 200,
+      "body": {
+        "enabled": true,
+        "paused": false
+      }
+    },
+    "open_alerts": 0,
+    "alert_endpoint_status": 200,
+    "version_updates_config": ".github/dependabot.yml"
+  },
+  "secret_scanning": {
+    "security_and_analysis": {
+      "secret_scanning": {
+        "status": "enabled"
+      },
+      "secret_scanning_push_protection": {
+        "status": "enabled"
+      },
+      "secret_scanning_non_provider_patterns": {
+        "status": "disabled"
+      },
+      "secret_scanning_validity_checks": {
+        "status": "disabled"
+      },
+      "dependabot_security_updates": {
+        "status": "enabled"
+      }
+    },
+    "open_alerts": 0,
+    "endpoint_status": 200,
+    "push_protection": "enabled",
+    "signed_out_repository_api": "public, default branch main"
+  },
+  "malware_alerts": {
+    "rest_field": null,
+    "note": "GitHub exposes malware alerts only as a Dependabot-alerts UI toggle; no REST field is available. The repository governance doc records the UI check."
+  },
+  "release_guard": {
+    "required_workflows": [
+      "CI",
+      "Analytics E2E"
+    ],
+    "candidate_sha": "11e13660b38f71eac85c4e14a810fc9b2dcfda09",
+    "verdict": "PASS"
+  }
+}

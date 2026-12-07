@@ -26,6 +26,24 @@ requires a separate assessment.
 | Third-party actions pinned by commit SHA | Policy, enforced on every workflow | Repository policy; review requirement in the CI change | Workflow review plus a static check for `uses:` refs that are not full SHAs |
 | Dependabot malware alerts | Manual step pending | GitHub UI: Settings → Code security → Dependabot alerts → Malware alerts | UI state; no REST field exists yet (upstream `github/rest-api-description` issue 6251) |
 
+## Verified public release state
+
+## Verified public release state
+
+The repository is public, the default branch is `main`, and no self-hosted runners are registered.
+Branch protection on `main` requires the `build-and-test` status check, one approving review with stale
+review dismissal, no force pushes and no branch deletion. Dependabot vulnerability alerts and security
+updates are enabled, the open Dependabot alert count is zero, secret scanning and push protection are
+enabled, and the open secret-scanning alert count is zero. Dependabot version updates are declared in
+`.github/dependabot.yml`. The release path additionally requires both `CI` and `Analytics E2E` green on
+the exact candidate SHA through the publication guard, so a repository status context for the
+dispatched analytical workflow is not needed for PR merges.
+
+Dependabot malware alerts are exposed only as a UI toggle under the Dependabot alerts configuration;
+GitHub does not publish a REST field for that toggle. The release sign-off records the manual UI check
+separately from the API-verifiable controls. The machine-readable snapshot of the current API-verifiable
+state is `evidence/examples/v1.4.1/repository-governance.json`.
+
 ## Branch protection on `main`
 
 The protected branch requires a pull request with one approving review, a linear commit history,
