@@ -13,11 +13,14 @@ from __future__ import annotations
 import argparse
 import json
 import pathlib
+import subprocess
 import sys
 import urllib.error
 import urllib.request
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "scripts"))
+import release_guard  # noqa: E402
 REPO = "SergeyGer/Resilient-Core-Trading"
 
 
@@ -64,13 +67,46 @@ def main() -> int:
     parser.add_argument("--prerelease", action="store_true")
     parser.add_argument("--with-media", action="store_true",
                         help="attach the demonstration video and social preview")
+    parser.add_argument("--branch", default="main", help="required candidate branch")
+    parser.add_argument("--guard-out", default=None,
+                        help="path for the machine-readable guard evidence")
     args = parser.parse_args()
     token = load_token()
+    # Publication is bound to the tested commit: resolve the tag and require green required jobs
+    # for exactly that SHA before creating or updating the public release.
+    tag_sha = subprocess.run(["git", "rev-list", "-n", "1", args.tag], cwd=str(ROOT),
+                             capture_output=True, text=True, check=False).stdout.strip()
+    if not tag_sha:
+        print(f"publication blocked: tag {args.tag} does not resolve to a commit")
+        return 2
+    guard = release_guard.ReleaseGuard(token=token, branch=args.branch)
+    try:
+        guard_report = guard.evaluate(tag_sha)
+    except release_guard.GuardBlocked as error:
+        print(f"publication blocked: {error}")
+        return 2
+    guard_path = pathlib.Path(args.guard_out) if args.guard_out else (
+        ROOT / "artifacts" / f"release-guard-{tag_sha}.json")
+    guard_path.parent.mkdir(parents=True, exist_ok=True)
+    guard_path.write_text(json.dumps(guard_report, indent=2) + "\n")
+    if guard_report["verdict"] != "PASS":
+        print("publication blocked by the release guard; evidence: " + str(guard_path))
+        for reason in guard_report["blocking_reasons"]:
+            print("  - " + reason)
+        return 2
+    guard_rows = "\n".join(
+        f"| {entry['name']} | [{entry.get('run_id')}]({entry.get('html_url')}) | "
+        f"{entry.get('conclusion')} |"
+        for entry in guard_report["workflows"])
     client = GitHub(token)
     notes_path = ROOT / "releases" / args.tag / "README.md"
     if not notes_path.exists():
         raise SystemExit(f"release notes missing: {notes_path}")
     body = notes_path.read_text()
+    body += ("\n\n---\n\n## Publication guard\n\n"
+             f"Candidate `{tag_sha}` on `{guard_report['required_branch']}`: **"
+             f"{guard_report['verdict']}**. Required workflows:\n\n"
+             "| Workflow | Run | Conclusion |\n| --- | --- | --- |\n" + guard_rows + "\n")
     asset_rows = [
         (f"`resilient-core-trading-{args.tag}-evidence.zip`",
          "Acceptance and gate run directories with the independent verdicts"),

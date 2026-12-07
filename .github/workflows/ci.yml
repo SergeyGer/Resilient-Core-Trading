@@ -48,6 +48,31 @@ jobs:
       - name: Start the core Compose profile
         run: docker compose -f deploy/compose/docker-compose.core.yml up -d --wait
 
+      - name: Record clean environment and database image
+        run: |
+          mkdir -p runs/ci-environment
+          python3 - <<'PY'
+          import json, subprocess
+          def out(*command):
+              try:
+                  return subprocess.run(command, capture_output=True, text=True, check=False).stdout.strip()
+              except Exception as error:
+                  return f"unavailable: {error}"
+          record = {
+              "workflow": "CI",
+              "head_sha": subprocess.run(["git", "rev-parse", "HEAD"], capture_output=True,
+                                          text=True, check=False).stdout.strip(),
+              "java": out("java", "-version"),
+              "python": out("python3", "--version"),
+              "docker": out("docker", "version", "--format", "{{.Server.Version}}"),
+              "compose_file": "deploy/compose/docker-compose.core.yml",
+              "images": out("docker", "compose", "-f", "deploy/compose/docker-compose.core.yml", "images"),
+              "journal_schema": out("docker", "exec", "rct-journal", "psql", "-U", "resilient",
+                                    "-d", "resilient", "-t", "-A", "-c", "select version()"),
+          }
+          open("runs/ci-environment/environment.json", "w").write(json.dumps(record, indent=2) + "\n")
+          PY
+
       - name: Build and static compile checks
         run: mvn -B -q -DskipTests package
 
@@ -62,6 +87,12 @@ jobs:
 
       - name: Unit, property, oracle and journal integration tests
         run: mvn -B test
+
+      - name: Preserve test reports for release evidence
+        if: always()
+        run: |
+          mkdir -p runs/ci-surefire
+          cp -r services/*/target/surefire-reports runs/ci-surefire/ 2>/dev/null || true
 
       - name: Independent verifier suite
         run: python3 -m unittest discover -s tests/verification -p 'test_*.py' -v

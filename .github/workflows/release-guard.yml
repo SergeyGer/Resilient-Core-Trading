@@ -1,0 +1,48 @@
+name: Release guard
+
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Release tag to guard (for example v1.4.1)
+        required: true
+        type: string
+
+permissions:
+  actions: read
+  contents: read
+
+concurrency:
+  group: release-guard-${{ inputs.tag }}
+  cancel-in-progress: false
+
+jobs:
+  guard:
+    name: required-jobs-guard
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+
+      - name: Evaluate the tested-SHA guard
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: python3 scripts/release_guard.py --tag "${{ inputs.tag }}" --out runs/release-guard/guard.json
+
+      - name: Upload guard evidence
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: release-guard-evidence
+          path: runs/release-guard/
+          if-no-files-found: ignore
+          retention-days: 30

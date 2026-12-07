@@ -3,7 +3,9 @@ package com.resilientcore.engine;
 import com.resilientcore.domain.Json;
 import com.resilientcore.domain.PlaceLimitCommand;
 import com.resilientcore.domain.Side;
+import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.Assumptions;
+import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
 import java.nio.file.Files;
@@ -27,15 +29,63 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  */
 class JournalEngineIntegrationTest {
     private static final String BOOK = "EURUSD";
+    private static final String USER =
+            System.getenv().getOrDefault("JOURNAL_USER", "resilient");
+    private static final String PASSWORD =
+            System.getenv().getOrDefault("JOURNAL_PASSWORD", "resilient-local");
+
+    private static String baseUrl;
+    private static String schema;
+    private static String testUrl;
+
+    /**
+     * Isolates this test class in its own PostgreSQL schema.
+     *
+     * <p>CI points the suite at a fresh database; the production migration runs before any fixture
+     * cleanup, otherwise the cleanup would query tables that do not exist yet. A per-class schema also
+     * keeps shared identity rows away from other test classes and concurrent runs.</p>
+     */
+    @BeforeAll
+    static void createIsolatedSchema() throws Exception {
+        baseUrl = System.getenv("JOURNAL_TEST_URL");
+        Assumptions.assumeTrue(baseUrl != null && !baseUrl.isBlank(),
+                "JOURNAL_TEST_URL is not configured");
+        schema = "journal_it_" + UUID.randomUUID().toString().replace("-", "").substring(0, 12);
+        try (Connection connection = DriverManager.getConnection(baseUrl, USER, PASSWORD);
+             Statement statement = connection.createStatement()) {
+            statement.execute("create schema " + schema);
+        }
+        testUrl = withCurrentSchema(baseUrl, schema);
+        JournalEngine.migrateSchema(config("it-bootstrap"));
+    }
+
+    @AfterAll
+    static void dropIsolatedSchema() {
+        dropSchema(baseUrl, schema);
+    }
+
+    private static String withCurrentSchema(String url, String currentSchema) {
+        if (currentSchema == null || currentSchema.isBlank()) {
+            return url;
+        }
+        return url + (url.contains("?") ? "&" : "?") + "currentSchema=" + currentSchema;
+    }
+
+    private static void dropSchema(String base, String name) {
+        if (base == null || base.isBlank() || name == null || name.isBlank()) {
+            return;
+        }
+        try (Connection connection = DriverManager.getConnection(base, USER, PASSWORD);
+             Statement statement = connection.createStatement()) {
+            statement.execute("drop schema if exists " + name + " cascade");
+        } catch (Exception ignored) {
+            // The test database may already be gone in a disposable CI environment.
+        }
+    }
 
     private static EngineConfig config(String session) {
-        String url = System.getenv("JOURNAL_TEST_URL");
-        Assumptions.assumeTrue(url != null && !url.isBlank(), "JOURNAL_TEST_URL is not configured");
-        return new EngineConfig(
-                url,
-                System.getenv().getOrDefault("JOURNAL_USER", "resilient"),
-                System.getenv().getOrDefault("JOURNAL_PASSWORD", "resilient-local"),
-                BOOK, session, "it-engine", 30);
+        Assumptions.assumeTrue(testUrl != null, "JOURNAL_TEST_URL is not configured");
+        return new EngineConfig(testUrl, USER, PASSWORD, BOOK, session, "it-engine", 30);
     }
 
     private static String freshSession(String prefix) {
@@ -49,13 +99,10 @@ class JournalEngineIntegrationTest {
 
     @org.junit.jupiter.api.BeforeEach
     void clearRetainedCommandIdentity() throws Exception {
-        String url = System.getenv("JOURNAL_TEST_URL");
-        if (url == null || url.isBlank()) {
+        if (testUrl == null) {
             return;
         }
-        try (Connection connection = DriverManager.getConnection(url,
-                System.getenv().getOrDefault("JOURNAL_USER", "resilient"),
-                System.getenv().getOrDefault("JOURNAL_PASSWORD", "resilient-local"));
+        try (Connection connection = DriverManager.getConnection(testUrl, USER, PASSWORD);
              Statement statement = connection.createStatement()) {
             statement.execute("delete from journal_command_identity");
             statement.execute("delete from journal_command_identity_collision");
@@ -273,10 +320,7 @@ class JournalEngineIntegrationTest {
             engine.submit(place(config, 1, "S1", Side.SELL, 11_000L, 300L));
             engine.submit(place(config, 2, "B", Side.BUY, 11_000L, 100L));
         }
-        String url = System.getenv("JOURNAL_TEST_URL");
-        try (Connection connection = DriverManager.getConnection(url,
-                System.getenv().getOrDefault("JOURNAL_USER", "resilient"),
-                System.getenv().getOrDefault("JOURNAL_PASSWORD", "resilient-local"))) {
+        try (Connection connection = DriverManager.getConnection(testUrl, USER, PASSWORD)) {
             try (PreparedStatement statement = connection.prepareStatement(
                     "delete from journal_event where book_id = ? and session_id = ? "
                             + "and command_seq = 2 and event_index = 1")) {
@@ -288,6 +332,36 @@ class JournalEngineIntegrationTest {
         ReplayBlockedException blocked = assertThrows(ReplayBlockedException.class,
                 () -> JournalEngine.open(config));
         assertEquals(2L, blocked.firstFailingSequence());
+    }
+
+    @Test
+    void freshSchemaBootstrapsThroughMigrationAndSurvivesASecondRun() throws Exception {
+        String fresh = "journal_it_fresh_" + UUID.randomUUID().toString().replace("-", "");
+        try (Connection connection = DriverManager.getConnection(baseUrl, USER, PASSWORD);
+             Statement statement = connection.createStatement()) {
+            statement.execute("create schema " + fresh);
+        }
+        EngineConfig bootConfig = new EngineConfig(withCurrentSchema(baseUrl, fresh), USER, PASSWORD,
+                BOOK, freshSession("it-fresh"), "it-engine", 30);
+        try {
+            // First boot: the production migration path creates the schema before any fixture is used.
+            JournalEngine.migrateSchema(bootConfig);
+            try (JournalEngine engine = JournalEngine.open(bootConfig)) {
+                engine.reset();
+                Map<String, Object> accepted = engine.submit(place(bootConfig, 1, "S1", Side.SELL,
+                        11_000L, 300L));
+                assertEquals("ACCEPTED", accepted.get("outcome"));
+            }
+            // Second run against the same schema: migration is idempotent and recovery stays exact.
+            JournalEngine.migrateSchema(bootConfig);
+            try (JournalEngine engine = JournalEngine.open(bootConfig)) {
+                Map<String, Object> replay = engine.verifyReplay();
+                assertEquals("OK", replay.get("status"));
+                assertTrue((long) engine.recoverySummary().get("last_sequence") >= 1L);
+            }
+        } finally {
+            dropSchema(baseUrl, fresh);
+        }
     }
 
     @Test
@@ -303,9 +377,7 @@ class JournalEngineIntegrationTest {
             engine.snapshot();
             hashBefore = String.valueOf(engine.recoverySummary().get("book_hash"));
         }
-        try (Connection connection = DriverManager.getConnection(System.getenv("JOURNAL_TEST_URL"),
-                System.getenv().getOrDefault("JOURNAL_USER", "resilient"),
-                System.getenv().getOrDefault("JOURNAL_PASSWORD", "resilient-local"))) {
+        try (Connection connection = DriverManager.getConnection(testUrl, USER, PASSWORD)) {
             execute(connection, "update journal_snapshot set checksum = 'damaged' where book_id = '"
                     + BOOK + "' and session_id = '" + config.sessionId() + "' and snapshot_seq = 2");
         }

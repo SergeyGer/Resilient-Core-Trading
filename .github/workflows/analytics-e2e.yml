@@ -7,6 +7,11 @@ name: Analytics E2E
 
 on:
   workflow_dispatch:
+    inputs:
+      candidate_sha:
+        description: Candidate commit SHA to analyse (empty = the dispatched ref tip)
+        required: false
+        type: string
   schedule:
     - cron: "41 4 * * 4"
 
@@ -29,11 +34,14 @@ jobs:
       KAFKA_BOOTSTRAP_SERVERS: 127.0.0.1:9092
       SCHEMA_REGISTRY_URL: http://127.0.0.1:8081
       ENGINE_OWNER: analytics-ci
+      CANDIDATE_SHA: ${{ github.event.inputs.candidate_sha || github.sha }}
     steps:
       - name: Check out repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+          ref: ${{ github.event.inputs.candidate_sha || github.sha }}
+          fetch-depth: 0
 
       - name: Set up Java 21
         uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
@@ -46,6 +54,31 @@ jobs:
         uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: "3.12"
+
+      - name: Record candidate and clean environment
+        run: |
+          mkdir -p runs/analytics-e2e
+          python3 - <<'PY'
+          import json, os, subprocess
+          def out(*command):
+              try:
+                  return subprocess.run(command, capture_output=True, text=True, check=False).stdout.strip()
+              except Exception as error:
+                  return f"unavailable: {error}"
+          record = {
+              "workflow": "Analytics E2E",
+              "candidate_sha": subprocess.run(["git", "rev-parse", "HEAD"], capture_output=True,
+                                               text=True, check=False).stdout.strip(),
+              "requested_sha": os.environ.get("CANDIDATE_SHA", ""),
+              "github_sha": os.environ.get("GITHUB_SHA", ""),
+              "github_ref": os.environ.get("GITHUB_REF", ""),
+              "java": out("java", "-version"),
+              "python": out("python3", "--version"),
+              "docker": out("docker", "version", "--format", "{{.Server.Version}}"),
+              "postgres_image": "postgres:16-alpine",
+          }
+          open("runs/analytics-e2e/environment.json", "w").write(json.dumps(record, indent=2) + "\n")
+          PY
 
       - name: Build all services
         run: mvn -B -q -DskipTests package
