@@ -1,0 +1,73 @@
+{
+  "schema_version": 1,
+  "index_builder": "scripts/evidence_index.py",
+  "candidate_fixture_sha": "cccccccccccccccccccccccccccccccccccccccc",
+  "controls": [
+    {
+      "name": "positive: clean directory with final index",
+      "expected": "PASS",
+      "actual": "PASS",
+      "passed": true,
+      "detail": []
+    },
+    {
+      "name": "negative: one corrupted byte",
+      "expected": "FAIL",
+      "actual": "FAIL",
+      "passed": true,
+      "detail": [
+        "checksums.digest.resilient-core-trading-v1.4.2-demo.mp4",
+        "index.asset.resilient-core-trading-v1.4.2-demo.mp4.size",
+        "index.asset.resilient-core-trading-v1.4.2-demo.mp4.sha256"
+      ]
+    },
+    {
+      "name": "negative: substituted prior guard",
+      "expected": "FAIL",
+      "actual": "FAIL",
+      "passed": true,
+      "detail": [
+        "checksums.digest.resilient-core-trading-v1.4.2-release-guard.json",
+        "index.asset.resilient-core-trading-v1.4.2-release-guard.json.sha256"
+      ]
+    },
+    {
+      "name": "negative: missing published asset",
+      "expected": "FAIL",
+      "actual": "FAIL",
+      "passed": true,
+      "detail": [
+        "checksums.digest.resilient-core-trading-v1.4.2-film.srt",
+        "index.asset.resilient-core-trading-v1.4.2-film.srt.exists"
+      ]
+    },
+    {
+      "name": "negative: unindexed file",
+      "expected": "FAIL",
+      "actual": "FAIL",
+      "passed": true,
+      "detail": [
+        "clean_directory.no_unexpected_files"
+      ]
+    },
+    {
+      "name": "negative: candidate SHA mismatch",
+      "expected": "FAIL",
+      "actual": "FAIL",
+      "passed": true,
+      "detail": [
+        "index.expected_sha"
+      ]
+    },
+    {
+      "name": "negative: index listed inside itself",
+      "expected": "ERROR",
+      "actual": "ERROR",
+      "passed": true,
+      "detail": [
+        "invalid or self-referential asset name: 'resilient-core-trading-v1.4.2-evidence-index.json'"
+      ]
+    }
+  ],
+  "verdict": "PASS"
+}

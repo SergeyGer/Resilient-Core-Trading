@@ -108,6 +108,9 @@ jobs:
       - name: Publication guard positive/negative controls
         run: python3 scripts/guard_controls.py --out artifacts/guard-controls.json
 
+      - name: Evidence index clean-directory controls
+        run: python3 scripts/evidence_index_controls.py --out artifacts/evidence-index-controls.json
+
       - name: Acceptance fixtures end to end
         run: |
           python3 scripts/demo.py
@@ -133,6 +136,7 @@ jobs:
           path: |
             runs/
             artifacts/guard-controls.json
+            artifacts/evidence-index-controls.json
           if-no-files-found: ignore
           retention-days: 14
 
