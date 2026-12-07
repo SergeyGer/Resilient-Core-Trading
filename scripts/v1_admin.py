@@ -497,6 +497,9 @@ def ensure_up() -> None:
         up()
         return
     env = host_env()
+    # The relay seeds reference limits from the journal schema. On a fresh analytical profile only
+    # Compose has run, so apply the production engine migration before the relay/limits step.
+    run(["java", "-jar", str(common.ENGINE_JAR), "migrate"], env=env, timeout=180)
     if not wait_http(f"http://127.0.0.1:{RELAY_STATUS_PORT}/status", 1):
         start_relay(env)
         wait_http(f"http://127.0.0.1:{RELAY_STATUS_PORT}/status", 120)
@@ -539,6 +542,9 @@ def ensure_up() -> None:
 def ensure_analytics(application_id: str | None = None) -> None:
     """Starts the relay/streams/sentinel and connector if they are not running (engines untouched)."""
     env = host_env()
+    # The relay seeds reference limits from the journal schema. On a fresh analytical profile only
+    # Compose has run, so apply the production engine migration before the relay/limits step.
+    run(["java", "-jar", str(common.ENGINE_JAR), "migrate"], env=env, timeout=180)
     if not wait_http(f"http://127.0.0.1:{RELAY_STATUS_PORT}/status", 1):
         start_relay(env)
         wait_http(f"http://127.0.0.1:{RELAY_STATUS_PORT}/status", 120)
