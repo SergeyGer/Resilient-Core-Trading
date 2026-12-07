@@ -114,7 +114,9 @@ final class TradingService extends TradingGatewayGrpc.TradingGatewayImplBase {
             requireText(request.getCommandId(), "command_id");
             String query = "client_id=" + encode(claims.clientId())
                     + "&command_id=" + encode(request.getCommandId());
-            Map<String, Object> view = router.get("/v1/commands", query);
+            // The engine exposes POST /v1/commands and GET /v1/commands/{client}/{command};
+            // the trailing slash selects the read handler while the query carries the lookup keys.
+            Map<String, Object> view = router.get("/v1/commands/", query);
             Map<String, Object> receipt = Json.asObject(view.get("receipt"));
             observer.onNext(toReceipt(receipt));
             observer.onCompleted();
@@ -235,6 +237,8 @@ final class TradingService extends TradingGatewayGrpc.TradingGatewayImplBase {
         builder.setRequestDigest(text(receipt.get("request_digest")));
         builder.setBusinessOutcome(text(receipt.get("business_outcome")));
         builder.setBusinessOutcomeUnknownReason(text(receipt.get("business_outcome_unknown_reason")));
+        builder.setExistingSessionId(text(receipt.get("existing_session_id")));
+        builder.setExistingCommandSeq(longValue(receipt.get("existing_command_seq")));
         builder.setEpoch(longValue(receipt.get("_epoch")));
         builder.setServedBy(text(receipt.get("_served_by")));
         Object deliveryValue = receipt.get("delivery");

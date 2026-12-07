@@ -468,6 +468,10 @@ public final class ClientMain {
             output.put("business_outcome_unknown_reason",
                     receipt.getBusinessOutcomeUnknownReason());
         }
+        if (!receipt.getExistingSessionId().isBlank()) {
+            output.put("existing_session_id", receipt.getExistingSessionId());
+            output.put("existing_command_seq", receipt.getExistingCommandSeq());
+        }
         output.put("book_id", receipt.getBookId());
         output.put("session_id", receipt.getSessionId());
         output.put("client_id", receipt.getClientId());

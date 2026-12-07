@@ -82,6 +82,9 @@ message CommandReceipt {
   string business_outcome = 17;
   // Present when business_outcome is UNKNOWN, naming the ambiguity explicitly.
   string business_outcome_unknown_reason = 18;
+  // Conflict context: the retained command that occupies the same identity.
+  string existing_session_id = 19;
+  int64 existing_command_seq = 20;
 }
 
 // Versioned delivery metadata: retry and serving-node facts are separate from business fields.
