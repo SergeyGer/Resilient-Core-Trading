@@ -59,7 +59,8 @@
     <div class="card"><h2>Operator replay</h2><p>Read-only replay of the selected buyer with both current-run verifier results and server-side mutation denial.</p></div>
   </div>
   <div class="meta" id="meta">
-    Release <code>v1.4.2</code> · candidate SHA <code id="sha">published with the tag</code> ·
+    Release <code>v1.4.2</code> · candidate SHA
+    <code id="sha-fallback">bbf6916d1b88837176070d5b2bcac075ed5d484c</code> ·
     recorded run <code>v142-recording-20260712T152231Z-75562a</code> ·
     English captions <code>film.vtt</code>
   </div>
@@ -74,7 +75,7 @@
   // The candidate SHA is written into this page by the release handoff.
   fetch('release-meta.json', {cache:'no-store'}).then(r => r.ok ? r.json() : null).then(meta => {
     if (!meta) return;
-    document.getElementById('sha').textContent = meta.sha || '—';
+    document.getElementById('sha').textContent = meta.sha || '—'; 
     document.getElementById('meta').innerHTML =
       'Release <code>' + meta.tag + '</code> · candidate SHA <code id="sha">' + meta.sha +
       '</code> · recorded run <code>' + meta.run_id + '</code> · English captions <code>film.vtt</code>';
