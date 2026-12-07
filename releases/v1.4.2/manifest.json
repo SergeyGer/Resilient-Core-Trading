@@ -4,7 +4,6 @@
   "baseline": "v1.4.1",
   "scope": "Presentation and evidence corrective patch",
   "repository": "https://github.com/SergeyGer/Resilient-Core-Trading",
-  "code_candidate_sha": "ecc4b4e100ca53d6743ede6c7cf4e309f8e85093",
   "candidate_policy": "The tag commit is the tested candidate; the attached publication guard records its exact full SHA, required workflow URLs and witness validation.",
   "gates": [
     {
@@ -164,5 +163,6 @@
     "python3 scripts/verify_v142_media.py --negative-control",
     "python3 scripts/evidence_index.py verify --index <published-index> --assets-dir <clean-dir> --expected-sha <tag-sha>"
   ],
-  "notes": "v1.4.0 and v1.4.1 are preserved as historical releases. The presentation sign-off from their review is satisfied by this patch; no earlier tag was moved."
+  "notes": "v1.4.0 and v1.4.1 are preserved as historical releases. The presentation sign-off from their review is satisfied by this patch; no earlier tag was moved.",
+  "candidate_sha_policy": "The annotated tag commit is the tested candidate. The attached publication guard records its exact full SHA and both required workflow URLs; the authoritative evidence index repeats the exact SHA. No secondary candidate identifier is used."
 }
