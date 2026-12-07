@@ -123,7 +123,7 @@
     }
   ],
   "source_sha": "2dc7171a14d5389ec76e1025bca76766a507c327",
-  "wiki_revision": "15ebaa9b422c92c7a14556ed8015fed0f4143c2b",
+  "wiki_revision": "41126eaa0e2b4887fc6eced2d789e162398c0875",
   "wiki_published": true,
   "checks": {
     "seven_sources_present": true,
@@ -160,5 +160,11 @@
     "docs/wiki/images/d5-observability-evidence.png": "4e7a0409fa6dde1817291686acf191267580cc40192f299fb16cb5b0eae6f2ed",
     "docs/wiki/images/d5-observability-evidence.svg": "c2f6a98b630a87e7aeb88623fe2926ab1bebfbda5bcfb94fdfdc54798016cc9f",
     "deploy/diagrams/d5-observability-evidence.mmd": "4408c0568d10a8b467eb46aac21b3d761eeb9b659c284b058a14d0868db75494"
-  }
+  },
+  "wiki_revision_history": [
+    {
+      "revision": "41126eaa0e2b4887fc6eced2d789e162398c0875",
+      "content": "film and replay links added to overview"
+    }
+  ]
 }
