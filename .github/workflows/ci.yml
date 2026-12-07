@@ -105,6 +105,9 @@ jobs:
       - name: Documentation, link and date checks
         run: python3 scripts/check_docs.py
 
+      - name: Publication guard positive/negative controls
+        run: python3 scripts/guard_controls.py --out artifacts/guard-controls.json
+
       - name: Acceptance fixtures end to end
         run: |
           python3 scripts/demo.py
@@ -127,7 +130,9 @@ jobs:
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: ci-evidence
-          path: runs/
+          path: |
+            runs/
+            artifacts/guard-controls.json
           if-no-files-found: ignore
           retention-days: 14
 

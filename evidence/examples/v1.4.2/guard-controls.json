@@ -1,0 +1,843 @@
+{
+  "schema_version": 1,
+  "guard": "scripts/release_guard.py",
+  "witness_validator": "scripts/f07_witness.py",
+  "candidate_fixture_sha": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+  "controls": [
+    {
+      "name": "positive: green workflows and complete F07 witness",
+      "expected": "PASS",
+      "actual": "PASS",
+      "passed": true,
+      "blocking_reasons": [],
+      "f07_witness": {
+        "artifact": "f07-publication-witness",
+        "run_id": 2,
+        "status": "PASS",
+        "validation": {
+          "schema_version": 1,
+          "expected_sha": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "candidate_sha": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "witness_verdict": "PASS",
+          "checks": [
+            {
+              "name": "witness.schema",
+              "status": "PASS",
+              "detail": "schema_version=1"
+            },
+            {
+              "name": "witness.type",
+              "status": "PASS",
+              "detail": "type=F07_SAME_OFFSET_SINK_CRASH"
+            },
+            {
+              "name": "witness.candidate_sha",
+              "status": "PASS",
+              "detail": "candidate=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa expected=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+            },
+            {
+              "name": "witness.run_id",
+              "status": "PASS",
+              "detail": "run_id=guard-control-run"
+            },
+            {
+              "name": "witness.topic",
+              "status": "PASS",
+              "detail": "topic=executions.raw.v1"
+            },
+            {
+              "name": "witness.partition",
+              "status": "PASS",
+              "detail": "partition=2"
+            },
+            {
+              "name": "witness.target_offset",
+              "status": "PASS",
+              "detail": "target_offset=1"
+            },
+            {
+              "name": "witness.target_execution",
+              "status": "PASS",
+              "detail": "target_execution_id=fx1/3/2"
+            },
+            {
+              "name": "witness.consumer_group",
+              "status": "PASS",
+              "detail": "consumer_group=connect-analytics-sink"
+            },
+            {
+              "name": "witness.same_consumer_group",
+              "status": "PASS",
+              "detail": "same_consumer_group=True"
+            },
+            {
+              "name": "witness.insert_before_commit",
+              "status": "PASS",
+              "detail": "insert_before_commit=True"
+            },
+            {
+              "name": "witness.same_offset_delivery_attempts",
+              "status": "PASS",
+              "detail": "same_offset_delivery_attempts=2"
+            },
+            {
+              "name": "witness.offset_uncommitted_before_crash",
+              "status": "PASS",
+              "detail": "at_crash=None target=1"
+            },
+            {
+              "name": "witness.offset_committed_after_recovery",
+              "status": "PASS",
+              "detail": "after=2 target=1"
+            },
+            {
+              "name": "witness.physical_rows_increased",
+              "status": "PASS",
+              "detail": "rows 1 -> 2"
+            },
+            {
+              "name": "witness.unique_executions",
+              "status": "PASS",
+              "detail": "unique_executions=2"
+            },
+            {
+              "name": "witness.turnover",
+              "status": "PASS",
+              "detail": "turnover_usd_cents=6600000"
+            },
+            {
+              "name": "witness.core_verifier",
+              "status": "PASS",
+              "detail": "core=PASS"
+            },
+            {
+              "name": "witness.analytics_verifier",
+              "status": "PASS",
+              "detail": "analytics=PASS"
+            },
+            {
+              "name": "witness.required_checks",
+              "status": "PASS",
+              "detail": "required_checks_present=True"
+            },
+            {
+              "name": "witness.verdict",
+              "status": "PASS",
+              "detail": "verdict=PASS"
+            }
+          ],
+          "verdict": "PASS"
+        },
+        "witness": {
+          "schema_version": 1,
+          "type": "F07_SAME_OFFSET_SINK_CRASH",
+          "candidate_sha": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "run_id": "guard-control-run",
+          "topic": "executions.raw.v1",
+          "partition": 2,
+          "target_offset": 1,
+          "target_execution_id": "fx1/3/2",
+          "consumer_group": "connect-analytics-sink",
+          "same_consumer_group": true,
+          "insert_before_commit": true,
+          "committed_next_offset_before_crash": null,
+          "committed_next_offset_at_crash": null,
+          "committed_next_offset_after_recovery": 2,
+          "same_offset_delivery_attempts": 2,
+          "physical_rows_before_recovery": 1,
+          "physical_rows_after_recovery": 2,
+          "unique_executions": 2,
+          "turnover_usd_cents": 6600000,
+          "source_deliveries": 3,
+          "verifiers": {
+            "core": "PASS",
+            "analytics": "PASS"
+          },
+          "required_checks_present": true,
+          "required_checks": [
+            "F07.insert_visible_before_commit"
+          ],
+          "verdict": "PASS"
+        },
+        "artifact_sha256": "208f56aae4943f8091d1193e368cd606087cecd1d7c29b69ca1fdc1d42b16961"
+      }
+    },
+    {
+      "name": "negative: F07 witness artifact missing",
+      "expected": "BLOCKED",
+      "actual": "BLOCKED",
+      "passed": true,
+      "blocking_reasons": [
+        "F07 witness: artifact f07-publication-witness is missing from Analytics E2E run 2"
+      ],
+      "f07_witness": {
+        "artifact": "f07-publication-witness",
+        "run_id": 2,
+        "status": "MISSING",
+        "validation": null,
+        "witness": null,
+        "reason": "artifact missing"
+      }
+    },
+    {
+      "name": "negative: F07 witness verdict FAIL",
+      "expected": "BLOCKED",
+      "actual": "BLOCKED",
+      "passed": true,
+      "blocking_reasons": [
+        "F07 witness: validation BLOCKED: witness.verdict (verdict=FAIL)"
+      ],
+      "f07_witness": {
+        "artifact": "f07-publication-witness",
+        "run_id": 2,
+        "status": "BLOCKED",
+        "validation": {
+          "schema_version": 1,
+          "expected_sha": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "candidate_sha": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "witness_verdict": "FAIL",
+          "checks": [
+            {
+              "name": "witness.schema",
+              "status": "PASS",
+              "detail": "schema_version=1"
+            },
+            {
+              "name": "witness.type",
+              "status": "PASS",
+              "detail": "type=F07_SAME_OFFSET_SINK_CRASH"
+            },
+            {
+              "name": "witness.candidate_sha",
+              "status": "PASS",
+              "detail": "candidate=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa expected=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+            },
+            {
+              "name": "witness.run_id",
+              "status": "PASS",
+              "detail": "run_id=guard-control-run"
+            },
+            {
+              "name": "witness.topic",
+              "status": "PASS",
+              "detail": "topic=executions.raw.v1"
+            },
+            {
+              "name": "witness.partition",
+              "status": "PASS",
+              "detail": "partition=2"
+            },
+            {
+              "name": "witness.target_offset",
+              "status": "PASS",
+              "detail": "target_offset=1"
+            },
+            {
+              "name": "witness.target_execution",
+              "status": "PASS",
+              "detail": "target_execution_id=fx1/3/2"
+            },
+            {
+              "name": "witness.consumer_group",
+              "status": "PASS",
+              "detail": "consumer_group=connect-analytics-sink"
+            },
+            {
+              "name": "witness.same_consumer_group",
+              "status": "PASS",
+              "detail": "same_consumer_group=True"
+            },
+            {
+              "name": "witness.insert_before_commit",
+              "status": "PASS",
+              "detail": "insert_before_commit=True"
+            },
+            {
+              "name": "witness.same_offset_delivery_attempts",
+              "status": "PASS",
+              "detail": "same_offset_delivery_attempts=2"
+            },
+            {
+              "name": "witness.offset_uncommitted_before_crash",
+              "status": "PASS",
+              "detail": "at_crash=None target=1"
+            },
+            {
+              "name": "witness.offset_committed_after_recovery",
+              "status": "PASS",
+              "detail": "after=2 target=1"
+            },
+            {
+              "name": "witness.physical_rows_increased",
+              "status": "PASS",
+              "detail": "rows 1 -> 2"
+            },
+            {
+              "name": "witness.unique_executions",
+              "status": "PASS",
+              "detail": "unique_executions=2"
+            },
+            {
+              "name": "witness.turnover",
+              "status": "PASS",
+              "detail": "turnover_usd_cents=6600000"
+            },
+            {
+              "name": "witness.core_verifier",
+              "status": "PASS",
+              "detail": "core=PASS"
+            },
+            {
+              "name": "witness.analytics_verifier",
+              "status": "PASS",
+              "detail": "analytics=PASS"
+            },
+            {
+              "name": "witness.required_checks",
+              "status": "PASS",
+              "detail": "required_checks_present=True"
+            },
+            {
+              "name": "witness.verdict",
+              "status": "FAIL",
+              "detail": "verdict=FAIL"
+            }
+          ],
+          "verdict": "BLOCKED"
+        },
+        "witness": {
+          "schema_version": 1,
+          "type": "F07_SAME_OFFSET_SINK_CRASH",
+          "candidate_sha": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "run_id": "guard-control-run",
+          "topic": "executions.raw.v1",
+          "partition": 2,
+          "target_offset": 1,
+          "target_execution_id": "fx1/3/2",
+          "consumer_group": "connect-analytics-sink",
+          "same_consumer_group": true,
+          "insert_before_commit": true,
+          "committed_next_offset_before_crash": null,
+          "committed_next_offset_at_crash": null,
+          "committed_next_offset_after_recovery": 2,
+          "same_offset_delivery_attempts": 2,
+          "physical_rows_before_recovery": 1,
+          "physical_rows_after_recovery": 2,
+          "unique_executions": 2,
+          "turnover_usd_cents": 6600000,
+          "source_deliveries": 3,
+          "verifiers": {
+            "core": "PASS",
+            "analytics": "PASS"
+          },
+          "required_checks_present": true,
+          "required_checks": [
+            "F07.insert_visible_before_commit"
+          ],
+          "verdict": "FAIL"
+        },
+        "artifact_sha256": "b7b1e6fa60d90cbadeaac4a490413ffea783f9ec093a5c7d682b9888ed247ba9"
+      }
+    },
+    {
+      "name": "negative: F07 witness candidate SHA mismatch",
+      "expected": "BLOCKED",
+      "actual": "BLOCKED",
+      "passed": true,
+      "blocking_reasons": [
+        "F07 witness: validation BLOCKED: witness.candidate_sha (candidate=bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb expected=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa)"
+      ],
+      "f07_witness": {
+        "artifact": "f07-publication-witness",
+        "run_id": 2,
+        "status": "BLOCKED",
+        "validation": {
+          "schema_version": 1,
+          "expected_sha": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "candidate_sha": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+          "witness_verdict": "PASS",
+          "checks": [
+            {
+              "name": "witness.schema",
+              "status": "PASS",
+              "detail": "schema_version=1"
+            },
+            {
+              "name": "witness.type",
+              "status": "PASS",
+              "detail": "type=F07_SAME_OFFSET_SINK_CRASH"
+            },
+            {
+              "name": "witness.candidate_sha",
+              "status": "FAIL",
+              "detail": "candidate=bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb expected=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+            },
+            {
+              "name": "witness.run_id",
+              "status": "PASS",
+              "detail": "run_id=guard-control-run"
+            },
+            {
+              "name": "witness.topic",
+              "status": "PASS",
+              "detail": "topic=executions.raw.v1"
+            },
+            {
+              "name": "witness.partition",
+              "status": "PASS",
+              "detail": "partition=2"
+            },
+            {
+              "name": "witness.target_offset",
+              "status": "PASS",
+              "detail": "target_offset=1"
+            },
+            {
+              "name": "witness.target_execution",
+              "status": "PASS",
+              "detail": "target_execution_id=fx1/3/2"
+            },
+            {
+              "name": "witness.consumer_group",
+              "status": "PASS",
+              "detail": "consumer_group=connect-analytics-sink"
+            },
+            {
+              "name": "witness.same_consumer_group",
+              "status": "PASS",
+              "detail": "same_consumer_group=True"
+            },
+            {
+              "name": "witness.insert_before_commit",
+              "status": "PASS",
+              "detail": "insert_before_commit=True"
+            },
+            {
+              "name": "witness.same_offset_delivery_attempts",
+              "status": "PASS",
+              "detail": "same_offset_delivery_attempts=2"
+            },
+            {
+              "name": "witness.offset_uncommitted_before_crash",
+              "status": "PASS",
+              "detail": "at_crash=None target=1"
+            },
+            {
+              "name": "witness.offset_committed_after_recovery",
+              "status": "PASS",
+              "detail": "after=2 target=1"
+            },
+            {
+              "name": "witness.physical_rows_increased",
+              "status": "PASS",
+              "detail": "rows 1 -> 2"
+            },
+            {
+              "name": "witness.unique_executions",
+              "status": "PASS",
+              "detail": "unique_executions=2"
+            },
+            {
+              "name": "witness.turnover",
+              "status": "PASS",
+              "detail": "turnover_usd_cents=6600000"
+            },
+            {
+              "name": "witness.core_verifier",
+              "status": "PASS",
+              "detail": "core=PASS"
+            },
+            {
+              "name": "witness.analytics_verifier",
+              "status": "PASS",
+              "detail": "analytics=PASS"
+            },
+            {
+              "name": "witness.required_checks",
+              "status": "PASS",
+              "detail": "required_checks_present=True"
+            },
+            {
+              "name": "witness.verdict",
+              "status": "PASS",
+              "detail": "verdict=PASS"
+            }
+          ],
+          "verdict": "BLOCKED"
+        },
+        "witness": {
+          "schema_version": 1,
+          "type": "F07_SAME_OFFSET_SINK_CRASH",
+          "candidate_sha": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+          "run_id": "guard-control-run",
+          "topic": "executions.raw.v1",
+          "partition": 2,
+          "target_offset": 1,
+          "target_execution_id": "fx1/3/2",
+          "consumer_group": "connect-analytics-sink",
+          "same_consumer_group": true,
+          "insert_before_commit": true,
+          "committed_next_offset_before_crash": null,
+          "committed_next_offset_at_crash": null,
+          "committed_next_offset_after_recovery": 2,
+          "same_offset_delivery_attempts": 2,
+          "physical_rows_before_recovery": 1,
+          "physical_rows_after_recovery": 2,
+          "unique_executions": 2,
+          "turnover_usd_cents": 6600000,
+          "source_deliveries": 3,
+          "verifiers": {
+            "core": "PASS",
+            "analytics": "PASS"
+          },
+          "required_checks_present": true,
+          "required_checks": [
+            "F07.insert_visible_before_commit"
+          ],
+          "verdict": "PASS"
+        },
+        "artifact_sha256": "d44a28a0ca68c5ce5cc1fe2efab3c448a6357948689cfc2c9bcdc5095e052989"
+      }
+    },
+    {
+      "name": "negative: corrupt F07 witness archive",
+      "expected": "BLOCKED",
+      "actual": "BLOCKED",
+      "passed": true,
+      "blocking_reasons": [
+        "F07 witness: F07 witness artifact is not a ZIP: File is not a zip file"
+      ],
+      "f07_witness": {
+        "artifact": "f07-publication-witness",
+        "run_id": 2,
+        "status": "MISSING",
+        "validation": null,
+        "witness": null,
+        "artifact_sha256": "a3989126344744ef800dbc88bf7e744853f3f2eac75c9ab3301f4e845ef22078",
+        "reason": "F07 witness artifact is not a ZIP: File is not a zip file"
+      }
+    },
+    {
+      "name": "negative: required workflow conclusion failure",
+      "expected": "BLOCKED",
+      "actual": "BLOCKED",
+      "passed": true,
+      "blocking_reasons": [
+        "Analytics E2E: run 2 concluded failure"
+      ],
+      "f07_witness": {
+        "artifact": "f07-publication-witness",
+        "run_id": 2,
+        "status": "PASS",
+        "validation": {
+          "schema_version": 1,
+          "expected_sha": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "candidate_sha": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "witness_verdict": "PASS",
+          "checks": [
+            {
+              "name": "witness.schema",
+              "status": "PASS",
+              "detail": "schema_version=1"
+            },
+            {
+              "name": "witness.type",
+              "status": "PASS",
+              "detail": "type=F07_SAME_OFFSET_SINK_CRASH"
+            },
+            {
+              "name": "witness.candidate_sha",
+              "status": "PASS",
+              "detail": "candidate=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa expected=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+            },
+            {
+              "name": "witness.run_id",
+              "status": "PASS",
+              "detail": "run_id=guard-control-run"
+            },
+            {
+              "name": "witness.topic",
+              "status": "PASS",
+              "detail": "topic=executions.raw.v1"
+            },
+            {
+              "name": "witness.partition",
+              "status": "PASS",
+              "detail": "partition=2"
+            },
+            {
+              "name": "witness.target_offset",
+              "status": "PASS",
+              "detail": "target_offset=1"
+            },
+            {
+              "name": "witness.target_execution",
+              "status": "PASS",
+              "detail": "target_execution_id=fx1/3/2"
+            },
+            {
+              "name": "witness.consumer_group",
+              "status": "PASS",
+              "detail": "consumer_group=connect-analytics-sink"
+            },
+            {
+              "name": "witness.same_consumer_group",
+              "status": "PASS",
+              "detail": "same_consumer_group=True"
+            },
+            {
+              "name": "witness.insert_before_commit",
+              "status": "PASS",
+              "detail": "insert_before_commit=True"
+            },
+            {
+              "name": "witness.same_offset_delivery_attempts",
+              "status": "PASS",
+              "detail": "same_offset_delivery_attempts=2"
+            },
+            {
+              "name": "witness.offset_uncommitted_before_crash",
+              "status": "PASS",
+              "detail": "at_crash=None target=1"
+            },
+            {
+              "name": "witness.offset_committed_after_recovery",
+              "status": "PASS",
+              "detail": "after=2 target=1"
+            },
+            {
+              "name": "witness.physical_rows_increased",
+              "status": "PASS",
+              "detail": "rows 1 -> 2"
+            },
+            {
+              "name": "witness.unique_executions",
+              "status": "PASS",
+              "detail": "unique_executions=2"
+            },
+            {
+              "name": "witness.turnover",
+              "status": "PASS",
+              "detail": "turnover_usd_cents=6600000"
+            },
+            {
+              "name": "witness.core_verifier",
+              "status": "PASS",
+              "detail": "core=PASS"
+            },
+            {
+              "name": "witness.analytics_verifier",
+              "status": "PASS",
+              "detail": "analytics=PASS"
+            },
+            {
+              "name": "witness.required_checks",
+              "status": "PASS",
+              "detail": "required_checks_present=True"
+            },
+            {
+              "name": "witness.verdict",
+              "status": "PASS",
+              "detail": "verdict=PASS"
+            }
+          ],
+          "verdict": "PASS"
+        },
+        "witness": {
+          "schema_version": 1,
+          "type": "F07_SAME_OFFSET_SINK_CRASH",
+          "candidate_sha": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "run_id": "guard-control-run",
+          "topic": "executions.raw.v1",
+          "partition": 2,
+          "target_offset": 1,
+          "target_execution_id": "fx1/3/2",
+          "consumer_group": "connect-analytics-sink",
+          "same_consumer_group": true,
+          "insert_before_commit": true,
+          "committed_next_offset_before_crash": null,
+          "committed_next_offset_at_crash": null,
+          "committed_next_offset_after_recovery": 2,
+          "same_offset_delivery_attempts": 2,
+          "physical_rows_before_recovery": 1,
+          "physical_rows_after_recovery": 2,
+          "unique_executions": 2,
+          "turnover_usd_cents": 6600000,
+          "source_deliveries": 3,
+          "verifiers": {
+            "core": "PASS",
+            "analytics": "PASS"
+          },
+          "required_checks_present": true,
+          "required_checks": [
+            "F07.insert_visible_before_commit"
+          ],
+          "verdict": "PASS"
+        },
+        "artifact_sha256": "208f56aae4943f8091d1193e368cd606087cecd1d7c29b69ca1fdc1d42b16961"
+      }
+    },
+    {
+      "name": "negative: required job skipped",
+      "expected": "BLOCKED",
+      "actual": "BLOCKED",
+      "passed": true,
+      "blocking_reasons": [
+        "CI: job candidate concluded skipped",
+        "Analytics E2E: job candidate concluded skipped"
+      ],
+      "f07_witness": {
+        "artifact": "f07-publication-witness",
+        "run_id": 2,
+        "status": "PASS",
+        "validation": {
+          "schema_version": 1,
+          "expected_sha": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "candidate_sha": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "witness_verdict": "PASS",
+          "checks": [
+            {
+              "name": "witness.schema",
+              "status": "PASS",
+              "detail": "schema_version=1"
+            },
+            {
+              "name": "witness.type",
+              "status": "PASS",
+              "detail": "type=F07_SAME_OFFSET_SINK_CRASH"
+            },
+            {
+              "name": "witness.candidate_sha",
+              "status": "PASS",
+              "detail": "candidate=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa expected=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+            },
+            {
+              "name": "witness.run_id",
+              "status": "PASS",
+              "detail": "run_id=guard-control-run"
+            },
+            {
+              "name": "witness.topic",
+              "status": "PASS",
+              "detail": "topic=executions.raw.v1"
+            },
+            {
+              "name": "witness.partition",
+              "status": "PASS",
+              "detail": "partition=2"
+            },
+            {
+              "name": "witness.target_offset",
+              "status": "PASS",
+              "detail": "target_offset=1"
+            },
+            {
+              "name": "witness.target_execution",
+              "status": "PASS",
+              "detail": "target_execution_id=fx1/3/2"
+            },
+            {
+              "name": "witness.consumer_group",
+              "status": "PASS",
+              "detail": "consumer_group=connect-analytics-sink"
+            },
+            {
+              "name": "witness.same_consumer_group",
+              "status": "PASS",
+              "detail": "same_consumer_group=True"
+            },
+            {
+              "name": "witness.insert_before_commit",
+              "status": "PASS",
+              "detail": "insert_before_commit=True"
+            },
+            {
+              "name": "witness.same_offset_delivery_attempts",
+              "status": "PASS",
+              "detail": "same_offset_delivery_attempts=2"
+            },
+            {
+              "name": "witness.offset_uncommitted_before_crash",
+              "status": "PASS",
+              "detail": "at_crash=None target=1"
+            },
+            {
+              "name": "witness.offset_committed_after_recovery",
+              "status": "PASS",
+              "detail": "after=2 target=1"
+            },
+            {
+              "name": "witness.physical_rows_increased",
+              "status": "PASS",
+              "detail": "rows 1 -> 2"
+            },
+            {
+              "name": "witness.unique_executions",
+              "status": "PASS",
+              "detail": "unique_executions=2"
+            },
+            {
+              "name": "witness.turnover",
+              "status": "PASS",
+              "detail": "turnover_usd_cents=6600000"
+            },
+            {
+              "name": "witness.core_verifier",
+              "status": "PASS",
+              "detail": "core=PASS"
+            },
+            {
+              "name": "witness.analytics_verifier",
+              "status": "PASS",
+              "detail": "analytics=PASS"
+            },
+            {
+              "name": "witness.required_checks",
+              "status": "PASS",
+              "detail": "required_checks_present=True"
+            },
+            {
+              "name": "witness.verdict",
+              "status": "PASS",
+              "detail": "verdict=PASS"
+            }
+          ],
+          "verdict": "PASS"
+        },
+        "witness": {
+          "schema_version": 1,
+          "type": "F07_SAME_OFFSET_SINK_CRASH",
+          "candidate_sha": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "run_id": "guard-control-run",
+          "topic": "executions.raw.v1",
+          "partition": 2,
+          "target_offset": 1,
+          "target_execution_id": "fx1/3/2",
+          "consumer_group": "connect-analytics-sink",
+          "same_consumer_group": true,
+          "insert_before_commit": true,
+          "committed_next_offset_before_crash": null,
+          "committed_next_offset_at_crash": null,
+          "committed_next_offset_after_recovery": 2,
+          "same_offset_delivery_attempts": 2,
+          "physical_rows_before_recovery": 1,
+          "physical_rows_after_recovery": 2,
+          "unique_executions": 2,
+          "turnover_usd_cents": 6600000,
+          "source_deliveries": 3,
+          "verifiers": {
+            "core": "PASS",
+            "analytics": "PASS"
+          },
+          "required_checks_present": true,
+          "required_checks": [
+            "F07.insert_visible_before_commit"
+          ],
+          "verdict": "PASS"
+        },
+        "artifact_sha256": "208f56aae4943f8091d1193e368cd606087cecd1d7c29b69ca1fdc1d42b16961"
+      }
+    }
+  ],
+  "verdict": "PASS"
+}

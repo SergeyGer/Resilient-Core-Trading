@@ -114,6 +114,20 @@ the gate must be asked for explicitly. PASS requires nonzero expected traffic, s
 never a pass. FAIL means the system must change; BLOCKED means the environment or the evidence
 must change, and the release stays untagged.
 
+
+## Publication witness gate
+
+A green workflow conclusion is not sufficient for tagging. The publication guard is bound to the exact
+candidate SHA and, for v1.4.2 and later, requires the F07 same-offset sink witness from that candidate's
+Analytics E2E run. The witness must include the candidate SHA, run ID, topic, partition, target offset,
+insert-before-commit boundary, the same consumer group after restart, the committed position before and
+after recovery, at least two same-offset delivery attempts, the physical row increase, two unique
+executions, USD 66,000 turnover and PASS from both the core and analytical verifiers.
+
+A missing witness, a wrong SHA, a failed assertion, a timeout, a skipped step or a corrupt/unreadable
+artifact blocks publication. Positive and negative controls are exercised through the real guard by
+`scripts/guard_controls.py`; the release keeps the guard JSON and the witness artifact.
+
 ## Evidence required for every tag
 
 - The annotated tag and the full commit SHA, recorded in the release manifest.
@@ -122,6 +136,8 @@ must change, and the release stays untagged.
 - `verdict.json` for the gate evaluation, with PASS, FAIL or BLOCKED and the reasons.
 - The recorded intents and acknowledgements, the fault timeline, journal and stream positions,
   expected and observed results, differences and timings.
+- The F07 publication witness artifact from the exact candidate SHA and the publication guard JSON
+  with both required workflow URLs.
 - Checksums for every attached artifact, and the pinned versions and image digests in the
   manifest.
 - Release notes in English without dates, and the licence decision recorded in the manifest.

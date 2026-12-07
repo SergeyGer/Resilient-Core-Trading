@@ -27,6 +27,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "scripts"))
 import chaos_v1  # noqa: E402
 import common  # noqa: E402
+import f07_witness  # noqa: E402
 import connectors  # noqa: E402
 import servers  # noqa: E402
 import v1_admin  # noqa: E402
@@ -232,6 +233,9 @@ def main() -> int:
         print("[case] restart with the same group; the same offset is delivered again", flush=True)
         recreate_connect(FLUSH_MS)
         register_at_least_once()
+        group_after_restart = discover_group()
+        evidence["group_same"] = group_after_restart == group
+        evidence["group_after_restart"] = group_after_restart
         crash_rows = int(evidence["crash"]["raw_execution_rows"])
         recovered_rows = wait_for(lambda: ch_execution_rows(TARGET_EXECUTION) > crash_rows, 180)
         evidence["recovery"] = {"raw_execution_rows_before": crash_rows,
@@ -340,17 +344,27 @@ def main() -> int:
         evidence["error"] = str(error)
     finally:
         try:
-            # Leave the analytical profile exactly as the rest of the workflow expects it.
-            kill_connect()
-            recreate_connect(None)
+            # Leave the analytical profile exactly as the rest of the workflow expects it. The normal
+            # path already recreated Connect for the final recovery, so avoid a slow forced recreate
+            # here; only recover the worker when it is not answering.
+            if not v1_admin.wait_http("http://127.0.0.1:18083/", 30):
+                recreate_connect(None)
             register_production()
-        except Exception:  # noqa: BLE001
-            pass
+        except Exception as error:  # noqa: BLE001
+            evidence.setdefault("cleanup_errors", []).append(str(error)[:500])
         evidence["checks"] = report.checks
         evidence["verdict"] = "PASS" if report.checks and all(
             item["status"] == "PASS" for item in report.checks) else "FAIL"
-        common.write_json(run_dir / "sink-crash-evidence.json", evidence)
-        print(f"evidence: {run_dir / 'sink-crash-evidence.json'}")
+        evidence_path = run_dir / "sink-crash-evidence.json"
+        common.write_json(evidence_path, evidence)
+        witness = f07_witness.build_witness(
+            evidence, source_evidence_sha256=f07_witness.sha256_file(evidence_path))
+        common.write_json(run_dir / "f07-publication-witness.json", witness)
+        artifact = ROOT / "artifacts" / "f07-publication-witness.json"
+        artifact.parent.mkdir(parents=True, exist_ok=True)
+        common.write_json(artifact, witness)
+        print(f"evidence: {evidence_path}")
+        print(f"publication witness: {artifact} verdict={witness['verdict']}", flush=True)
     print(f"verdict: {evidence['verdict']}")
     return {"PASS": 0, "FAIL": 1, "BLOCKED": 2}.get(evidence["verdict"], 1)
 

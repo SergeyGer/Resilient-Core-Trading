@@ -99,11 +99,24 @@ jobs:
       - name: v1.0 failure matrix F06-F09
         run: python3 scripts/chaos_v1.py
 
-      - name: F07 same-offset sink crash witness (R4 evidence)
-        continue-on-error: true
+      - name: F07 same-offset sink crash witness (required)
         env:
           PYTHONUNBUFFERED: "1"
-        run: timeout 600 python3 scripts/v141_sink_crash.py
+        run: timeout 1200 python3 scripts/v141_sink_crash.py
+
+      - name: Validate the F07 publication witness
+        env:
+          PYTHONUNBUFFERED: "1"
+        run: python3 scripts/f07_witness.py --check artifacts/f07-publication-witness.json --expected-sha "${{ github.sha }}"
+
+      - name: Upload F07 publication witness
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: f07-publication-witness
+          path: artifacts/f07-publication-witness.json
+          if-no-files-found: error
+          retention-days: 30
 
       - name: Record benchmark actuals
         run: python3 scripts/bench.py

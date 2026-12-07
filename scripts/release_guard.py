@@ -12,19 +12,25 @@ Usage:
 from __future__ import annotations
 
 import argparse
+import hashlib
+import io
 import json
 import subprocess
 import sys
 import urllib.error
 import urllib.parse
 import urllib.request
+import zipfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "scripts"))
+import f07_witness  # noqa: E402
 REPO = "SergeyGer/Resilient-Core-Trading"
 API = "https://api.github.com"
 DEFAULT_WORKFLOWS = ("CI", "Analytics E2E")
 DEFAULT_BRANCH = "main"
+F07_WITNESS_ARTIFACT = "f07-publication-witness"
 
 
 class GuardBlocked(RuntimeError):
@@ -71,17 +77,71 @@ def api_get(path: str, token: str, timeout: int = 120) -> tuple[int, object]:
             return error.code, {"message": payload.decode(errors="replace")[:500]}
 
 
+def api_download(url: str, token: str, timeout: int = 300) -> tuple[int, bytes]:
+    request = urllib.request.Request(
+        url,
+        headers={"Authorization": "Bearer " + token,
+                 "Accept": "application/vnd.github+json",
+                 "X-GitHub-Api-Version": "2022-11-28"})
+    try:
+        with urllib.request.urlopen(request, timeout=timeout) as response:
+            return response.status, response.read()
+    except urllib.error.HTTPError as error:
+        return error.code, (error.read() or b"")[:500]
+
+
+def default_artifact_loader(repo: str, token: str, run_id: int, artifact_name: str) -> bytes | None:
+    """Returns the ZIP bytes of a named workflow artifact, or None when it is absent."""
+    status, payload = api_get(f"/repos/{repo}/actions/runs/{run_id}/artifacts?per_page=100", token)
+    if status != 200 or not isinstance(payload, dict):
+        raise GuardBlocked(f"cannot list artifacts for run {run_id}: HTTP {status}")
+    artifacts = payload.get("artifacts") or []
+    match = next((item for item in artifacts if item.get("name") == artifact_name), None)
+    if match is None:
+        return None
+    download = match.get("archive_download_url")
+    if not download:
+        raise GuardBlocked(f"artifact {artifact_name} in run {run_id} has no download URL")
+    status, payload = api_download(download, token)
+    if status != 200:
+        raise GuardBlocked(f"cannot download artifact {artifact_name} from run {run_id}: HTTP {status}")
+    return payload
+
+
+def witness_from_artifact(archive: bytes, candidate_sha: str) -> tuple[dict, dict]:
+    """Extracts and validates the F07 publication witness from an Actions artifact ZIP."""
+    try:
+        with zipfile.ZipFile(io.BytesIO(archive)) as bundle:
+            matches = [name for name in bundle.namelist()
+                       if name.rsplit("/", 1)[-1] == "f07-publication-witness.json"]
+            if not matches:
+                raise GuardBlocked("F07 witness artifact has no f07-publication-witness.json")
+            raw = bundle.read(matches[0])
+    except zipfile.BadZipFile as error:
+        raise GuardBlocked(f"F07 witness artifact is not a ZIP: {error}") from error
+    try:
+        witness = json.loads(raw)
+    except json.JSONDecodeError as error:
+        raise GuardBlocked(f"F07 witness is not valid JSON: {error}") from error
+    validation = f07_witness.validate_witness(witness, candidate_sha)
+    return witness, validation
+
+
 class ReleaseGuard:
     """Checks required GitHub Actions runs for one candidate commit."""
 
     def __init__(self, repo: str = REPO, token: str = "", fetcher=None,
                  workflows: tuple[str, ...] = DEFAULT_WORKFLOWS,
-                 branch: str = DEFAULT_BRANCH):
+                 branch: str = DEFAULT_BRANCH, artifact_loader=None,
+                 require_f07_witness: bool = True):
         self.repo = repo
         self.token = token
         self.fetch = fetcher or (lambda path: api_get(path, token))
         self.workflows = tuple(workflows)
         self.branch = branch
+        self.require_f07_witness = require_f07_witness
+        self.artifact_loader = artifact_loader or (
+            lambda run_id, name: default_artifact_loader(repo, token, run_id, name))
 
     def _runs(self, sha: str) -> list[dict]:
         status, payload = self.fetch(
@@ -148,8 +208,52 @@ class ReleaseGuard:
                     report["blocking_reasons"].append(
                         f"{name}: job {job.get('name')} concluded {job.get('conclusion')}")
             report["workflows"].append(entry)
+        if self.require_f07_witness:
+            self._attach_f07_witness(report, sha, by_name)
         report["verdict"] = "PASS" if not report["blocking_reasons"] else "BLOCKED"
         return report
+
+    def _attach_f07_witness(self, report: dict, sha: str, by_name: dict) -> None:
+        analytics = [run for run in by_name.get("Analytics E2E", [])
+                     if run.get("head_sha") == sha and run.get("head_branch") == self.branch]
+        analytics.sort(key=lambda run: run.get("run_number") or run.get("id") or 0, reverse=True)
+        entry = {"artifact": F07_WITNESS_ARTIFACT, "run_id": None, "status": "MISSING",
+                 "validation": None, "witness": None}
+        report["f07_witness"] = entry
+        if not analytics:
+            report["blocking_reasons"].append("F07 witness: no Analytics E2E candidate run")
+            entry["reason"] = "no candidate Analytics E2E run"
+            return
+        run = analytics[0]
+        entry["run_id"] = run.get("id")
+        try:
+            archive = self.artifact_loader(int(run["id"]), F07_WITNESS_ARTIFACT)
+        except GuardBlocked as error:
+            report["blocking_reasons"].append(f"F07 witness: {error}")
+            entry["reason"] = str(error)
+            return
+        if archive is None:
+            report["blocking_reasons"].append(
+                f"F07 witness: artifact {F07_WITNESS_ARTIFACT} is missing from Analytics E2E "
+                f"run {run.get('id')}")
+            entry["reason"] = "artifact missing"
+            return
+        entry["artifact_sha256"] = hashlib.sha256(archive).hexdigest()
+        try:
+            witness, validation = witness_from_artifact(archive, sha)
+        except GuardBlocked as error:
+            report["blocking_reasons"].append(f"F07 witness: {error}")
+            entry["reason"] = str(error)
+            return
+        entry["witness"] = witness
+        entry["validation"] = validation
+        entry["status"] = validation.get("verdict")
+        if validation.get("verdict") != "PASS":
+            failed = [item for item in validation.get("checks", [])
+                      if item.get("status") != "PASS"]
+            detail = ", ".join(f"{item['name']} ({item['detail']})" for item in failed[:6])
+            report["blocking_reasons"].append(
+                f"F07 witness: validation {validation.get('verdict')}: {detail}")
 
 
 def main() -> int:

@@ -1,6 +1,9 @@
 """Unit checks for the tested-SHA release publication guard."""
 import importlib.util
+import io
+import json
 import unittest
+import zipfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -39,9 +42,59 @@ class FakeFetcher:
         return 404, {"message": "not found"}
 
 
-def guard(runs, jobs_by_prefix=None, workflows=("CI", "Analytics E2E")):
-    return release_guard.ReleaseGuard(repo=REPO, token="token", fetcher=FakeFetcher(runs, jobs_by_prefix or {}),
-                                      workflows=workflows)
+def valid_witness(sha=SHA):
+    return {
+        "schema_version": 1,
+        "type": "F07_SAME_OFFSET_SINK_CRASH",
+        "candidate_sha": sha,
+        "run_id": "v141-sink-crash-test",
+        "topic": "executions.raw.v1",
+        "partition": 2,
+        "target_offset": 1,
+        "target_execution_id": "fx1/3/2",
+        "consumer_group": "connect-analytics-sink",
+        "same_consumer_group": True,
+        "insert_before_commit": True,
+        "committed_next_offset_before_crash": None,
+        "committed_next_offset_at_crash": None,
+        "committed_next_offset_after_recovery": 2,
+        "same_offset_delivery_attempts": 2,
+        "physical_rows_before_recovery": 1,
+        "physical_rows_after_recovery": 2,
+        "unique_executions": 2,
+        "turnover_usd_cents": 6600000,
+        "source_deliveries": 3,
+        "verifiers": {"core": "PASS", "analytics": "PASS"},
+        "required_checks_present": True,
+        "required_checks": ["F07.insert_visible_before_commit"],
+        "verdict": "PASS",
+    }
+
+
+def artifact_zip(witness):
+    buffer = io.BytesIO()
+    with zipfile.ZipFile(buffer, "w") as bundle:
+        bundle.writestr("f07-publication-witness.json", json.dumps(witness))
+    return buffer.getvalue()
+
+
+class FakeArtifactLoader:
+    def __init__(self, archive=None, missing=False):
+        self.archive = archive if archive is not None else artifact_zip(valid_witness())
+        self.missing = missing
+
+    def __call__(self, run_id, name):
+        if self.missing:
+            return None
+        if self.archive == "not-a-zip":
+            return b"not a zip"
+        return self.archive
+
+
+def guard(runs, jobs_by_prefix=None, workflows=("CI", "Analytics E2E"), artifact_loader=None):
+    return release_guard.ReleaseGuard(
+        repo=REPO, token="token", fetcher=FakeFetcher(runs, jobs_by_prefix or {}),
+        workflows=workflows, artifact_loader=artifact_loader or FakeArtifactLoader())
 
 
 class ReleaseGuardTest(unittest.TestCase):
@@ -85,6 +138,36 @@ class ReleaseGuardTest(unittest.TestCase):
     def test_run_from_another_branch_is_not_a_candidate(self):
         report = guard([run("CI", 1, branch="feature"), run("Analytics E2E", 2)]).evaluate(SHA)
         self.assertEqual("BLOCKED", report["verdict"])
+
+    def test_missing_f07_witness_blocks_green_workflows(self):
+        report = guard([run("CI", 1), run("Analytics E2E", 2)],
+                       artifact_loader=FakeArtifactLoader(missing=True)).evaluate(SHA)
+        self.assertEqual("BLOCKED", report["verdict"])
+        self.assertTrue(any("F07 witness" in reason and "missing" in reason
+                            for reason in report["blocking_reasons"]))
+
+    def test_failed_f07_witness_blocks_green_workflows(self):
+        witness = valid_witness()
+        witness["verdict"] = "FAIL"
+        report = guard([run("CI", 1), run("Analytics E2E", 2)],
+                       artifact_loader=FakeArtifactLoader(artifact_zip(witness))).evaluate(SHA)
+        self.assertEqual("BLOCKED", report["verdict"])
+        self.assertEqual("BLOCKED", report["f07_witness"]["status"])
+
+    def test_f07_witness_for_wrong_sha_blocks(self):
+        witness = valid_witness(sha="b" * 40)
+        report = guard([run("CI", 1), run("Analytics E2E", 2)],
+                       artifact_loader=FakeArtifactLoader(artifact_zip(witness))).evaluate(SHA)
+        self.assertEqual("BLOCKED", report["verdict"])
+        self.assertTrue(any("candidate_sha" in item["name"]
+                            for item in report["f07_witness"]["validation"]["checks"]
+                            if item["status"] != "PASS"))
+
+    def test_corrupt_f07_witness_archive_blocks(self):
+        report = guard([run("CI", 1), run("Analytics E2E", 2)],
+                       artifact_loader=FakeArtifactLoader("not-a-zip")).evaluate(SHA)
+        self.assertEqual("BLOCKED", report["verdict"])
+        self.assertIn("not a ZIP", report["f07_witness"]["reason"])
 
 
 if __name__ == "__main__":

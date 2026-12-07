@@ -76,7 +76,9 @@ the manifest is immutable.
 2. **Run the gate.** Evaluate the release gate from
    [`release-gates.md`](release-gates.md) on the candidate commit with the same services and
    durable settings as the release. Gate evaluation runs by default; it returns `0` for PASS, `1`
-   for FAIL and `2` for BLOCKED.
+   for FAIL and `2` for BLOCKED. For v1.4.2 and later the publication guard also requires the
+   candidate's F07 same-offset sink witness artifact; a green workflow conclusion without a valid
+   witness is BLOCKED.
 3. **Collect evidence.** Write the run directories, the fault timelines, the expected and observed
    results, the differences and the timings. Include the reproducible seed, Git SHA, configuration
    and reference host. Confirm that every run directory is complete and that the verifier
