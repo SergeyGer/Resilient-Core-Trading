@@ -73,5 +73,5 @@
     "declared_host_certificate": "ADR 0010 unchanged",
     "open_goal": "issue #39 (designated-host 5,000 accepted placements/s and durable p99 below 10 ms)"
   },
-  "wiki_revision_after_sync": "pending-after-sync"
+  "wiki_revision_after_sync": "ea6f92645504c5964e2c76150c386c18138cb54c"
 }
