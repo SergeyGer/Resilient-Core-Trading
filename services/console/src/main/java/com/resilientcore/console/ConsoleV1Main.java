@@ -212,13 +212,17 @@ public final class ConsoleV1Main {
     private String incidentJson() {
         try {
             if (Files.exists(incidentReplayPath)) {
-                return Files.readString(incidentReplayPath) + (Files.readString(
-                        incidentReplayPath).endsWith("\n") ? "" : "\n");
+                String replay = Files.readString(incidentReplayPath).trim();
+                if (replay.startsWith("{")) {
+                    replay = "{\"server_read_only\":" + readOnlyReplay + "," + replay.substring(1);
+                }
+                return replay + "\n";
             }
         } catch (IOException ignored) {
             // Fall back to an explicit unavailable payload below.
         }
-        return "{\"available\":false,\"detail\":\"no recorded operator incident\"}\n";
+        return "{\"available\":false,\"server_read_only\":" + readOnlyReplay
+                + ",\"detail\":\"no recorded operator incident\"}\n";
     }
 
     private void control(HttpExchange exchange, String action) throws IOException {
@@ -629,9 +633,9 @@ public final class ConsoleV1Main {
                         el("incidentMode").textContent = "no recorded run";
                         return;
                       }
-                      incidentReadOnly = Boolean(incident.read_only);
+                      incidentReadOnly = Boolean(incident.server_read_only);
                       el("incidentMode").textContent = incidentReadOnly ? "read-only replay"
-                        : "live local mode";
+                        : "live local mode + recorded replay";
                       el("incidentRun").textContent = incident.run_id || "-";
                       el("incidentPin").textContent = (incident.buyer_id || "-") + " / " +
                         (incident.command_id || "-");

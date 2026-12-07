@@ -103,7 +103,7 @@ jobs:
         continue-on-error: true
         env:
           PYTHONUNBUFFERED: "1"
-        run: timeout 1500 python3 scripts/v141_sink_crash.py
+        run: timeout 600 python3 scripts/v141_sink_crash.py
 
       - name: Record benchmark actuals
         run: python3 scripts/bench.py
