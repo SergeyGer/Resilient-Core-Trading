@@ -1,0 +1,153 @@
+{
+  "uid": "rct-operator-incident",
+  "title": "Resilient Core Trading - operator incident",
+  "description": "Writer transition and fence epoch for the recorded selected-buyer incident.",
+  "tags": [
+    "resilient-core-trading",
+    "incident",
+    "replay"
+  ],
+  "timezone": "utc",
+  "schemaVersion": 39,
+  "version": 1,
+  "refresh": "5s",
+  "time": {
+    "from": "now-6h",
+    "to": "now"
+  },
+  "templating": {
+    "list": [
+      {
+        "name": "session",
+        "type": "custom",
+        "label": "Session",
+        "query": "fx1",
+        "current": {
+          "text": "fx1",
+          "value": "fx1"
+        },
+        "hide": 0,
+        "includeAll": false,
+        "multi": false
+      }
+    ]
+  },
+  "annotations": {
+    "list": [
+      {
+        "name": "Incident markers",
+        "datasource": {
+          "type": "postgres",
+          "uid": "journal"
+        },
+        "enable": true,
+        "iconColor": "red",
+        "hide": false,
+        "target": {
+          "format": "table",
+          "rawSql": "SELECT observed_at AS time, kind AS text, label AS tags FROM journal_leadership WHERE session_id = '$session' AND kind IN ('fault','retry') AND $__timeFilter(observed_at) ORDER BY observed_at",
+          "rawQuery": true
+        }
+      }
+    ]
+  },
+  "panels": [
+    {
+      "id": 1,
+      "type": "timeseries",
+      "title": "Fence epoch across the fault window",
+      "datasource": {
+        "type": "postgres",
+        "uid": "journal"
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 0,
+        "y": 0
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "none",
+          "custom": {
+            "drawStyle": "steps"
+          }
+        },
+        "overrides": []
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "format": "time_series",
+          "rawQuery": true,
+          "rawSql": "SELECT observed_at AS \"time\", epoch AS \"epoch\", owner AS \"writer\" FROM journal_leadership WHERE session_id = '$session' AND $__timeFilter(observed_at) ORDER BY observed_at"
+        }
+      ]
+    },
+    {
+      "id": 2,
+      "type": "table",
+      "title": "Leadership transitions and incident markers",
+      "datasource": {
+        "type": "postgres",
+        "uid": "journal"
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 12,
+        "y": 0
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "SELECT observed_at AS \"time\", kind, owner, epoch, role, label FROM journal_leadership WHERE session_id = '$session' ORDER BY observed_at DESC LIMIT 50"
+        }
+      ]
+    },
+    {
+      "id": 3,
+      "type": "table",
+      "title": "Journal commands with original commit owner and epoch",
+      "datasource": {
+        "type": "postgres",
+        "uid": "journal"
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 0,
+        "y": 8
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "SELECT committed_at AS \"committed\", command_seq, operation, client_id, command_id, serving_owner, serving_epoch, receipt->>'business_outcome' AS business_outcome FROM journal_command WHERE session_id = '$session' ORDER BY command_seq"
+        }
+      ]
+    },
+    {
+      "id": 4,
+      "type": "text",
+      "title": "Recorded run",
+      "datasource": {
+        "type": "postgres",
+        "uid": "journal"
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 12,
+        "y": 8
+      },
+      "options": {
+        "mode": "markdown",
+        "content": "## Selected-buyer incident replay\n\nThe dashboard is fed from the journal of the recorded local run. The **fault** annotation is the post-commit/pre-reply writer stop; the **retry** annotation is the same command identity after promotion. The replay JSON, run ID and verifier links are published in the v1.4.1 release evidence."
+      }
+    }
+  ]
+}

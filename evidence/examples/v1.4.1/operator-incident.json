@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "incident_id": "F03-selected-buyer",
-  "run_id": "operator-incident-1796638713370",
+  "run_id": "operator-incident-1796639067597",
   "read_only": true,
   "session_id": "fx1",
   "buyer_id": "B",
@@ -84,7 +84,7 @@
       "detail": "USD 66,000 turnover, 82.50% utilization, one 80% warning, zero 100% breaches"
     }
   ],
-  "rto_ms": 1568,
+  "rto_ms": 1762,
   "report_freshness": {
     "value_ms": 10.2,
     "source": "v1.3.4 steady-3 freshness evidence (durable receipt to canonical ClickHouse visibility)"
@@ -93,7 +93,7 @@
     "core": {
       "verdict": "PASS",
       "exit": 0,
-      "evidence": "runs/operator-incident-1796638713370/journal-export"
+      "evidence": "runs/operator-incident-1796639067597/journal-export"
     },
     "analytics": {
       "verdict": "PASS",

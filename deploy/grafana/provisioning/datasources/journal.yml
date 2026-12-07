@@ -1,0 +1,18 @@
+apiVersion: 1
+
+datasources:
+  - name: Journal
+    uid: journal
+    type: postgres
+    access: proxy
+    url: journal:5432
+    database: resilient
+    user: resilient
+    secureJsonData:
+      password: resilient-local
+    jsonData:
+      sslmode: disable
+      postgresVersion: 1600
+      timescaledb: false
+    isDefault: true
+    editable: false

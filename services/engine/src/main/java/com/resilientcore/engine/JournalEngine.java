@@ -256,6 +256,33 @@ public final class JournalEngine implements AutoCloseable {
         return receipt;
     }
 
+    /** Records a writer/epoch transition for the operator dashboard and recovery evidence. */
+    public void recordLeadershipObservation(String role, long epoch, String owner,
+                                            String leaderOwner, boolean ready, String label) {
+        String sql = "insert into journal_leadership "
+                + "(book_id, session_id, kind, owner, epoch, role, label, detail) "
+                + "values (?, ?, 'leadership', ?, ?, ?, ?, cast(? as jsonb))";
+        try (Connection connection = db.connect();
+             PreparedStatement statement = connection.prepareStatement(sql)) {
+            statement.setString(1, config.bookId());
+            statement.setString(2, config.sessionId());
+            statement.setString(3, owner);
+            statement.setLong(4, epoch);
+            statement.setString(5, role);
+            statement.setString(6, label);
+            Map<String, Object> detail = Json.object();
+            detail.put("leader_owner", leaderOwner);
+            detail.put("ready", ready);
+            detail.put("observed_at_epoch_ms", System.currentTimeMillis());
+            statement.setString(7, Json.write(detail));
+            statement.executeUpdate();
+            connection.commit();
+        } catch (SQLException exception) {
+            throw new EngineException("cannot record leadership observation: "
+                    + exception.getMessage(), exception);
+        }
+    }
+
     /** Counters and collision inventory for the retained-session identity evidence. */
     public Map<String, Object> identityDiagnostics() {
         Map<String, Object> report = Json.object();

@@ -220,6 +220,12 @@ public final class EngineDaemon {
             return;
         }
         roleChanges.incrementAndGet();
+        try {
+            engine.recordLeadershipObservation(next.role(), next.epoch(), config.ownerId(),
+                    next.owner(), next.leaderReady(), detail);
+        } catch (RuntimeException ignored) {
+            // Leadership telemetry must never block the fence loop.
+        }
         Map<String, Object> event = Json.object();
         event.put("event", "leadership");
         event.put("detail", detail);

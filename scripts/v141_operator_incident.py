@@ -48,6 +48,27 @@ def main() -> int:
         core_exit, core_verdict = common.run_verifier(
             common.fixture_path("two_fill.json"), export_dir, run_dir / "verification",
             servers.base_env())
+        # Dashboard annotations for the recorded incident window.
+        times = result.get("epoch_ms") or {}
+        fault_ms = times.get("engine_stopped") or times.get("client_ack")
+        retry_ms = times.get("client_ack")
+        delivery = receipt.get("delivery") or {}
+        original_owner = result.get("leader_before")
+        successor = delivery.get("response_served_by") or delivery.get("served_by")
+        original_epoch = result.get("epoch_before")
+        successor_epoch = delivery.get("response_epoch") or delivery.get("epoch")
+        def insert_marker(kind: str, at_ms: int, owner: str, epoch, label: str) -> None:
+            common.db_sql(
+                "insert into journal_leadership "
+                "(book_id, session_id, observed_at, kind, owner, epoch, role, label, detail) "
+                f"values ('EURUSD', 'fx1', to_timestamp({int(at_ms)} / 1000.0), '{kind}', "
+                f"'{owner}', {int(epoch or 0)}, '{kind}', '{label}', '{{}}'::jsonb)")
+        if fault_ms:
+            insert_marker("fault", int(fault_ms), str(original_owner), original_epoch,
+                          "writer stopped after commit; first reply lost")
+        if retry_ms:
+            insert_marker("retry", int(retry_ms), str(successor), successor_epoch,
+                          "same command retried after promotion")
         makers = ["fx1/1", "fx1/2"]
         fills = []
         for index, fill in enumerate(fixture["expected"]["fills"]):

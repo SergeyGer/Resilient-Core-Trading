@@ -1,0 +1,81 @@
+{
+  "schema_version": 1,
+  "git_sha": "e155e8a78234fac2d9d79fb0afab903fc918e44c",
+  "compose_files": [
+    "deploy/compose/docker-compose.v1.yml",
+    "deploy/compose/docker-compose.demo.yml"
+  ],
+  "versions": {
+    "kafka_ui": "provectuslabs/kafka-ui:v0.7.2",
+    "grafana": "grafana/grafana:11.2.2",
+    "clickhouse": "clickhouse/clickhouse-server:24.8-alpine",
+    "kafka_ui_image": "provectuslabs/kafka-ui:v0.7.2",
+    "grafana_image": "grafana/grafana:11.2.2"
+  },
+  "urls": {
+    "kafka_record_browser": "http://127.0.0.1:18084/ui/clusters/rct/all-topics/executions.raw.v1/messages?page=1&perPage=25&sort=oldest",
+    "kafka_ui": "http://127.0.0.1:18084/",
+    "clickhouse_sql_ui": "http://127.0.0.1:8123/play",
+    "grafana": "http://127.0.0.1:18086/d/rct-operator-incident/resilient-core-trading-operator-incident?orgId=1&from=now-6h&to=now&kiosk"
+  },
+  "dashboard_uid": "rct-operator-incident",
+  "datasource_uid": "journal",
+  "checks": [
+    {
+      "id": "clean_start",
+      "status": "PASS",
+      "detail": " rct-kafka  Waiting\n Container rct-journal  Waiting\n Container rct-journal  Healthy\n Container rct-grafana  Starting\n Container rct-kafka  Healthy\n Container rct-kafka-ui  Starting\n Container rct-kafka-ui  Started\n Container rct-grafana  Started\n Container rct-kafka-ui  Waiting\n Container rct-grafana  Waiting\n Container rct-journal  Waiting\n Container rct-kafka  Waiting\n Container rct-kafka-ui  Healthy\n Container rct-kafka  Healthy\n Container rct-grafana  Healthy\n Container rct-journal  Healthy\n"
+    },
+    {
+      "id": "kafka_ui",
+      "status": "PASS",
+      "detail": "HTTP 200"
+    },
+    {
+      "id": "clickhouse_sql_ui",
+      "status": "PASS",
+      "detail": "HTTP 200"
+    },
+    {
+      "id": "grafana_health",
+      "status": "PASS",
+      "detail": "HTTP 200"
+    },
+    {
+      "id": "dashboard_provisioned",
+      "status": "PASS",
+      "detail": "HTTP 200 bytes 3592"
+    },
+    {
+      "id": "datasource_provisioned",
+      "status": "PASS",
+      "detail": "HTTP 200"
+    }
+  ],
+  "incident": {
+    "run_id": "operator-incident-1796639067597",
+    "session_id": "fx1",
+    "buyer_id": "B",
+    "command_id": "buy-0001",
+    "order_id": "fx1/3"
+  },
+  "screenshots": {
+    "kafka_record_browser": {
+      "path": "evidence/examples/v1.4.1/interface-kafka.png",
+      "sha256": "8ec01feeaf3aabe5061b328bfd2aaeae3f3e6f13d461a56323044945a68313ae"
+    },
+    "clickhouse_sql_ui": {
+      "path": "evidence/examples/v1.4.1/interface-clickhouse.png",
+      "sha256": "4c6a82b5f04633c9b75c326b4b0da045619fec3f8a5a7266f541e02ef9ef5f6b"
+    },
+    "grafana": {
+      "path": "evidence/examples/v1.4.1/interface-grafana.png",
+      "sha256": "286adec4dba45b5bcaf0979c5ac3a940d23da36e41de335fd5519df25fbae560"
+    }
+  },
+  "queries": {
+    "clickhouse_reconciliation": "SELECT (SELECT count() FROM rct.executions_raw WHERE session_id='fx1') AS raw_deliveries, (SELECT uniqExact(execution_id) FROM rct.executions_raw WHERE session_id='fx1') AS unique_fills, (SELECT turnover_usd_cents FROM rct.turnover FINAL WHERE session_id='fx1') AS turnover_cents, (SELECT utilization_bps FROM rct.turnover FINAL WHERE session_id='fx1') AS utilization_bps",
+    "grafana_leadership": "SELECT observed_at, kind, owner, epoch, role, label FROM journal_leadership WHERE session_id='fx1' ORDER BY observed_at"
+  },
+  "verdict": "PASS"
+}

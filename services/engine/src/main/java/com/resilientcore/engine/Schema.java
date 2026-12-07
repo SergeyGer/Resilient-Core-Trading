@@ -139,11 +139,27 @@ final class Schema {
             )
             """,
             """
+            create table if not exists journal_leadership (
+                id         bigserial   primary key,
+                book_id    text        not null,
+                session_id text        not null,
+                observed_at timestamptz not null default now(),
+                kind       text        not null,
+                owner      text,
+                epoch      bigint,
+                role       text,
+                label      text,
+                detail     jsonb
+            )
+            """,
+            """
             create table if not exists journal_migration (
                 name       text        primary key,
                 applied_at timestamptz not null default now()
             )
             """,
+            "create index if not exists journal_leadership_session_idx "
+                    + "on journal_leadership (book_id, session_id, observed_at)",
             "create index if not exists journal_command_identity_session_idx "
                     + "on journal_command_identity (book_id, session_id, command_seq)",
             "create index if not exists journal_event_order_idx "
