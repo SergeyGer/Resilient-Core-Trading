@@ -1,0 +1,143 @@
+{
+  "schema_version": 1,
+  "tag": "v1.4.1",
+  "baseline": "v1.4.0",
+  "scope": "v1.4.1 corrective release",
+  "repository": "https://github.com/SergeyGer/Resilient-Core-Trading",
+  "code_candidate_sha": "8f1636632f8e961ea753a267110bb2f8159626a4",
+  "candidate_policy": "The tag commit is the tested candidate; the attached release guard asset records its exact full SHA, required workflow run URLs and test/artifact digests.",
+  "gates": [
+    {
+      "gate": "R1",
+      "title": "Clean release CI and tested-SHA publication guard",
+      "status": "PASS",
+      "issues": [
+        29
+      ],
+      "evidence": [
+        "candidate-r1.json",
+        "release-guard.json",
+        "CI and Analytics E2E run URLs in the attached publication-guard asset"
+      ]
+    },
+    {
+      "gate": "R2",
+      "title": "Public order-receipt business outcome contract",
+      "status": "PASS",
+      "issues": [
+        30
+      ],
+      "evidence": [
+        "docs/contracts/receipt-business-outcome-v1.md",
+        "engine integration suite",
+        "receipt matrix"
+      ]
+    },
+    {
+      "gate": "R3",
+      "title": "Sink recovery and receipt acceptance matrix",
+      "status": "PASS",
+      "issues": [
+        31,
+        32
+      ],
+      "evidence": [
+        "f07-same-offset-crash.json",
+        "v141-receipt-matrix evidence"
+      ]
+    },
+    {
+      "gate": "R4",
+      "title": "Operator demonstration with selected buyer",
+      "status": "PASS",
+      "issues": [
+        33
+      ],
+      "evidence": [
+        "operator-incident.json",
+        "operator-console-desktop.png",
+        "operator-console-phone.png"
+      ]
+    },
+    {
+      "gate": "R5",
+      "title": "README, Wiki and five architecture diagrams",
+      "status": "PASS",
+      "issues": [
+        35,
+        36
+      ],
+      "evidence": [
+        "readme-wiki-migration.json",
+        "Wiki revision 41126e",
+        "D1-D5 exports"
+      ]
+    },
+    {
+      "gate": "R6",
+      "title": "Evidence, interfaces, film and capacity status",
+      "status": "PASS",
+      "issues": [
+        34,
+        37,
+        38,
+        39
+      ],
+      "evidence": [
+        "interfaces.json",
+        "v1.4.1 film and captions",
+        "release manifest and checksums",
+        "capacity status"
+      ]
+    }
+  ],
+  "video": {
+    "asset": "resilient-core-trading-v1.4.1-demo.mp4",
+    "sha256": "59d7745c89628c0b20e4fb5972009ac98bd0ae582224142885ffc6200792db26",
+    "size_bytes": 10440151,
+    "duration_seconds": 120.033333,
+    "resolution": "1920x1080",
+    "frame_rate": "60/1",
+    "video_codec": "h264",
+    "audio_codec": "aac",
+    "audio_sample_rate": "48000",
+    "narration": "deploy/demo/voiceover-v141 (seven English segments)",
+    "captions": [
+      "evidence/examples/v1.4.1/film/v1.4.1-film.srt",
+      "evidence/examples/v1.4.1/film/v1.4.1-film.vtt"
+    ],
+    "script": "evidence/examples/v1.4.1/film/script.md",
+    "interfaces": {
+      "kafka_ui_seconds": 20,
+      "clickhouse_ui_seconds": 20,
+      "grafana_seconds": 20,
+      "total_interface_seconds": 60
+    },
+    "master_frames": [
+      "operator-console-live.png",
+      "interface-kafka.png",
+      "interface-clickhouse.png",
+      "interface-grafana.png"
+    ]
+  },
+  "social_preview": {
+    "asset": "social-preview-1280x640.png",
+    "sha256": "4f4f4dc1c69f9009a8e5d5738ff0f32e6540ca074d700c6e9e2ea4462cf9b917",
+    "size_bytes": 11214
+  },
+  "wiki_revision": "41126eaa0e2b4887fc6eced2d789e162398c0875",
+  "capacity": {
+    "declared_host_class_certificate": "ADR 0010 unchanged; three graded runs at 1,199 / 1,199 / 1,200 accepted placements/s, durable p99 114.9 / 123.7 / 124.1 ms, matching p99 0.84-0.91 ms, RPO 0, RTO 0.852-1.022 s",
+    "designated_performance_host_goal": "5,000 unique accepted placements/s with durable p99 <10 ms remains open and tracked separately in issue #39 and historical #20; measured limits in docs/releases/performance-remediation.md"
+  },
+  "reproduction": [
+    "make build",
+    "make demo-v1",
+    "make wp02-faults",
+    "python3 scripts/v141_sink_crash.py",
+    "python3 scripts/v141_interfaces.py",
+    "python3 scripts/build_v141_film.py",
+    "python3 scripts/check_docs.py"
+  ],
+  "notes": "No functional regression to earlier tags; v1.4.0 remains the historical walkthrough."
+}
