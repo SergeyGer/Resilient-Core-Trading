@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "repo": "SergeyGer/Resilient-Core-Trading",
-  "candidate_sha": "d6ad9808004be2fda5c6396ca075ad100a996787",
+  "candidate_sha": "11e13660b38f71eac85c4e14a810fc9b2dcfda09",
   "required_branch": "main",
   "required_workflows": [
     "CI",
@@ -16,14 +16,14 @@
           "name": "build-and-test",
           "status": "completed",
           "conclusion": "success",
-          "html_url": "https://github.com/SergeyGer/Resilient-Core-Trading/actions/runs/47784968574/job/146512793432"
+          "html_url": "https://github.com/SergeyGer/Resilient-Core-Trading/actions/runs/47815336222/job/146615964344"
         }
       ],
       "status": "completed",
-      "run_id": 47784968574,
-      "run_number": 117,
-      "html_url": "https://github.com/SergeyGer/Resilient-Core-Trading/actions/runs/47784968574",
-      "head_sha": "d6ad9808004be2fda5c6396ca075ad100a996787",
+      "run_id": 47815336222,
+      "run_number": 129,
+      "html_url": "https://github.com/SergeyGer/Resilient-Core-Trading/actions/runs/47815336222",
+      "head_sha": "11e13660b38f71eac85c4e14a810fc9b2dcfda09",
       "head_branch": "main",
       "event": "push",
       "conclusion": "success"
@@ -36,14 +36,14 @@
           "name": "analytics-acceptance",
           "status": "completed",
           "conclusion": "success",
-          "html_url": "https://github.com/SergeyGer/Resilient-Core-Trading/actions/runs/47784967099/job/146512799108"
+          "html_url": "https://github.com/SergeyGer/Resilient-Core-Trading/actions/runs/47815344610/job/146616001593"
         }
       ],
       "status": "completed",
-      "run_id": 47784967099,
-      "run_number": 6,
-      "html_url": "https://github.com/SergeyGer/Resilient-Core-Trading/actions/runs/47784967099",
-      "head_sha": "d6ad9808004be2fda5c6396ca075ad100a996787",
+      "run_id": 47815344610,
+      "run_number": 9,
+      "html_url": "https://github.com/SergeyGer/Resilient-Core-Trading/actions/runs/47815344610",
+      "head_sha": "11e13660b38f71eac85c4e14a810fc9b2dcfda09",
       "head_branch": "main",
       "event": "workflow_dispatch",
       "conclusion": "success"

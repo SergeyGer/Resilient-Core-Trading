@@ -1,0 +1,195 @@
+{
+  "schema_version": 1,
+  "tag": "v1.4.1",
+  "tag_sha": "11e13660b38f71eac85c4e14a810fc9b2dcfda09",
+  "release_url": "https://github.com/SergeyGer/Resilient-Core-Trading/releases/tag/v1.4.1",
+  "release_id": 472256457,
+  "published": true,
+  "required_workflows": true,
+  "ci_run": {
+    "run_id": 47815336222,
+    "html_url": "https://github.com/SergeyGer/Resilient-Core-Trading/actions/runs/47815336222",
+    "conclusion": "success",
+    "head_sha": "11e13660b38f71eac85c4e14a810fc9b2dcfda09"
+  },
+  "analytics_e2e_run": {
+    "run_id": 47815344610,
+    "html_url": "https://github.com/SergeyGer/Resilient-Core-Trading/actions/runs/47815344610",
+    "conclusion": "success",
+    "head_sha": "11e13660b38f71eac85c4e14a810fc9b2dcfda09"
+  },
+  "release_guard": {
+    "schema_version": 1,
+    "repo": "SergeyGer/Resilient-Core-Trading",
+    "candidate_sha": "11e13660b38f71eac85c4e14a810fc9b2dcfda09",
+    "required_branch": "main",
+    "required_workflows": [
+      "CI",
+      "Analytics E2E"
+    ],
+    "workflows": [
+      {
+        "name": "CI",
+        "run": null,
+        "jobs": [
+          {
+            "name": "build-and-test",
+            "status": "completed",
+            "conclusion": "success",
+            "html_url": "https://github.com/SergeyGer/Resilient-Core-Trading/actions/runs/47815336222/job/146615964344"
+          }
+        ],
+        "status": "completed",
+        "run_id": 47815336222,
+        "run_number": 129,
+        "html_url": "https://github.com/SergeyGer/Resilient-Core-Trading/actions/runs/47815336222",
+        "head_sha": "11e13660b38f71eac85c4e14a810fc9b2dcfda09",
+        "head_branch": "main",
+        "event": "push",
+        "conclusion": "success"
+      },
+      {
+        "name": "Analytics E2E",
+        "run": null,
+        "jobs": [
+          {
+            "name": "analytics-acceptance",
+            "status": "completed",
+            "conclusion": "success",
+            "html_url": "https://github.com/SergeyGer/Resilient-Core-Trading/actions/runs/47815344610/job/146616001593"
+          }
+        ],
+        "status": "completed",
+        "run_id": 47815344610,
+        "run_number": 9,
+        "html_url": "https://github.com/SergeyGer/Resilient-Core-Trading/actions/runs/47815344610",
+        "head_sha": "11e13660b38f71eac85c4e14a810fc9b2dcfda09",
+        "head_branch": "main",
+        "event": "workflow_dispatch",
+        "conclusion": "success"
+      }
+    ],
+    "blocking_reasons": [],
+    "verdict": "PASS"
+  },
+  "r4_ci_witness": {
+    "verdict": "PASS",
+    "run_id": "v141-sink-crash-20261207T121013Z-b5de4c",
+    "git_sha": "11e13660b38f71eac85c4e14a810fc9b2dcfda09",
+    "layers": {
+      "source_deliveries": 3,
+      "same_offset_delivery_attempts": 2,
+      "physical_clickhouse_raw_rows": 7,
+      "raw_execution_rows": 4,
+      "unique_executions": 2,
+      "turnover_usd_cents": 6600000,
+      "alerts": [
+        "80"
+      ],
+      "new_offset_republish": {
+        "event": "republish_summary",
+        "published": 1,
+        "execution_id": "fx1/3/2"
+      },
+      "final_offsets": {
+        "executions.raw.v1:0": 0,
+        "executions.raw.v1:1": 0,
+        "executions.raw.v1:2": 3
+      }
+    }
+  },
+  "assets": [
+    {
+      "name": "resilient-core-trading-v1.4.1-analytics-e2e-evidence.zip",
+      "size": 1722898,
+      "url": "https://github.com/SergeyGer/Resilient-Core-Trading/releases/download/v1.4.1/resilient-core-trading-v1.4.1-analytics-e2e-evidence.zip",
+      "sha256": null
+    },
+    {
+      "name": "resilient-core-trading-v1.4.1-ci-evidence.zip",
+      "size": 246192,
+      "url": "https://github.com/SergeyGer/Resilient-Core-Trading/releases/download/v1.4.1/resilient-core-trading-v1.4.1-ci-evidence.zip",
+      "sha256": null
+    },
+    {
+      "name": "resilient-core-trading-v1.4.1-demo.mp4",
+      "size": 10440151,
+      "url": "https://github.com/SergeyGer/Resilient-Core-Trading/releases/download/v1.4.1/resilient-core-trading-v1.4.1-demo.mp4",
+      "sha256": "59d7745c89628c0b20e4fb5972009ac98bd0ae582224142885ffc6200792db26"
+    },
+    {
+      "name": "resilient-core-trading-v1.4.1-evidence.zip",
+      "size": 622559,
+      "url": "https://github.com/SergeyGer/Resilient-Core-Trading/releases/download/v1.4.1/resilient-core-trading-v1.4.1-evidence.zip",
+      "sha256": "951c5a0a3775e7559fbdf49d842f9dc2813f73b460a1a0d0d70fda6941639507"
+    },
+    {
+      "name": "resilient-core-trading-v1.4.1-evidence.zip.sha256",
+      "size": 109,
+      "url": "https://github.com/SergeyGer/Resilient-Core-Trading/releases/download/v1.4.1/resilient-core-trading-v1.4.1-evidence.zip.sha256",
+      "sha256": null
+    },
+    {
+      "name": "resilient-core-trading-v1.4.1-film.srt",
+      "size": 1449,
+      "url": "https://github.com/SergeyGer/Resilient-Core-Trading/releases/download/v1.4.1/resilient-core-trading-v1.4.1-film.srt",
+      "sha256": null
+    },
+    {
+      "name": "resilient-core-trading-v1.4.1-film.vtt",
+      "size": 1443,
+      "url": "https://github.com/SergeyGer/Resilient-Core-Trading/releases/download/v1.4.1/resilient-core-trading-v1.4.1-film.vtt",
+      "sha256": null
+    },
+    {
+      "name": "resilient-core-trading-v1.4.1-frame-clickhouse.png",
+      "size": 75576,
+      "url": "https://github.com/SergeyGer/Resilient-Core-Trading/releases/download/v1.4.1/resilient-core-trading-v1.4.1-frame-clickhouse.png",
+      "sha256": null
+    },
+    {
+      "name": "resilient-core-trading-v1.4.1-frame-grafana.png",
+      "size": 121138,
+      "url": "https://github.com/SergeyGer/Resilient-Core-Trading/releases/download/v1.4.1/resilient-core-trading-v1.4.1-frame-grafana.png",
+      "sha256": null
+    },
+    {
+      "name": "resilient-core-trading-v1.4.1-frame-kafka.png",
+      "size": 89849,
+      "url": "https://github.com/SergeyGer/Resilient-Core-Trading/releases/download/v1.4.1/resilient-core-trading-v1.4.1-frame-kafka.png",
+      "sha256": null
+    },
+    {
+      "name": "resilient-core-trading-v1.4.1-frame-operator-console.png",
+      "size": 191916,
+      "url": "https://github.com/SergeyGer/Resilient-Core-Trading/releases/download/v1.4.1/resilient-core-trading-v1.4.1-frame-operator-console.png",
+      "sha256": null
+    },
+    {
+      "name": "resilient-core-trading-v1.4.1-release-guard.json",
+      "size": 1609,
+      "url": "https://github.com/SergeyGer/Resilient-Core-Trading/releases/download/v1.4.1/resilient-core-trading-v1.4.1-release-guard.json",
+      "sha256": null
+    },
+    {
+      "name": "SHA256SUMS",
+      "size": 512,
+      "url": "https://github.com/SergeyGer/Resilient-Core-Trading/releases/download/v1.4.1/SHA256SUMS",
+      "sha256": null
+    },
+    {
+      "name": "social-preview-1280x640.png",
+      "size": 11214,
+      "url": "https://github.com/SergeyGer/Resilient-Core-Trading/releases/download/v1.4.1/social-preview-1280x640.png",
+      "sha256": "4f4f4dc1c69f9009a8e5d5738ff0f32e6540ca074d700c6e9e2ea4462cf9b917"
+    }
+  ],
+  "public_checks": {
+    "release_page": "https://github.com/SergeyGer/Resilient-Core-Trading/releases/tag/v1.4.1 -> 200",
+    "video_full_download_sha256_matches": true,
+    "evidence_zip_sha256_matches": true,
+    "captions_and_master_frames_attached": true,
+    "signed_out": true
+  },
+  "checksums_file": "SHA256SUMS (attached and committed)"
+}

@@ -59,7 +59,7 @@ The full setup, profiles, troubleshooting and evidence locations are in
 
 | Field | Status |
 | --- | --- |
-| Functional | v1.4.1 candidate: clean release CI, durable receipt business outcome, F07 same-offset sink witness, recording interfaces and operator replay |
+| Functional | v1.4.1 released: clean tested-SHA release CI, durable receipt business outcome, F07 same-offset sink witness, recording interfaces, operator replay and the two-minute film |
 | Performance (declared host class) | Certified by ADR [0010](docs/adr/0010-accepted-v1-targets-declared-host.md): at least 1,000 accepted placements/s in three graded runs, durable-reply p99 at most 2,500 ms, matching p99 at most 5 ms, RPO 0, RTO below 3 s |
 | Capacity (designated performance host) | The original 5,000 unique accepted placements/s goal with durable p99 below 10 ms remains open; measured limits are in [performance remediation](docs/releases/performance-remediation.md) |
 

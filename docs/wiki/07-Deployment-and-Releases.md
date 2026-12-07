@@ -154,15 +154,15 @@ written in English without dates, and the licence decision is recorded in the ma
 | `v1.3.3` — released | Bounded durable group-commit fault evidence | Stop-before-commit barrier, locked-fence slow flush, explicit queue-full backpressure and promotion with an in-flight batch, each with observed durable counters |
 | `v1.3.4` — released | Report-freshness and gateway-to-Kafka acknowledgement instruments | Measured gateway-to-Kafka histograms and durable-fill-to-ClickHouse-visible freshness percentiles, gated on the performance profile and recorded on the declared host class |
 | `v1.4.0` — released | Public demo video, social preview and final programme acceptance | Two-minute English-voiced 1080p walkthrough generated from a live run, console frames, core and analytical verifier PASS, failover retry DUPLICATE, and the WP01-WP06 programme status |
+| `v1.4.1` — released | Tested-SHA publication guard, additive receipt business outcome, F07 same-offset sink witness, selected-buyer read-only replay, Kafka/ClickHouse/Grafana recording interfaces, landing-page migration and D1-D5 figures, and the two-minute 1080p60 primary film | CI and Analytics E2E green on the exact tag SHA; publication guard PASS; receipt matrix R2.1-R2.6; same-offset crash redelivery witnessed; independent verifiers PASS; release assets and captions verified |
 | `v1.0` | Kafka, ClickHouse, post-trade limit monitor, operator console and public release | F01–F11 end to end; all numerical v1 performance gates; both USD fixtures; offline runtime smoke; public quickstart |
 | `v1.1` | Optional ML anomaly detector | ML01 and ML02; v1 regression with the model enabled and disabled |
 | `v2.0` | Local read-only incident assistant | AI01–AI03 and the v1 regression; earlier components keep passing their existing gates |
 
-Released tags: `v0.1.0` (core journal, replay and verification) and `v0.2.0` (fenced leadership,
-gRPC gateway receipts and lost-reply recovery). The recovery slice is reproduced with
-`make demo-recovery` and `make chaos-recovery`; both write immutable run directories under
-`runs/`. The v1.0, v1.1 and v2.0 slices remain planned, and no later tag exists until its gate
-passes.
+Released tags include the original slices (`v0.1.0`, `v0.2.0`, `v1.0.0`, `v1.1.0`, `v2.0.0`) and the
+performance/corrective line (`v1.3.0` through `v1.3.4`, `v1.4.0`, `v1.4.1`). The current release is
+`v1.4.1`; the v1.4.0 walkthrough remains at its original release URL. A later tag is created only when
+its gate passes, and an immutable release directory is attached to each tagged release.
 
 Each release directory under `releases/<tag>/` is immutable. It contains the manifest, the
 checksums, the release notes, the gate report and the indexed evidence, and it is attached to the
