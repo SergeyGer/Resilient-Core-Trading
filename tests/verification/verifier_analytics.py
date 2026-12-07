@@ -96,7 +96,8 @@ def wait_for_cut(client: ClickHouseClient, run_id: str, timeout: float) -> bool:
     while time.monotonic() < deadline:
         markers = client.query_json(
             "SELECT run_id, stage, marker_kind, unique_executions, duplicate_deliveries, "
-            "integrity_conflicts, emitted_at_epoch_ms FROM rct.run_markers WHERE run_id = '%s'"
+            "integrity_conflicts, emitted_at_epoch_ms FROM rct.run_markers FINAL "
+            "WHERE run_id = '%s' ORDER BY emitted_at_epoch_ms DESC LIMIT 1"
             % run_id.replace("'", ""))
         last_marker = markers
         if markers:
@@ -147,7 +148,8 @@ def verify(args) -> dict:
 
     marker = client.query_json(
         "SELECT stage, marker_kind, unique_executions, duplicate_deliveries, integrity_conflicts, "
-        "emitted_at_epoch_ms FROM rct.run_markers WHERE run_id = '%s'"
+        "emitted_at_epoch_ms FROM rct.run_markers FINAL WHERE run_id = '%s' "
+        "ORDER BY emitted_at_epoch_ms DESC LIMIT 1"
         % args.run_id.replace("'", ""))
     marker_row = marker[0] if marker else {}
     report.positions["marker"] = marker_row
