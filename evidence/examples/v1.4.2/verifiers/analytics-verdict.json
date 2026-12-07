@@ -1,0 +1,233 @@
+{
+  "fixture_id": "two-fill",
+  "session_id": "fx1",
+  "run_id": "v142-recording-20261207T141849Z-664faa",
+  "checks": [
+    {
+      "name": "evidence.session",
+      "status": "PASS",
+      "expected": "fx1",
+      "observed": "fx1",
+      "detail": "journal export belongs to the session"
+    },
+    {
+      "name": "cut.marker_stage",
+      "status": "PASS",
+      "expected": "streams",
+      "observed": "streams",
+      "detail": "terminal marker passed through the stream"
+    },
+    {
+      "name": "cut.unique_executions",
+      "status": "PASS",
+      "expected": 2,
+      "observed": "2",
+      "detail": "unique execution count at the cut"
+    },
+    {
+      "name": "cut.duplicate_deliveries",
+      "status": "PASS",
+      "expected": ">= 0",
+      "observed": "0",
+      "detail": "repeated deliveries are counted and suppressed where the scenario repeats one"
+    },
+    {
+      "name": "cut.integrity_conflicts",
+      "status": "PASS",
+      "expected": 0,
+      "observed": "0",
+      "detail": "no conflicting payloads block certification"
+    },
+    {
+      "name": "canonical.fill_identities",
+      "status": "PASS",
+      "expected": [
+        {
+          "execution_id": "fx1/3/1",
+          "seller_id": "S1",
+          "buyer_id": "B",
+          "price_ticks": 11000,
+          "quantity_lots": 300,
+          "notional_usd_cents": 3300000
+        },
+        {
+          "execution_id": "fx1/3/2",
+          "seller_id": "S2",
+          "buyer_id": "B",
+          "price_ticks": 11000,
+          "quantity_lots": 300,
+          "notional_usd_cents": 3300000
+        }
+      ],
+      "observed": [
+        {
+          "execution_id": "fx1/3/1",
+          "seller_id": "S1",
+          "buyer_id": "B",
+          "price_ticks": 11000,
+          "quantity_lots": 300,
+          "notional_usd_cents": 3300000
+        },
+        {
+          "execution_id": "fx1/3/2",
+          "seller_id": "S2",
+          "buyer_id": "B",
+          "price_ticks": 11000,
+          "quantity_lots": 300,
+          "notional_usd_cents": 3300000
+        }
+      ],
+      "detail": "every canonical fill and both counterparties"
+    },
+    {
+      "name": "canonical.count",
+      "status": "PASS",
+      "expected": 2,
+      "observed": 2,
+      "detail": "one logical execution per execution ID"
+    },
+    {
+      "name": "raw.deliveries",
+      "status": "PASS",
+      "expected": 2,
+      "observed": 2,
+      "detail": "raw deliveries are preserved separately from unique fills"
+    },
+    {
+      "name": "raw.unique_identities",
+      "status": "PASS",
+      "expected": 2,
+      "observed": 2,
+      "detail": "unique raw execution IDs equal the unique fills"
+    },
+    {
+      "name": "turnover.total",
+      "status": "PASS",
+      "expected": 6600000,
+      "observed": "6600000",
+      "detail": "published turnover from unique executions"
+    },
+    {
+      "name": "turnover.utilization",
+      "status": "PASS",
+      "expected": 8250,
+      "observed": "8250",
+      "detail": "utilization in basis points"
+    },
+    {
+      "name": "turnover.limit",
+      "status": "PASS",
+      "expected": 8000000,
+      "observed": "8000000",
+      "detail": "frozen limit carried on the projection"
+    },
+    {
+      "name": "alerts.count_80",
+      "status": "PASS",
+      "expected": 1,
+      "observed": 1,
+      "detail": "one 80% warning"
+    },
+    {
+      "name": "alerts.count_100",
+      "status": "PASS",
+      "expected": 0,
+      "observed": 0,
+      "detail": "zero 100% alerts"
+    },
+    {
+      "name": "alerts.identity_80",
+      "status": "PASS",
+      "expected": {
+        "buyer_id": "B",
+        "session_id": "fx1",
+        "threshold_percent": 80,
+        "turnover_usd_cents": 6600000,
+        "limit_usd_cents": 8000000,
+        "limit_version": 1,
+        "trigger_execution_id": "fx1/3/2",
+        "command_sequence": 3
+      },
+      "observed": {
+        "alert_id": "alert|fx1|B|80",
+        "threshold_percent": "80",
+        "turnover_usd_cents": "6600000",
+        "trigger_execution_id": "fx1/3/2"
+      },
+      "detail": "80% alert identity and triggering execution"
+    },
+    {
+      "name": "integrity.clean",
+      "status": "PASS",
+      "expected": 0,
+      "observed": 0,
+      "detail": "no conflicting payload blocks certification"
+    },
+    {
+      "name": "data_quality.limit_present",
+      "status": "PASS",
+      "expected": 0,
+      "observed": 0,
+      "detail": "a positive limit is seeded for the session"
+    }
+  ],
+  "differences": [],
+  "positions": {
+    "marker": {
+      "stage": "streams",
+      "marker_kind": "end-of-run",
+      "unique_executions": "2",
+      "duplicate_deliveries": "0",
+      "integrity_conflicts": "0",
+      "emitted_at_epoch_ms": "1796653222392"
+    },
+    "canonical_rows": [
+      {
+        "execution_id": "fx1/3/1",
+        "order_id": "fx1/3",
+        "maker_order_id": "fx1/1",
+        "buyer_id": "B",
+        "seller_id": "S1",
+        "price_ticks": "11000",
+        "quantity_lots": "300",
+        "notional_usd_cents": "3300000",
+        "source_offset": "0"
+      },
+      {
+        "execution_id": "fx1/3/2",
+        "order_id": "fx1/3",
+        "maker_order_id": "fx1/2",
+        "buyer_id": "B",
+        "seller_id": "S2",
+        "price_ticks": "11000",
+        "quantity_lots": "300",
+        "notional_usd_cents": "3300000",
+        "source_offset": "1"
+      }
+    ],
+    "raw_deliveries": {
+      "total": 2,
+      "unique": 2
+    },
+    "turnover": [
+      {
+        "buyer_id": "B",
+        "turnover_usd_cents": "6600000",
+        "utilization_bps": "8250",
+        "limit_usd_cents": "8000000",
+        "limit_version": "1"
+      }
+    ],
+    "alerts": [
+      {
+        "alert_id": "alert|fx1|B|80",
+        "threshold_percent": "80",
+        "turnover_usd_cents": "6600000",
+        "trigger_execution_id": "fx1/3/2"
+      }
+    ],
+    "integrity_alerts": [],
+    "data_quality": []
+  },
+  "verdict": "PASS"
+}

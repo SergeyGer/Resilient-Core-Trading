@@ -1,0 +1,167 @@
+{
+  "schema_version": 1,
+  "issue": "#42",
+  "candidate_sha": "355b08399b61df423786e2b816274b1f13ae7053",
+  "recording_version": "v1.4.2",
+  "run_id": "v142-recording-20261207T141849Z-664faa",
+  "session_id": "fx1",
+  "buyer_id": "B",
+  "command_id": "buy-0001",
+  "order_id": "fx1/3",
+  "event_sequence": [
+    {
+      "seq": 1,
+      "kind": "run_started",
+      "at_epoch_ms": 1796653215659,
+      "leader": null,
+      "epoch": null,
+      "detail": "client submission started"
+    },
+    {
+      "seq": 2,
+      "kind": "commit",
+      "at_epoch_ms": 1796653217237,
+      "leader": "engine-a",
+      "epoch": 1,
+      "detail": "durable commit completed; first reply not yet delivered"
+    },
+    {
+      "seq": 3,
+      "kind": "fault",
+      "at_epoch_ms": 1796653217255,
+      "leader": "engine-a",
+      "epoch": 1,
+      "detail": "writer stopped at post-commit/pre-reply barrier"
+    },
+    {
+      "seq": 4,
+      "kind": "promotion",
+      "at_epoch_ms": 1796653218300,
+      "leader": "engine-b",
+      "epoch": 2,
+      "detail": "standby became leader"
+    },
+    {
+      "seq": 5,
+      "kind": "retry",
+      "at_epoch_ms": 1796653218776,
+      "leader": "engine-b",
+      "epoch": 2,
+      "detail": "same command identity returned the original fills"
+    }
+  ],
+  "window": {
+    "start_epoch_ms": 1796653213659,
+    "end_epoch_ms": 1796653220776,
+    "timezone": "UTC"
+  },
+  "verifiers": {
+    "core": {
+      "kind": "core",
+      "status": "available",
+      "verdict": "PASS",
+      "exit_code": 0,
+      "run_id": "v142-recording-20261207T141849Z-664faa",
+      "candidate_sha": "355b08399b61df423786e2b816274b1f13ae7053",
+      "session_id": "fx1",
+      "command_id": "buy-0001",
+      "order_id": "fx1/3",
+      "evidence_path": "evidence/examples/v1.4.2/verifiers/core-verdict.json",
+      "evidence_sha256": "01435d47207d7cdfde01088d795e82d397aff4fd93887b7cfce67854502c12fa"
+    },
+    "analytics": {
+      "kind": "analytics",
+      "status": "available",
+      "verdict": "PASS",
+      "exit_code": 0,
+      "run_id": "v142-recording-20261207T141849Z-664faa",
+      "candidate_sha": "355b08399b61df423786e2b816274b1f13ae7053",
+      "session_id": "fx1",
+      "command_id": "buy-0001",
+      "order_id": "fx1/3",
+      "evidence_path": "evidence/examples/v1.4.2/verifiers/analytics-verdict.json",
+      "evidence_sha256": "b63fb1f1b9fa5cc4d78c930e413200f145ad7f7646e9a98eda2d34e82166c04a"
+    }
+  },
+  "verifier_bindings": {
+    "path": "evidence/examples/v1.4.2/verifiers/index.json",
+    "sha256": "1698b571f502ce74ac84c3e9f4612994bccde06c478d623f1cd8e89de9e24fb0"
+  },
+  "signoff": {
+    "same_run_verifiers": true,
+    "enabled": true,
+    "reason": "both current-run verifiers PASS"
+  },
+  "report_freshness": {
+    "status": "Unavailable",
+    "reason": "not measured for this recorded run",
+    "historical_reference": {
+      "value_ms": 10.2,
+      "source": "v1.3.4 steady-3 freshness evidence (durable receipt to canonical ClickHouse visibility)",
+      "scope": "historical reference, not a measurement of this run"
+    }
+  },
+  "recording_layout": {
+    "mode": "read-only replay",
+    "persistent_title": true,
+    "run_id": true,
+    "selected_buyer": true,
+    "grouped_states": [
+      "receipt",
+      "fills",
+      "limit",
+      "verifiers",
+      "event sequence"
+    ],
+    "server_mutation_status": 403,
+    "missing_verifier_recovery": "Unavailable and same-run sign-off disabled",
+    "missing_evidence_recovery": "Replay unavailable message names --incident-replay and offers live local mode"
+  },
+  "files": {
+    "replay": {
+      "path": "deploy/demo/operator-replay.json",
+      "sha256": "917c31e34c4c8d0c1e3449c7aa7acc58f85b3665a306551b38201eff6c4170ea",
+      "size": 5389
+    },
+    "operator_incident": {
+      "path": "evidence/examples/v1.4.2/operator-incident.json",
+      "sha256": "917c31e34c4c8d0c1e3449c7aa7acc58f85b3665a306551b38201eff6c4170ea",
+      "size": 5389
+    },
+    "core_verifier": {
+      "path": "evidence/examples/v1.4.2/verifiers/core-verdict.json",
+      "sha256": "01435d47207d7cdfde01088d795e82d397aff4fd93887b7cfce67854502c12fa",
+      "size": 15464
+    },
+    "analytics_verifier": {
+      "path": "evidence/examples/v1.4.2/verifiers/analytics-verdict.json",
+      "sha256": "b63fb1f1b9fa5cc4d78c930e413200f145ad7f7646e9a98eda2d34e82166c04a",
+      "size": 5935
+    },
+    "verifier_index": {
+      "path": "evidence/examples/v1.4.2/verifiers/index.json",
+      "sha256": "1698b571f502ce74ac84c3e9f4612994bccde06c478d623f1cd8e89de9e24fb0",
+      "size": 1252
+    },
+    "desktop_capture": {
+      "path": "evidence/examples/v1.4.2/operator-console-recording.png",
+      "sha256": "12f558f47629b5279273284e5d52d18cf9baf3170ef326759c0084c7081604df",
+      "size": 206193
+    },
+    "phone_capture": {
+      "path": "evidence/examples/v1.4.2/operator-console-recording-phone.png",
+      "sha256": "2b3966d3caed8a132b56594d1007c61107c6639e636f95b46da8422848807d36",
+      "size": 74230
+    },
+    "unavailable_capture": {
+      "path": "evidence/examples/v1.4.2/operator-console-unavailable.png",
+      "sha256": "1265adebdec7cf09ff5144076c82038033a4fe9afac529ede33d549b324c606e",
+      "size": 200006
+    },
+    "missing_replay_capture": {
+      "path": "evidence/examples/v1.4.2/operator-console-missing-replay.png",
+      "sha256": "928f2a91081fe6cf882998c921a91ea937bec6f237e0bec81bb46e609d7c5a69",
+      "size": 81506
+    }
+  }
+}

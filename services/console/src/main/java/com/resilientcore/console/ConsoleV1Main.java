@@ -47,6 +47,7 @@ public final class ConsoleV1Main {
     private final EngineConfig engineConfig;
     private final Path incidentReplayPath;
     private final boolean readOnlyReplay;
+    private final boolean recordingLayout;
 
     private ConsoleV1Main(Map<String, String> options) {
         this.projectRoot = Path.of(System.getProperty("user.dir"));
@@ -62,6 +63,8 @@ public final class ConsoleV1Main {
                 "incident-replay", "deploy/demo/operator-replay.json"));
         this.readOnlyReplay = Boolean.parseBoolean(
                 options.getOrDefault("read-only-replay", "false"));
+        this.recordingLayout = Boolean.parseBoolean(
+                options.getOrDefault("recording-layout", "false"));
         EngineConfig base = EngineConfig.fromEnvironment();
         this.engineConfig = base.withNamespace(bookId, sessionId);
     }
@@ -435,18 +438,38 @@ public final class ConsoleV1Main {
                     footer { padding:8px 18px 20px; color:var(--muted); }
                     .wide { grid-column: 1 / -1; }
                     code { background:#21262d; padding:1px 5px; border-radius:4px; }
+                    .recording #incidentSection { min-height:calc(100vh - 96px); }
+                    .recording header { position:sticky; top:0; z-index:5; background:var(--bg);
+                                        border-bottom:1px solid var(--line); }
+                    .recording main { display:block; padding:10px 14px; }
+                    .recording section:not(#incidentSection) { display:none; }
+                    .recording #incidentSection { font-size:14px; }
+                    .recording .kv { padding:1px 0; }
+                    .recording .recording-fills { width:100%; margin-top:8px; }
+                    .recording .recording-fills th, .recording .recording-fills td { padding:2px 5px; }
+                    .recording .verifier-row { display:flex; flex-wrap:wrap; gap:6px 18px;
+                                               border-top:1px solid var(--line); padding:4px 0; }
+                    .recording .verifier-ok { color:var(--ok); }
+                    .recording .verifier-missing { color:var(--bad); }
+                    @media (max-width: 1000px) {
+                      .recording main { padding:8px; }
+                      .recording #incidentSection { min-height:auto; }
+                      .recording .recording-fills { font-size:12px; }
+                    }
                   </style>
                 </head>
-                <body>
+                <body class="__BODY_CLASS__">
                 <header>
                   <h1>Resilient Core Trading - operator console</h1>
                   <span class="pin">book <b id="book">-</b></span>
                   <span class="pin">session <b id="session">-</b></span>
                   <span class="pin">buyer <b id="buyer">-</b></span>
-                  <span class="pin">writer <b id="writer">-</b></span>
-                  <span class="pin">epoch <b id="epoch">-</b></span>
-                  <span class="pin">seq <b id="sequence">-</b></span>
-                  <span class="pin">hash <b id="hash">-</b></span>
+                  <span class="pin replayPin">mode <b id="replayMode">-</b></span>
+                  <span class="pin replayPin">run <b id="replayRun">-</b></span>
+                  <span class="pin livePin">writer <b id="writer">-</b></span>
+                  <span class="pin livePin">epoch <b id="epoch">-</b></span>
+                  <span class="pin livePin">seq <b id="sequence">-</b></span>
+                  <span class="pin livePin">hash <b id="hash">-</b></span>
                 </header>
                 <main>
                   <section class="wide" id="incidentSection">
@@ -464,10 +487,22 @@ public final class ConsoleV1Main {
                     <div class="kv"><span>turnover / limit</span>
                       <span id="incidentTurnover">-</span></div>
                     <div class="kv"><span>retry outcome</span><span id="incidentRetry">-</span></div>
+                    <div class="kv"><span>run window (UTC)</span>
+                      <span id="incidentWindow">-</span></div>
                     <div class="kv"><span>report freshness</span>
                       <span id="incidentFreshness">-</span></div>
-                    <div class="kv"><span>verifiers</span><span id="incidentVerifiers">-</span></div>
+                    <div class="kv"><span>historical latency reference</span>
+                      <span id="incidentHistorical">-</span></div>
+                    <div class="kv"><span>current verifiers</span>
+                      <span id="incidentVerifiers">-</span></div>
+                    <div class="kv"><span>same-run sign-off</span>
+                      <span id="incidentSignoff">-</span></div>
+                    <div id="incidentVerifierDetail"></div>
+                    <table class="recording-fills"><thead><tr><th>execution</th><th>maker</th>
+                      <th>seller</th><th class="num">lots</th><th class="num">notional</th>
+                      </tr></thead><tbody id="incidentFillsTable"></tbody></table>
                     <div id="incidentTimeline"></div>
+                    <p id="incidentRecovery" class="hint"></p>
                     <p class="hint">Read-only replay of a recorded local run. Server-side mutation
                       endpoints are disabled in this mode.</p>
                   </section>
@@ -548,6 +583,7 @@ public final class ConsoleV1Main {
                 <footer>Read-only view of committed journal and analytical evidence; controls are
                   restricted to loopback and synthetic local data.</footer>
                 <script>
+                  const recordingLayout = __RECORDING_LAYOUT__;
                   const fmtCents = c => c === null || c === undefined ? "-" :
                     "USD " + (c/100).toLocaleString("en-US", {minimumFractionDigits:2, maximumFractionDigits:2});
                   const fmtTicks = t => t === null || t === undefined ? "-" : (t/10000).toFixed(4);
@@ -630,13 +666,24 @@ public final class ConsoleV1Main {
                     try {
                       const incident = await (await fetch("/api/incident", {cache:"no-store"})).json();
                       if (incident.available === false) {
-                        el("incidentMode").textContent = "no recorded run";
+                        el("incidentMode").textContent = "replay unavailable";
+                        el("incidentRecovery").textContent = "Recorded evidence unavailable. Start the " +
+                          "console with --incident-replay <file> in read-only mode, or use live local " +
+                          "mode to run the fixture.";
+                        document.querySelectorAll("main > section").forEach(section => {
+                          if (section.id !== "incidentSection") section.style.display = "none";
+                        });
                         return;
                       }
                       incidentReadOnly = Boolean(incident.server_read_only);
                       el("incidentMode").textContent = incidentReadOnly ? "read-only replay"
                         : "live local mode + recorded replay";
                       el("incidentRun").textContent = incident.run_id || "-";
+                      el("replayMode").textContent = incidentReadOnly ? "read-only" : "live";
+                      el("replayRun").textContent = incident.run_id || "-";
+                      el("book").textContent = "EURUSD";
+                      el("session").textContent = incident.session_id || "-";
+                      el("buyer").textContent = incident.buyer_id || "-";
                       el("incidentPin").textContent = (incident.buyer_id || "-") + " / " +
                         (incident.command_id || "-");
                       el("incidentOriginal").textContent = (incident.original_leader || "-") +
@@ -654,31 +701,85 @@ public final class ConsoleV1Main {
                       const retry = incident.retry || {};
                       el("incidentRetry").textContent = (retry.outcome || "-") + " -> " +
                         (retry.business_outcome || "-") + " (retry=" + retry.retry + ")";
+                      const utc = ms => ms === null || ms === undefined ? "-" :
+                        new Date(ms).toISOString().replace("T"," ").replace(".000Z","Z");
+                      el("incidentWindow").textContent =
+                        utc(incident.window_start_epoch_ms) + " -> " +
+                        utc(incident.window_end_epoch_ms) + " (" +
+                        (incident.window_timezone || "UTC") + ")";
                       const freshness = incident.report_freshness || {};
-                      el("incidentFreshness").textContent = (freshness.value_ms ?? "-") +
-                        " ms" + (freshness.source ? " — " + freshness.source : "");
+                      el("incidentFreshness").textContent = freshness.status ?
+                        freshness.status + (freshness.reason ? " — " + freshness.reason : "") :
+                        ((freshness.value_ms ?? "-") + " ms (historical)");
+                      const historical = freshness.historical_reference ||
+                        (freshness.value_ms ? freshness : null);
+                      el("incidentHistorical").textContent = historical ?
+                        (historical.value_ms ?? "-") + " ms — " + (historical.source || "-") +
+                        " (" + (historical.scope || "historical reference") + ")" : "Unavailable";
+                      const verifierLabel = v => {
+                        if (!v || (v.status && v.status !== "available") ||
+                            (!v.verdict && !v.status)) return "Unavailable";
+                        return (v.verdict || "Unavailable") + (v.run_id ? " (run " + v.run_id + ")" : "");
+                      };
                       const verifiers = incident.verifiers || {};
+                      const core = verifiers.core || {};
+                      const analytics = verifiers.analytics || {};
+                      const coreOk = core.verdict === "PASS" && (!core.status || core.status === "available");
+                      const analyticsOk = analytics.verdict === "PASS" &&
+                        (!analytics.status || analytics.status === "available");
                       el("incidentVerifiers").textContent =
-                        "core " + ((verifiers.core || {}).verdict || "-") + "; analytics " +
-                        ((verifiers.analytics || {}).verdict || "-");
-                      el("incidentTimeline").innerHTML = (incident.timeline || []).map(item =>
-                        "<div class='kv'><span>"+esc(item.at)+"</span><span>"+
-                        esc(item.detail)+"</span></div>").join("");
+                        "core " + verifierLabel(core) + "; analytics " + verifierLabel(analytics);
+                      const signoff = incident.signoff || {};
+                      const signoffOk = Boolean(signoff.enabled) && coreOk && analyticsOk;
+                      el("incidentSignoff").textContent = signoffOk ?
+                        "enabled — both current-run verifiers PASS" :
+                        "disabled — " + (signoff.reason || "current-run verifier unavailable");
+                      el("incidentVerifierDetail").innerHTML = ["core","analytics"].map(kind => {
+                        const item = verifiers[kind] || {};
+                        const ok = item.verdict === "PASS" &&
+                          (!item.status || item.status === "available");
+                        return "<div class='verifier-row'><b>" + kind + "</b><span class='" +
+                          (ok ? "verifier-ok" : "verifier-missing") + "'>" +
+                          esc(verifierLabel(item)) + "</span><span>run " +
+                          esc(item.run_id || "-") + "</span><span>sha " +
+                          esc((item.candidate_sha || "-").slice(0,12)) + "</span><span>evidence " +
+                          esc((item.evidence_sha256 || "-").slice(0,16)) + "</span></div>";
+                      }).join("");
+                      el("incidentFillsTable").innerHTML = (incident.fills || []).map(f =>
+                        "<tr><td>"+esc(f.execution_id)+"</td><td>"+esc(f.maker_order_id || "-")+
+                        "</td><td>"+esc(f.seller_id || "-")+"</td><td class='num'>"+
+                        esc(f.quantity_lots ?? "-")+"</td><td class='num'>"+
+                        esc(fmtCents(f.notional_usd_cents))+"</td></tr>").join("");
+                      const sequence = incident.event_sequence || [];
+                      el("incidentTimeline").innerHTML = (sequence.length ? sequence : incident.timeline || []).map(item =>
+                        "<div class='kv'><span>"+esc(item.kind || item.at || "")+
+                        (item.at_epoch_ms ? " @ " + utc(item.at_epoch_ms) : "")+
+                        "</span><span>"+esc(item.detail)+"</span></div>").join("");
+                      el("incidentRecovery").textContent = incidentReadOnly ?
+                        (signoffOk ?
+                          "Public replay mode: server-side mutations are disabled; recorded same-run evidence is complete." :
+                          "Public replay mode: server-side mutations are disabled; current-run evidence is incomplete, so same-run sign-off is disabled.") :
+                        "";
                       if (incidentReadOnly) {
                         // The public replay page exposes only the recorded run, never studio state.
                         document.querySelectorAll("main > section").forEach(section => {
                           if (section.id !== "incidentSection") section.style.display = "none";
                         });
-                        document.querySelectorAll("header .pin").forEach(pin => {
-                          pin.style.display = "none";
+                        document.querySelectorAll("header .livePin, header .pin").forEach(pin => {
+                          if (pin.classList.contains("livePin")) pin.style.display = "none";
                         });
-                        document.querySelectorAll("section button").forEach(button => {
+                        document.querySelectorAll("section button, #loadProfile").forEach(button => {
                           button.disabled = true;
                           button.title = "read-only replay";
                         });
                       }
+                      if (recordingLayout) {
+                        document.body.classList.add("recording");
+                      }
                     } catch (error) {
                       el("incidentMode").textContent = "replay unavailable";
+                      el("incidentRecovery").textContent =
+                        "Recorded evidence could not be read. Check --incident-replay and restart.";
                     }
                   }
                   async function control(action) {
@@ -697,6 +798,7 @@ public final class ConsoleV1Main {
                 </script>
                 </body>
                 </html>
-                """;
+                """.replace("__BODY_CLASS__", recordingLayout ? "recording" : "")
+                   .replace("__RECORDING_LAYOUT__", Boolean.toString(recordingLayout));
     }
 }

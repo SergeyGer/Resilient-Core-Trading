@@ -1,7 +1,9 @@
 {
-  "schema_version": 1,
+  "schema_version": 2,
   "incident_id": "F03-selected-buyer",
-  "run_id": "operator-incident-1796639067597",
+  "recording_version": "v1.4.2",
+  "candidate_sha": "355b08399b61df423786e2b816274b1f13ae7053",
+  "run_id": "v142-recording-20261207T141849Z-664faa",
   "read_only": true,
   "session_id": "fx1",
   "buyer_id": "B",
@@ -11,6 +13,51 @@
   "original_epoch": 1,
   "current_leader": "engine-b",
   "current_epoch": 2,
+  "window_start_epoch_ms": 1796653213659,
+  "window_end_epoch_ms": 1796653220776,
+  "window_timezone": "UTC",
+  "event_sequence": [
+    {
+      "seq": 1,
+      "kind": "run_started",
+      "at_epoch_ms": 1796653215659,
+      "leader": null,
+      "epoch": null,
+      "detail": "client submission started"
+    },
+    {
+      "seq": 2,
+      "kind": "commit",
+      "at_epoch_ms": 1796653217237,
+      "leader": "engine-a",
+      "epoch": 1,
+      "detail": "durable commit completed; first reply not yet delivered"
+    },
+    {
+      "seq": 3,
+      "kind": "fault",
+      "at_epoch_ms": 1796653217255,
+      "leader": "engine-a",
+      "epoch": 1,
+      "detail": "writer stopped at post-commit/pre-reply barrier"
+    },
+    {
+      "seq": 4,
+      "kind": "promotion",
+      "at_epoch_ms": 1796653218300,
+      "leader": "engine-b",
+      "epoch": 2,
+      "detail": "standby became leader"
+    },
+    {
+      "seq": 5,
+      "kind": "retry",
+      "at_epoch_ms": 1796653218776,
+      "leader": "engine-b",
+      "epoch": 2,
+      "detail": "same command identity returned the original fills"
+    }
+  ],
   "fence": {
     "original_commit_owner": "engine-a",
     "original_commit_epoch": 1,
@@ -64,12 +111,12 @@
   },
   "timeline": [
     {
-      "at": "armed",
-      "detail": "local lost-reply action armed for B/buy-0001"
+      "at": "commit",
+      "detail": "durable commit at the post-commit/pre-reply barrier"
     },
     {
-      "at": "post_commit_pre_reply_barrier",
-      "detail": "writer stops after the commit; the first client attempt receives no receipt"
+      "at": "fault",
+      "detail": "writer stops after the commit; the first reply is lost"
     },
     {
       "at": "promotion",
@@ -84,21 +131,70 @@
       "detail": "USD 66,000 turnover, 82.50% utilization, one 80% warning, zero 100% breaches"
     }
   ],
-  "rto_ms": 1762,
+  "rto_ms": 1521,
   "report_freshness": {
-    "value_ms": 10.2,
-    "source": "v1.3.4 steady-3 freshness evidence (durable receipt to canonical ClickHouse visibility)"
+    "status": "Unavailable",
+    "reason": "not measured for this recorded run",
+    "historical_reference": {
+      "value_ms": 10.2,
+      "source": "v1.3.4 steady-3 freshness evidence (durable receipt to canonical ClickHouse visibility)",
+      "scope": "historical reference, not a measurement of this run"
+    }
   },
   "verifiers": {
     "core": {
+      "kind": "core",
+      "status": "available",
       "verdict": "PASS",
-      "exit": 0,
-      "evidence": "runs/operator-incident-1796639067597/journal-export"
+      "exit_code": 0,
+      "run_id": "v142-recording-20261207T141849Z-664faa",
+      "candidate_sha": "355b08399b61df423786e2b816274b1f13ae7053",
+      "session_id": "fx1",
+      "command_id": "buy-0001",
+      "order_id": "fx1/3",
+      "evidence_path": "evidence/examples/v1.4.2/verifiers/core-verdict.json",
+      "evidence_sha256": "01435d47207d7cdfde01088d795e82d397aff4fd93887b7cfce67854502c12fa"
     },
     "analytics": {
+      "kind": "analytics",
+      "status": "available",
       "verdict": "PASS",
-      "evidence": "https://github.com/SergeyGer/Resilient-Core-Trading/releases/tag/v1.3.2 (F03/F07 combined evidence)"
+      "exit_code": 0,
+      "run_id": "v142-recording-20261207T141849Z-664faa",
+      "candidate_sha": "355b08399b61df423786e2b816274b1f13ae7053",
+      "session_id": "fx1",
+      "command_id": "buy-0001",
+      "order_id": "fx1/3",
+      "evidence_path": "evidence/examples/v1.4.2/verifiers/analytics-verdict.json",
+      "evidence_sha256": "b63fb1f1b9fa5cc4d78c930e413200f145ad7f7646e9a98eda2d34e82166c04a"
     }
   },
-  "mutation_policy": "read-only replay: server-side mutation endpoints are disabled"
+  "signoff": {
+    "same_run_verifiers": true,
+    "enabled": true,
+    "reason": "both current-run verifiers PASS"
+  },
+  "mutation_policy": "read-only replay: server-side mutation endpoints are disabled",
+  "projection": {
+    "canonical": 2,
+    "raw": 2,
+    "turnover": 6600000,
+    "utilization": 8250,
+    "alerts": [
+      80
+    ],
+    "markers": [
+      "streams"
+    ]
+  },
+  "marker": {
+    "event": "marker_published",
+    "topic": "run.markers.v1",
+    "partition": 0,
+    "offset": 0,
+    "run_id": "v142-recording-20261207T141849Z-664faa",
+    "stage": "relay"
+  },
+  "evidence_digest": "3d5106e411eef42eb40ed4bb14a04c0e56b6f7e8736874e9cfca801335604c99",
+  "verifier_index": "evidence/examples/v1.4.2/verifiers/index.json"
 }
