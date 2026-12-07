@@ -201,6 +201,22 @@ def case_f06(run_dir: Path, report: Report) -> None:
 
 # ---------------------------------------------------------------- F07
 
+def wait_stream_duplicates(expected: int, timeout: float = 90.0) -> int:
+    """Waits until Streams has observed the repeated raw delivery."""
+    deadline = time.monotonic() + timeout
+    observed = 0
+    while time.monotonic() < deadline:
+        try:
+            stats = v1_admin.http_json("http://127.0.0.1:7302/status").get("stats", {})
+            observed = int(stats.get("duplicate_deliveries", stats.get("duplicates", 0)))
+        except Exception:  # noqa: BLE001
+            observed = 0
+        if observed >= expected:
+            return observed
+        time.sleep(0.2)
+    return observed
+
+
 def case_f07(run_dir: Path, report: Report) -> None:
     case_dir = run_dir / "F07"
     app_id = "rct-analytics-f07"
@@ -242,10 +258,16 @@ def case_f07(run_dir: Path, report: Report) -> None:
                  f"projection {projection}")
     relay("republish-execution", "--execution-id", "fx1/3/2")
     projection = wait_projection({**projection, "raw": 3, "run_id": app_id}, timeout=150)
+    duplicates_seen = wait_stream_duplicates(1, timeout=90)
+    report.check("F07.stream_duplicate_observed", duplicates_seen >= 1,
+                 f"Streams duplicate deliveries before the marker: {duplicates_seen}")
     relay("emit-marker", "--run-id", app_id, "--stage", "relay", "--command-seq", "3",
-          "--unique", "2", "--duplicates", "1", "--conflicts", "0")
-    wait_ch("SELECT duplicate_deliveries FROM rct.run_markers FINAL WHERE run_id = '"
-            + app_id + "'", lambda value: int(value or 0) >= 1, 90)
+          "--unique", "2", "--duplicates", str(max(1, duplicates_seen)), "--conflicts", "0")
+    found_marker, marker_duplicates = wait_ch(
+        "SELECT duplicate_deliveries FROM rct.run_markers FINAL WHERE run_id = '"
+        + app_id + "'", lambda value: int(value or 0) >= 1, 90)
+    report.check("F07.marker_duplicate_count", found_marker and int(marker_duplicates or 0) >= 1,
+                 f"marker duplicate deliveries: {marker_duplicates}")
     report.check("F07.repeated_delivery_does_not_double_count",
                  projection.get("raw") == 3 and projection.get("turnover") == 6_600_000,
                  f"projection after the repeated delivery {projection}")
