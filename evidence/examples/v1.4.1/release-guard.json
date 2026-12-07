@@ -1,0 +1,54 @@
+{
+  "schema_version": 1,
+  "repo": "SergeyGer/Resilient-Core-Trading",
+  "candidate_sha": "d6ad9808004be2fda5c6396ca075ad100a996787",
+  "required_branch": "main",
+  "required_workflows": [
+    "CI",
+    "Analytics E2E"
+  ],
+  "workflows": [
+    {
+      "name": "CI",
+      "run": null,
+      "jobs": [
+        {
+          "name": "build-and-test",
+          "status": "completed",
+          "conclusion": "success",
+          "html_url": "https://github.com/SergeyGer/Resilient-Core-Trading/actions/runs/47784968574/job/146512793432"
+        }
+      ],
+      "status": "completed",
+      "run_id": 47784968574,
+      "run_number": 117,
+      "html_url": "https://github.com/SergeyGer/Resilient-Core-Trading/actions/runs/47784968574",
+      "head_sha": "d6ad9808004be2fda5c6396ca075ad100a996787",
+      "head_branch": "main",
+      "event": "push",
+      "conclusion": "success"
+    },
+    {
+      "name": "Analytics E2E",
+      "run": null,
+      "jobs": [
+        {
+          "name": "analytics-acceptance",
+          "status": "completed",
+          "conclusion": "success",
+          "html_url": "https://github.com/SergeyGer/Resilient-Core-Trading/actions/runs/47784967099/job/146512799108"
+        }
+      ],
+      "status": "completed",
+      "run_id": 47784967099,
+      "run_number": 6,
+      "html_url": "https://github.com/SergeyGer/Resilient-Core-Trading/actions/runs/47784967099",
+      "head_sha": "d6ad9808004be2fda5c6396ca075ad100a996787",
+      "head_branch": "main",
+      "event": "workflow_dispatch",
+      "conclusion": "success"
+    }
+  ],
+  "blocking_reasons": [],
+  "verdict": "PASS"
+}

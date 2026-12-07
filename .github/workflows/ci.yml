@@ -55,7 +55,9 @@ jobs:
           import json, subprocess
           def out(*command):
               try:
-                  return subprocess.run(command, capture_output=True, text=True, check=False).stdout.strip()
+                  return subprocess.run(command, stdout=subprocess.PIPE,
+                                        stderr=subprocess.STDOUT, text=True,
+                                        check=False).stdout.strip()
               except Exception as error:
                   return f"unavailable: {error}"
           record = {

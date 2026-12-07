@@ -1,0 +1,11 @@
+{
+  "workflow": "Analytics E2E",
+  "candidate_sha": "d6ad9808004be2fda5c6396ca075ad100a996787",
+  "requested_sha": "d6ad9808004be2fda5c6396ca075ad100a996787",
+  "github_sha": "d6ad9808004be2fda5c6396ca075ad100a996787",
+  "github_ref": "refs/heads/main",
+  "java": "",
+  "python": "Python 3.12.16",
+  "docker": "28.0.4",
+  "postgres_image": "postgres:16-alpine"
+}

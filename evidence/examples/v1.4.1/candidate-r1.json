@@ -1,0 +1,68 @@
+{
+  "schema_version": 1,
+  "release": "v1.4.1",
+  "candidate_sha": "d6ad9808004be2fda5c6396ca075ad100a996787",
+  "required_workflows": [
+    "CI",
+    "Analytics E2E"
+  ],
+  "ci": {
+    "workflow": "CI",
+    "run_id": 47784968574,
+    "url": "https://github.com/SergeyGer/Resilient-Core-Trading/actions/runs/47784968574",
+    "job": "build-and-test",
+    "conclusion": "success",
+    "head_sha": "d6ad9808004be2fda5c6396ca075ad100a996787",
+    "environment": {
+      "workflow": "CI",
+      "head_sha": "d6ad9808004be2fda5c6396ca075ad100a996787",
+      "java": "",
+      "python": "Python 3.12.16",
+      "docker": "28.0.4",
+      "compose_file": "deploy/compose/docker-compose.core.yml",
+      "images": "CONTAINER           REPOSITORY          TAG                 PLATFORM            IMAGE ID            SIZE                CREATED\nrct-journal         postgres            16-alpine           linux/amd64         a3c40a6a77a9        295MB               292 years ago",
+      "journal_schema": "PostgreSQL 16.16 on x86_64-pc-linux-musl, compiled by gcc (Alpine 15.2.0) 15.2.0, 64-bit"
+    },
+    "surefire": {
+      "tests": 56,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "artifact": {
+      "id": 16045205157,
+      "name": "ci-evidence",
+      "size": 247521,
+      "sha256": "e941a7c079077b221de21d262796d09f8c5a0a5fbe0be3f9922e1def763274e5"
+    }
+  },
+  "analytics": {
+    "workflow": "Analytics E2E",
+    "run_id": 47784967099,
+    "url": "https://github.com/SergeyGer/Resilient-Core-Trading/actions/runs/47784967099",
+    "job": "analytics-acceptance",
+    "conclusion": "success",
+    "environment": {
+      "workflow": "Analytics E2E",
+      "candidate_sha": "d6ad9808004be2fda5c6396ca075ad100a996787",
+      "requested_sha": "d6ad9808004be2fda5c6396ca075ad100a996787",
+      "github_sha": "d6ad9808004be2fda5c6396ca075ad100a996787",
+      "github_ref": "refs/heads/main",
+      "java": "",
+      "python": "Python 3.12.16",
+      "docker": "28.0.4",
+      "postgres_image": "postgres:16-alpine"
+    },
+    "artifact": {
+      "id": 16045014668,
+      "name": "analytics-evidence",
+      "size": 1693651,
+      "sha256": "fbcf5d72c5813232bcb629ae938b8e51962dbdb1eb6c1c2fff9435a73ae3e0aa"
+    }
+  },
+  "guard": {
+    "verdict": "PASS",
+    "evidence": "evidence/examples/v1.4.1/release-guard.json"
+  },
+  "reproduction": "python3 scripts/release_guard.py --sha d6ad9808004be2fda5c6396ca075ad100a996787"
+}

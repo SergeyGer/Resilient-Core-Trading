@@ -1,0 +1,10 @@
+{
+  "workflow": "CI",
+  "head_sha": "d6ad9808004be2fda5c6396ca075ad100a996787",
+  "java": "",
+  "python": "Python 3.12.16",
+  "docker": "28.0.4",
+  "compose_file": "deploy/compose/docker-compose.core.yml",
+  "images": "CONTAINER           REPOSITORY          TAG                 PLATFORM            IMAGE ID            SIZE                CREATED\nrct-journal         postgres            16-alpine           linux/amd64         a3c40a6a77a9        295MB               292 years ago",
+  "journal_schema": "PostgreSQL 16.16 on x86_64-pc-linux-musl, compiled by gcc (Alpine 15.2.0) 15.2.0, 64-bit"
+}
