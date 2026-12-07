@@ -99,6 +99,9 @@ jobs:
       - name: v1.0 failure matrix F06-F09
         run: python3 scripts/chaos_v1.py
 
+      - name: F07 same-offset sink crash witness (R4)
+        run: python3 scripts/v141_sink_crash.py
+
       - name: Record benchmark actuals
         run: python3 scripts/bench.py
 
