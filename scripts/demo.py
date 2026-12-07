@@ -119,10 +119,19 @@ def main() -> int:
 
     results = []
     for fixture_file in FIXTURE_FILES:
+        session = json.loads(common.fixture_path(fixture_file).read_text())["session_id"]
         try:
             result = verify_fixture(fixture_file, run_dir, env)
         except DriverError as error:
             result = {"fixture_file": fixture_file, "status": "BLOCKED", "error": str(error)}
+        finally:
+            # Each fixture owns a demo namespace. Clearing its session after the evidence is written
+            # prevents retained cross-session command identities from leaking into the next fixture
+            # while keeping the released evidence files untouched.
+            try:
+                common.run_engine(["reset", "--session", session], env)
+            except DriverError:
+                pass
         results.append(result)
         print(f"[{result['status']}] {fixture_file}")
 
