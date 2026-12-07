@@ -1,0 +1,164 @@
+{
+  "schema_version": 1,
+  "old_readme_sha256": "ea421251c132f937b2beede30c35744f8e865a5c8c7e84839524d5972c344b2a",
+  "old_headings": [
+    "Resilient Core Trading",
+    "Repository status",
+    "What is implemented (v0.1 Core)",
+    "v0.2 Recovery additions",
+    "v1.0 Post-Trade additions",
+    "v1.1 Sentinel additions",
+    "v2.0 Assistant additions",
+    "Releases",
+    "Layout",
+    "Quickstart (v0.1)",
+    "Engineering principles",
+    "Security",
+    "Licence"
+  ],
+  "mapping": [
+    {
+      "old_heading": "Resilient Core Trading",
+      "destination": "Retained: title and one-line venue description"
+    },
+    {
+      "old_heading": "Repository status",
+      "destination": "Moved to Deployment and Releases (release history) and the compact Current status table on README"
+    },
+    {
+      "old_heading": "What is implemented (v0.1 Core)",
+      "destination": "Moved to Overview and Streaming Demo, Domain and Units, Architecture and Contracts, SRE and Failure Drills"
+    },
+    {
+      "old_heading": "v0.2 Recovery additions",
+      "destination": "Moved to Architecture and Contracts (fenced leadership) and SRE and Failure Drills (lost reply)"
+    },
+    {
+      "old_heading": "v1.0 Post-Trade additions",
+      "destination": "Moved to Architecture and Contracts (Kafka/ClickHouse contracts) and Overview and Streaming Demo (acceptance trade)"
+    },
+    {
+      "old_heading": "v1.1 Sentinel additions",
+      "destination": "Moved to Analyst and AI Extensions; shipping record in Deployment and Releases"
+    },
+    {
+      "old_heading": "v2.0 Assistant additions",
+      "destination": "Moved to Analyst and AI Extensions; shipping record in Deployment and Releases"
+    },
+    {
+      "old_heading": "Releases",
+      "destination": "Moved to Deployment and Releases; README keeps a short current-release link"
+    },
+    {
+      "old_heading": "Layout",
+      "destination": "Moved to Architecture and Contracts (module map) and Architecture Decisions"
+    },
+    {
+      "old_heading": "Quickstart (v0.1)",
+      "destination": "Retained minimal verified path on README; full setup in Deployment and Releases"
+    },
+    {
+      "old_heading": "Engineering principles",
+      "destination": "Moved to Architecture and Contracts (invariants) and Architecture Decisions"
+    },
+    {
+      "old_heading": "Security",
+      "destination": "Retained SECURITY.md link on README; operational guidance in SRE and Failure Drills"
+    },
+    {
+      "old_heading": "Licence",
+      "destination": "Retained LICENSE link and licence identifier on README"
+    }
+  ],
+  "wiki_pages": [
+    "Overview-and-Streaming-Demo",
+    "Domain-and-Units",
+    "Architecture-and-Contracts",
+    "Architecture-Decisions",
+    "Analyst-and-AI-Extensions",
+    "SRE-and-Failure-Drills",
+    "Deployment-and-Releases"
+  ],
+  "retained_front_page": [
+    "title and problem statement",
+    "watch/replay/evidence links",
+    "two-fill example",
+    "verified quickstart",
+    "compact current status",
+    "engineering guide links",
+    "security and licence links"
+  ],
+  "figures": [
+    "d1-runtime-deployment",
+    "d2-order-recovery",
+    "d3-post-trade-flow",
+    "d4-sink-failure",
+    "d5-observability-evidence"
+  ],
+  "figure_assets": [
+    {
+      "png": "docs/wiki/images/d1-runtime-deployment.png",
+      "svg": "docs/wiki/images/d1-runtime-deployment.svg",
+      "source": "deploy/diagrams/d1-runtime-deployment.mmd"
+    },
+    {
+      "png": "docs/wiki/images/d2-order-recovery.png",
+      "svg": "docs/wiki/images/d2-order-recovery.svg",
+      "source": "deploy/diagrams/d2-order-recovery.mmd"
+    },
+    {
+      "png": "docs/wiki/images/d3-post-trade-flow.png",
+      "svg": "docs/wiki/images/d3-post-trade-flow.svg",
+      "source": "deploy/diagrams/d3-post-trade-flow.mmd"
+    },
+    {
+      "png": "docs/wiki/images/d4-sink-failure.png",
+      "svg": "docs/wiki/images/d4-sink-failure.svg",
+      "source": "deploy/diagrams/d4-sink-failure.mmd"
+    },
+    {
+      "png": "docs/wiki/images/d5-observability-evidence.png",
+      "svg": "docs/wiki/images/d5-observability-evidence.svg",
+      "source": "deploy/diagrams/d5-observability-evidence.mmd"
+    }
+  ],
+  "source_sha": "2dc7171a14d5389ec76e1025bca76766a507c327",
+  "wiki_revision": "15ebaa9b422c92c7a14556ed8015fed0f4143c2b",
+  "wiki_published": true,
+  "checks": {
+    "seven_sources_present": true,
+    "wiki_pages_present": [
+      "Analyst-and-AI-Extensions.md",
+      "Architecture-and-Contracts.md",
+      "Architecture-Decisions.md",
+      "Deployment-and-Releases.md",
+      "Domain-and-Units.md",
+      "Home.md",
+      "Overview-and-Streaming-Demo.md",
+      "SRE-and-Failure-Drills.md"
+    ],
+    "figure_links_in_architecture": true,
+    "figure_links_in_sre": true,
+    "visual_index_in_overview": true,
+    "readme_links_seven_guides": true,
+    "documentation_checks": "172 checks",
+    "public_signed_out": "PENDING repository visibility change; authenticated rendering verified at the recorded Wiki revision"
+  },
+  "figure_asset_sha256": {
+    "docs/wiki/images/d1-runtime-deployment.png": "686a8094baf028e043bae4d33c3faa6ae03f8c2e03c5c082aedcb49311755a8e",
+    "docs/wiki/images/d1-runtime-deployment.svg": "ec70bf64bcbce9f390316c2c40ea265091820799b243f56c2a9c4ffdc9d9da0e",
+    "deploy/diagrams/d1-runtime-deployment.mmd": "65f123b341b57f5fb876943ad87172eceebf306639171552be361185bfdbbb0d",
+    "docs/wiki/images/d2-order-recovery.png": "b745b96d9509827721381131bd0766a85231d54ec7efcea39a5e0a12fd71e48a",
+    "docs/wiki/images/d2-order-recovery.svg": "abd9f5ab8915cf39cac82f2641ff594f93b2132cc7146fecf76e00ca7dee199b",
+    "deploy/diagrams/d2-order-recovery.mmd": "e34341c42b956a55f371f5ba7a04b28f7ad8d2cb7e47385d5d05f1a5eebb8ce2",
+    "docs/wiki/images/d3-post-trade-flow.png": "94a33c288526a5126424594d84098be1a654d4a5cb12d85d338161cce3b48d75",
+    "docs/wiki/images/d3-post-trade-flow.svg": "3cc1d51d6d259ba750aa3f2a6851199ad5fef9cfad7ffd6291f72bcc1e28239b",
+    "deploy/diagrams/d3-post-trade-flow.mmd": "dd18d367f627b40f9f65dc4fe08e6d9809cd878729f35c71bf06a8a18243827a",
+    "docs/wiki/images/d4-sink-failure.png": "fff044c9fa905aa3371db93f554404428ba1d74170d82d95c05a4fb7a55cfba2",
+    "docs/wiki/images/d4-sink-failure.svg": "fa8cb40e1d55749ad2302489931cf4bcbbe25599eb9ac74875e62e7f7ad55cea",
+    "deploy/diagrams/d4-sink-failure.mmd": "811100735936b7dceffecd602483f4671ea55f2f1449937d6e69780b3660fe1f",
+    "docs/wiki/images/d5-observability-evidence.png": "4e7a0409fa6dde1817291686acf191267580cc40192f299fb16cb5b0eae6f2ed",
+    "docs/wiki/images/d5-observability-evidence.svg": "c2f6a98b630a87e7aeb88623fe2926ab1bebfbda5bcfb94fdfdc54798016cc9f",
+    "deploy/diagrams/d5-observability-evidence.mmd": "4408c0568d10a8b467eb46aac21b3d761eeb9b659c284b058a14d0868db75494"
+  }
+}

@@ -170,3 +170,12 @@ The console and the verifier read those contracts, not the engine source.
 - [Analyst and AI Extensions](https://github.com/SergeyGer/Resilient-Core-Trading/wiki/Analyst-and-AI-Extensions) — the optional ML and incident-assistant releases.
 - [SRE and Failure Drills](https://github.com/SergeyGer/Resilient-Core-Trading/wiki/SRE-and-Failure-Drills) — the failure matrix, readiness and verdicts.
 - [Deployment and Releases](https://github.com/SergeyGer/Resilient-Core-Trading/wiki/Deployment-and-Releases) — profiles, commands, tagging and evidence.
+
+## Visual index
+
+- [D1 runtime deployment](https://raw.githubusercontent.com/SergeyGer/Resilient-Core-Trading/main/docs/wiki/images/d1-runtime-deployment.png) - host processes, containers and the shared fence.
+- [D2 order and recovery sequence](https://raw.githubusercontent.com/SergeyGer/Resilient-Core-Trading/main/docs/wiki/images/d2-order-recovery.png) - commit/ack boundary, lost reply and promotion.
+- [D3 post-trade data flow](https://raw.githubusercontent.com/SergeyGer/Resilient-Core-Trading/main/docs/wiki/images/d3-post-trade-flow.png) - raw deliveries, canonical fills and reconciliation.
+- [D4 sink failure sequence](https://raw.githubusercontent.com/SergeyGer/Resilient-Core-Trading/main/docs/wiki/images/d4-sink-failure.png) - record N at the insert/commit boundary.
+- [D5 observability and evidence](https://raw.githubusercontent.com/SergeyGer/Resilient-Core-Trading/main/docs/wiki/images/d5-observability-evidence.png) - interfaces, verifiers and the release manifest.
+

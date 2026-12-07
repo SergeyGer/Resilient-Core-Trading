@@ -153,3 +153,16 @@ incident assistant follow the same structure.
 - [Deployment and Releases](https://github.com/SergeyGer/Resilient-Core-Trading/wiki/Deployment-and-Releases) — profiles and the commands that run the drills.
 - [Architecture and Contracts](https://github.com/SergeyGer/Resilient-Core-Trading/wiki/Architecture-and-Contracts) — the commit protocol and the journal export contract.
 - [`docs/releases/release-gates.md`](https://github.com/SergeyGer/Resilient-Core-Trading/blob/main/docs/releases/release-gates.md) — the per-tag subset of the matrix.
+
+## Illustrated failure and audit paths
+
+These diagrams show the exact evidence paths behind the failure matrix and the public replay; use them when reviewing a drill or a release manifest.
+
+![D4 - Sink failure sequence](https://raw.githubusercontent.com/SergeyGer/Resilient-Core-Trading/main/docs/wiki/images/d4-sink-failure.png)
+
+**D4 - Sink failure sequence.** How the precise F07 boundary is witnessed: record N is delivered, ClickHouse acknowledges the durable insert while the committed next offset is still at or before N, the worker crashes, restarts with the same group and the identical partition/offset is presented again. An intentional new-offset republication is a separate record. [Full-size PNG](https://raw.githubusercontent.com/SergeyGer/Resilient-Core-Trading/main/docs/wiki/images/d4-sink-failure.png) | [editable Mermaid source](https://github.com/SergeyGer/Resilient-Core-Trading/blob/main/deploy/diagrams/d4-sink-failure.mmd).
+
+![D5 - Observability and evidence](https://raw.githubusercontent.com/SergeyGer/Resilient-Core-Trading/main/docs/wiki/images/d5-observability-evidence.png)
+
+**D5 - Observability and evidence.** How a reviewer audits the film: producers feed the journal and Kafka, the interfaces and independent verifiers read those stores, and the run manifest links the run ID, timestamps and evidence files. [Full-size PNG](https://raw.githubusercontent.com/SergeyGer/Resilient-Core-Trading/main/docs/wiki/images/d5-observability-evidence.png) | [editable Mermaid source](https://github.com/SergeyGer/Resilient-Core-Trading/blob/main/deploy/diagrams/d5-observability-evidence.mmd).
+

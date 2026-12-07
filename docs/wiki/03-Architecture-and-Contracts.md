@@ -257,3 +257,20 @@ requires a new subject version and an architecture decision record; it is never 
 - [ADR 0002 — ACK and fenced leadership](https://github.com/SergeyGer/Resilient-Core-Trading/blob/main/docs/adr/0002-ack-and-fenced-leadership.md)
 - [ADR 0003 — journal and snapshots](https://github.com/SergeyGer/Resilient-Core-Trading/blob/main/docs/adr/0003-journal-and-snapshots.md)
 - [ADR 0004 — Kafka and ClickHouse deduplication](https://github.com/SergeyGer/Resilient-Core-Trading/blob/main/docs/adr/0004-kafka-and-clickhouse-deduplication.md)
+
+## Illustrated architecture
+
+The three figures below are editable Mermaid sources in the repository; every label maps to the components and contracts described in this guide.
+
+![D1 - Runtime deployment](https://raw.githubusercontent.com/SergeyGer/Resilient-Core-Trading/main/docs/wiki/images/d1-runtime-deployment.png)
+
+**D1 - Runtime deployment.** What shares a host and what can fail independently. Host processes sit above the Compose boundary; the PostgreSQL journal and its volume are the durable boundary, and the engine processes share the writer fence rather than the database host. [Full-size PNG](https://raw.githubusercontent.com/SergeyGer/Resilient-Core-Trading/main/docs/wiki/images/d1-runtime-deployment.png) | [editable Mermaid source](https://github.com/SergeyGer/Resilient-Core-Trading/blob/main/deploy/diagrams/d1-runtime-deployment.mmd).
+
+![D2 - Order and recovery sequence](https://raw.githubusercontent.com/SergeyGer/Resilient-Core-Trading/main/docs/wiki/images/d2-order-recovery.png)
+
+**D2 - Order and recovery sequence.** When the buyer may receive a receipt: only after COMMIT. The barrier, lost reply, old-writer termination, next epoch, same-key retry and stable fills are shown on one timeline. [Full-size PNG](https://raw.githubusercontent.com/SergeyGer/Resilient-Core-Trading/main/docs/wiki/images/d2-order-recovery.png) | [editable Mermaid source](https://github.com/SergeyGer/Resilient-Core-Trading/blob/main/deploy/diagrams/d2-order-recovery.mmd).
+
+![D3 - Post-trade data flow](https://raw.githubusercontent.com/SergeyGer/Resilient-Core-Trading/main/docs/wiki/images/d3-post-trade-flow.png)
+
+**D3 - Post-trade data flow.** Where an execution is counted. Raw broker deliveries and canonical business identity travel separately; `execution_id` is the deduplication key, and turnover, thresholds and reconciliation read the canonical path. [Full-size PNG](https://raw.githubusercontent.com/SergeyGer/Resilient-Core-Trading/main/docs/wiki/images/d3-post-trade-flow.png) | [editable Mermaid source](https://github.com/SergeyGer/Resilient-Core-Trading/blob/main/deploy/diagrams/d3-post-trade-flow.mmd).
+

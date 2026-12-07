@@ -158,6 +158,57 @@ def check_issue_manifest(report: Report) -> None:
         report.ok()
 
 
+def check_landing_page(report: Report) -> None:
+    """The README is the landing page; the Wiki carries the detailed explanation."""
+    readme = (ROOT / "README.md").read_text()
+    wiki = "https://github.com/SergeyGer/Resilient-Core-Trading/wiki/"
+    for anchor in ("Simulated spot FX execution venue", "## Quickstart", "## Current status",
+                   "## Engineering guides", "SECURITY.md", "LICENSE"):
+        if anchor not in readme:
+            report.fail(f"README landing page missing: {anchor}")
+        else:
+            report.ok()
+    for page in ("Overview-and-Streaming-Demo", "Domain-and-Units", "Architecture-and-Contracts",
+                 "Architecture-Decisions", "Analyst-and-AI-Extensions", "SRE-and-Failure-Drills",
+                 "Deployment-and-Releases"):
+        if wiki + page not in readme:
+            report.fail(f"README does not link the Wiki page {page}")
+        else:
+            report.ok()
+    figure_dir = ROOT / "docs" / "wiki" / "images"
+    source_dir = ROOT / "deploy" / "diagrams"
+    for name in ("d1-runtime-deployment", "d2-order-recovery", "d3-post-trade-flow",
+                 "d4-sink-failure", "d5-observability-evidence"):
+        for path in (figure_dir / (name + ".png"), figure_dir / (name + ".svg"),
+                     source_dir / (name + ".mmd")):
+            if not path.exists():
+                report.fail(f"missing figure asset {path.relative_to(ROOT)}")
+            else:
+                report.ok()
+    architecture = (ROOT / "docs" / "wiki" / "03-Architecture-and-Contracts.md").read_text()
+    sre = (ROOT / "docs" / "wiki" / "06-SRE-and-Failure-Drills.md").read_text()
+    overview = (ROOT / "docs" / "wiki" / "01-Overview-and-Streaming-Demo.md").read_text()
+    if "Illustrated architecture" not in architecture:
+        report.fail("architecture guide is missing the illustrated architecture section")
+    if "Illustrated failure and audit paths" not in sre:
+        report.fail("SRE guide is missing the illustrated failure section")
+    if "Visual index" not in overview:
+        report.fail("Wiki overview is missing the visual index")
+    for name in ("d1-runtime-deployment", "d2-order-recovery", "d3-post-trade-flow"):
+        if name + ".png" not in architecture:
+            report.fail(f"architecture guide does not embed {name}")
+        report.ok()
+    for name in ("d4-sink-failure", "d5-observability-evidence"):
+        if name + ".png" not in sre:
+            report.fail(f"SRE guide does not embed {name}")
+        report.ok()
+    for name in ("d1-runtime-deployment", "d2-order-recovery", "d3-post-trade-flow",
+                 "d4-sink-failure", "d5-observability-evidence"):
+        if name + ".png" not in overview:
+            report.fail(f"Visual index does not link {name}")
+        report.ok()
+
+
 def main() -> int:
     report = Report()
     check_wiki(report)
@@ -165,6 +216,7 @@ def main() -> int:
     check_dates(report)
     check_make_targets(report)
     check_issue_manifest(report)
+    check_landing_page(report)
     if report.errors:
         for error in report.errors:
             print(f"FAIL: {error}")
