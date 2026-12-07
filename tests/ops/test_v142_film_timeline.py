@@ -1,6 +1,7 @@
 """Validation tests for the v1.4.2 single edit timeline."""
 import importlib.util
 import json
+import shutil
 import unittest
 from pathlib import Path
 
@@ -17,6 +18,7 @@ def load():
     return json.loads(TIMELINE.read_text()), json.loads(VOICE.read_text())
 
 
+@unittest.skipUnless(shutil.which("ffprobe"), "ffprobe is required for timeline measurement tests")
 class EditTimelineTest(unittest.TestCase):
     def test_valid_timeline_passes(self):
         timeline, voice = load()
