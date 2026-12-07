@@ -1,0 +1,168 @@
+{
+  "schema_version": 1,
+  "tag": "v1.4.2",
+  "baseline": "v1.4.1",
+  "scope": "Presentation and evidence corrective patch",
+  "repository": "https://github.com/SergeyGer/Resilient-Core-Trading",
+  "code_candidate_sha": "ecc4b4e100ca53d6743ede6c7cf4e309f8e85093",
+  "candidate_policy": "The tag commit is the tested candidate; the attached publication guard records its exact full SHA, required workflow URLs and witness validation.",
+  "gates": [
+    {
+      "gate": "E1",
+      "title": "Mandatory F07 witness at publication",
+      "status": "PASS",
+      "issues": [
+        40
+      ],
+      "evidence": [
+        "f07-publication-witness",
+        "publication guard",
+        "positive and failing guard controls"
+      ]
+    },
+    {
+      "gate": "E2",
+      "title": "One authoritative evidence index and clean-directory verifier",
+      "status": "PASS",
+      "issues": [
+        41
+      ],
+      "evidence": [
+        "detached evidence index",
+        "clean-directory verification report"
+      ]
+    },
+    {
+      "gate": "A1/A3",
+      "title": "Same-run replay verdicts and complete recording screen",
+      "status": "PASS",
+      "issues": [
+        42
+      ],
+      "evidence": [
+        "current-run core and analytics verifier JSONs",
+        "16:9 desktop/phone/unavailable/missing-replay captures"
+      ]
+    },
+    {
+      "gate": "A2",
+      "title": "Isolated three-interface incident scope",
+      "status": "PASS",
+      "issues": [
+        43
+      ],
+      "evidence": [
+        "two-session isolation evidence",
+        "Kafka/ClickHouse/Grafana A/B captures"
+      ]
+    },
+    {
+      "gate": "M1/M2",
+      "title": "Timeline-driven media builder and measured acceptance",
+      "status": "PASS",
+      "issues": [
+        44
+      ],
+      "evidence": [
+        "media acceptance report",
+        "delayed-copy negative control",
+        "speech-only track and waveform"
+      ]
+    },
+    {
+      "gate": "V1-V6",
+      "title": "Corrected two-minute film",
+      "status": "PASS",
+      "issues": [
+        45
+      ],
+      "evidence": [
+        "120 s 1080p60 master",
+        "captions",
+        "master frames and phone proxies",
+        "secondary review PASS"
+      ]
+    },
+    {
+      "gate": "D1/D2",
+      "title": "Direct playback, pinned diagrams and corrected data paths",
+      "status": "PASS",
+      "issues": [
+        46
+      ],
+      "evidence": [
+        "signed-out playback page",
+        "README/Wiki routes",
+        "D1/D3/D5 sources and exports"
+      ]
+    },
+    {
+      "gate": "Release",
+      "title": "v1.4.2 evidence, clean-room verification and publication",
+      "status": "PASS",
+      "issues": [
+        47
+      ],
+      "evidence": [
+        "publication guard",
+        "authoritative evidence index",
+        "release assets and approval record"
+      ]
+    }
+  ],
+  "media": {
+    "video": {
+      "asset": "resilient-core-trading-v1.4.2-demo.mp4",
+      "sha256": "25eaf4698f175dc035212b767a129c7ed3ca1d9ba984f32db7aca4ccf2138663",
+      "size_bytes": 7308373,
+      "duration_seconds": 120.0,
+      "resolution": "1920x1080",
+      "frame_rate": "60/1",
+      "video_codec": "h264",
+      "audio_codec": "aac",
+      "interfaces": {
+        "kafka_ui_seconds": 20,
+        "clickhouse_ui_seconds": 20,
+        "grafana_seconds": 20
+      }
+    },
+    "captions": {
+      "srt": "evidence/examples/v1.4.2/film/v1.4.2-film.srt",
+      "vtt": "evidence/examples/v1.4.2/film/v1.4.2-film.vtt",
+      "sha256": "e5bb6cf389e76fb239b33f91cf56300e69968a6ee2a075679016a84d52d42e9a"
+    },
+    "speech_only_track": {
+      "asset": "resilient-core-trading-v1.4.2-speech.m4a",
+      "sha256": "c350a5ed860aca3bd53aae1ff5edcca3ba76bd84e71af737982a2e3ac371e04b"
+    },
+    "social_preview": {
+      "asset": "social-preview-1280x640.png",
+      "sha256": "536e8da8b9930106c72412f1d2964e6ba46e5c2371e37e6b75bfae5b1264a35d"
+    },
+    "reviewer": "secondary-review-agent-r5 \u2014 PASS"
+  },
+  "evidence_index": {
+    "asset": "resilient-core-trading-v1.4.2-evidence-index.json",
+    "checksums": "SHA256SUMS",
+    "generated_after_testing": true,
+    "clean_directory_verifier_required": true
+  },
+  "wiki_revision": "8f415cedd07aaa220012e1383fed5f974a7d1eb2",
+  "capacity": {
+    "declared_host_class_certificate": "ADR 0010 unchanged; no new capacity claim in this corrective patch",
+    "designated_host_goal": "5,000 accepted placements/s and durable p99 below 10 ms remains open in issue #39"
+  },
+  "reproduction": [
+    "make build",
+    "make demo-v1",
+    "make wp02-faults",
+    "python3 scripts/v141_receipt_matrix.py",
+    "python3 scripts/v141_sink_crash.py",
+    "python3 scripts/v142_recording.py",
+    "python3 scripts/v142_isolation.py",
+    "python3 scripts/build_v142_film.py",
+    "python3 scripts/verify_v142_media.py --negative-control",
+    "python3 scripts/evidence_index.py verify --index <published-index> --assets-dir <clean-dir> --expected-sha <tag-sha>"
+  ],
+  "notes": "v1.4.0 and v1.4.1 are preserved as historical releases. The presentation sign-off from their review is satisfied by this patch; no earlier tag was moved."
+}
