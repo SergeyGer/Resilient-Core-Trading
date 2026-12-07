@@ -1,0 +1,31 @@
+{
+  "schema_version": 1,
+  "candidate_sha": "26679dc5823d5fe2448a8fb8cd347f20e444a42e",
+  "issue": "#40",
+  "ci": {
+    "run_id": 47834574459,
+    "html_url": "https://github.com/SergeyGer/Resilient-Core-Trading/actions/runs/47834574459",
+    "conclusion": "success"
+  },
+  "analytics_e2e": {
+    "run_id": 47834585362,
+    "html_url": "https://github.com/SergeyGer/Resilient-Core-Trading/actions/runs/47834585362",
+    "conclusion": "success"
+  },
+  "witness": {
+    "path": "evidence/examples/v1.4.2/f07-publication-witness.json",
+    "sha256": "42533ac910a8a6fe1425386b623a0567b7d9c6d974809d3adfdddde60d0c6262",
+    "artifact": "f07-publication-witness",
+    "run_id": "v141-sink-crash-20261207T140007Z-d16f55",
+    "status": "PASS",
+    "verdict": "PASS"
+  },
+  "guard": {
+    "path": "evidence/examples/v1.4.2/e1-release-guard.json",
+    "verdict": "PASS",
+    "witness_status": "PASS",
+    "witness_validation": "PASS"
+  },
+  "controls": "evidence/examples/v1.4.2/guard-controls.json",
+  "dependencies": "evidence/examples/v1.4.2/evidence-index-controls.json"
+}

@@ -77,16 +77,36 @@ def api_get(path: str, token: str, timeout: int = 120) -> tuple[int, object]:
             return error.code, {"message": payload.decode(errors="replace")[:500]}
 
 
+class _NoRedirect(urllib.request.HTTPRedirectHandler):
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        return None
+
+
 def api_download(url: str, token: str, timeout: int = 300) -> tuple[int, bytes]:
+    """Downloads an API resource, following a redirect without forwarding the token.
+
+    GitHub artifact downloads return a short-lived signed blob redirect. Forwarding the bearer token
+    to that host produces HTTP 401, so the redirect is followed explicitly with an anonymous request.
+    """
     request = urllib.request.Request(
         url,
         headers={"Authorization": "Bearer " + token,
                  "Accept": "application/vnd.github+json",
                  "X-GitHub-Api-Version": "2022-11-28"})
+    opener = urllib.request.build_opener(_NoRedirect)
     try:
-        with urllib.request.urlopen(request, timeout=timeout) as response:
+        with opener.open(request, timeout=timeout) as response:
             return response.status, response.read()
     except urllib.error.HTTPError as error:
+        if error.code in (301, 302, 303, 307, 308):
+            location = error.headers.get("Location")
+            if location:
+                redirect = urllib.request.Request(location, headers={"Accept": "*/*"})
+                try:
+                    with urllib.request.urlopen(redirect, timeout=timeout) as response:
+                        return response.status, response.read()
+                except urllib.error.HTTPError as redirect_error:
+                    return redirect_error.code, (redirect_error.read() or b"")[:500]
         return error.code, (error.read() or b"")[:500]
 
 

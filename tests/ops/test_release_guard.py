@@ -2,8 +2,10 @@
 import importlib.util
 import io
 import json
+import threading
 import unittest
 import zipfile
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -172,3 +174,42 @@ class ReleaseGuardTest(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class ArtifactDownloadTest(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        received = {}
+        class Handler(BaseHTTPRequestHandler):
+            def do_GET(self):
+                if self.path == "/api/artifact":
+                    self.send_response(302)
+                    self.send_header("Location", f"http://127.0.0.1:{self.server.server_address[1]}/blob")
+                    self.send_header("Content-Length", "0")
+                    self.end_headers()
+                    return
+                received["authorization"] = self.headers.get("Authorization")
+                body = b"artifact-bytes"
+                self.send_response(200)
+                self.send_header("Content-Length", str(len(body)))
+                self.end_headers()
+                self.wfile.write(body)
+            def log_message(self, *args):
+                pass
+        cls.server = ThreadingHTTPServer(("127.0.0.1", 0), Handler)
+        cls.thread = threading.Thread(target=cls.server.serve_forever, daemon=True)
+        cls.thread.start()
+        cls.received = received
+        cls.url = f"http://127.0.0.1:{cls.server.server_address[1]}/api/artifact"
+
+    @classmethod
+    def tearDownClass(cls):
+        cls.server.shutdown()
+        cls.server.server_close()
+        cls.thread.join(timeout=5)
+
+    def test_download_follows_redirect_without_forwarding_token(self):
+        status, body = release_guard.api_download(self.url, "secret-token")
+        self.assertEqual(200, status)
+        self.assertEqual(b"artifact-bytes", body)
+        self.assertIsNone(self.received.get("authorization"))

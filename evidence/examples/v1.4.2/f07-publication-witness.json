@@ -1,0 +1,41 @@
+{
+  "schema_version": 1,
+  "type": "F07_SAME_OFFSET_SINK_CRASH",
+  "candidate_sha": "26679dc5823d5fe2448a8fb8cd347f20e444a42e",
+  "run_id": "v141-sink-crash-20261207T140007Z-d16f55",
+  "topic": "executions.raw.v1",
+  "partition": 2,
+  "target_offset": 1,
+  "target_execution_id": "fx1/3/2",
+  "consumer_group": "connect-analytics-sink",
+  "same_consumer_group": true,
+  "insert_before_commit": true,
+  "committed_next_offset_before_crash": null,
+  "committed_next_offset_at_crash": null,
+  "committed_next_offset_after_recovery": 2,
+  "same_offset_delivery_attempts": 2,
+  "physical_rows_before_recovery": 1,
+  "physical_rows_after_recovery": 2,
+  "unique_executions": 2,
+  "turnover_usd_cents": 6600000,
+  "source_deliveries": 3,
+  "verifiers": {
+    "core": "PASS",
+    "analytics": "PASS"
+  },
+  "required_checks_present": true,
+  "checks_count": 10,
+  "source_evidence_sha256": "2db94cc5044a6596317cfe6607f5e87bd5260a23e501848842cc5c5139384630",
+  "required_checks": [
+    "F07.source_baseline",
+    "F07.insert_visible_before_commit",
+    "F07.offset_not_committed",
+    "F07.crash_with_uncommitted_offset",
+    "F07.same_offset_redelivered",
+    "F07.recovered_position_past_target",
+    "F07.source_oracle",
+    "F07.final_business_projection",
+    "F07.verifiers"
+  ],
+  "verdict": "PASS"
+}
