@@ -1,0 +1,27 @@
+1
+00:00:00,000 --> 00:00:08,040
+This is the operator console. Buyer B's purchase committed, but the buyer received no reply. We are following the original command identity.
+
+2
+00:00:08,500 --> 00:00:29,404
+Two sellers rest 300 and 700 lots at 1.1000. The buyer sweeps 600 lots. Order fx1/3 produces two 30,000 euro fills; seller two keeps 400 lots. Turnover is 66,000 dollars of an 80,000 limit: 82.5 percent, one 80 percent warning, no breach.
+
+3
+00:00:29,500 --> 00:00:44,884
+The writer stops after commit, before the reply. The standby takes the next epoch. Retrying the same command returns the original order and both execution IDs as a duplicate, with the original accepted business outcome. One command, one financial effect.
+
+4
+00:00:45,500 --> 00:00:54,788
+This is the Kafka interface in Kafka UI. The second fill appears at two distinct broker offsets with the same execution ID, because the relay republished it.
+
+5
+00:01:05,500 --> 00:01:15,892
+This is the ClickHouse SQL interface. Three raw deliveries resolve to two unique fills. Turnover is still 66,000 dollars, 82.5 percent of the limit.
+
+6
+00:01:25,500 --> 00:01:33,708
+This is the Grafana interface. The old writer stops, the standby takes over at the next epoch, and the retry marker aligns with the recovery.
+
+7
+00:01:45,500 --> 00:01:56,084
+Back at the buyer: 66,000 of 80,000, 82.5 percent, one warning, and both verifiers pass. The tested reproduction is in the repository.

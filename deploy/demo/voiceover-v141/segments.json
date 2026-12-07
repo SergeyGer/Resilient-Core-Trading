@@ -1,0 +1,48 @@
+{
+  "voice": "en-US-AndrewNeural",
+  "rate": "+4%",
+  "segments": [
+    {
+      "name": "open",
+      "file": "open.mp3",
+      "text": "This is the operator console. Buyer B's purchase committed, but the buyer received no reply. We are following the original command identity.",
+      "duration_seconds": 8.04
+    },
+    {
+      "name": "trade",
+      "file": "trade.mp3",
+      "text": "Two sellers rest 300 and 700 lots at 1.1000. The buyer sweeps 600 lots. Order fx1/3 produces two 30,000 euro fills; seller two keeps 400 lots. Turnover is 66,000 dollars of an 80,000 limit: 82.5 percent, one 80 percent warning, no breach.",
+      "duration_seconds": 20.904
+    },
+    {
+      "name": "failover",
+      "file": "failover.mp3",
+      "text": "The writer stops after commit, before the reply. The standby takes the next epoch. Retrying the same command returns the original order and both execution IDs as a duplicate, with the original accepted business outcome. One command, one financial effect.",
+      "duration_seconds": 15.384
+    },
+    {
+      "name": "kafka",
+      "file": "kafka.mp3",
+      "text": "This is the Kafka interface in Kafka UI. The second fill appears at two distinct broker offsets with the same execution ID, because the relay republished it.",
+      "duration_seconds": 9.288
+    },
+    {
+      "name": "clickhouse",
+      "file": "clickhouse.mp3",
+      "text": "This is the ClickHouse SQL interface. Three raw deliveries resolve to two unique fills. Turnover is still 66,000 dollars, 82.5 percent of the limit.",
+      "duration_seconds": 10.392
+    },
+    {
+      "name": "grafana",
+      "file": "grafana.mp3",
+      "text": "This is the Grafana interface. The old writer stops, the standby takes over at the next epoch, and the retry marker aligns with the recovery.",
+      "duration_seconds": 8.208
+    },
+    {
+      "name": "close",
+      "file": "close.mp3",
+      "text": "Back at the buyer: 66,000 of 80,000, 82.5 percent, one warning, and both verifiers pass. The tested reproduction is in the repository.",
+      "duration_seconds": 10.584
+    }
+  ]
+}

@@ -179,3 +179,12 @@ The console and the verifier read those contracts, not the engine source.
 - [D4 sink failure sequence](https://raw.githubusercontent.com/SergeyGer/Resilient-Core-Trading/main/docs/wiki/images/d4-sink-failure.png) - record N at the insert/commit boundary.
 - [D5 observability and evidence](https://raw.githubusercontent.com/SergeyGer/Resilient-Core-Trading/main/docs/wiki/images/d5-observability-evidence.png) - interfaces, verifiers and the release manifest.
 
+## Watch the v1.4.1 film
+
+The primary two-minute film, English narration, captions, master frames and the read-only operator replay are published with the v1.4.1 release:
+
+- [v1.4.1 release and MP4](https://github.com/SergeyGer/Resilient-Core-Trading/releases/tag/v1.4.1)
+- [film storyboard and captions](https://github.com/SergeyGer/Resilient-Core-Trading/blob/main/docs/releases/v1.4.1-film.md)
+- [selected-buyer incident and read-only replay](https://github.com/SergeyGer/Resilient-Core-Trading/blob/main/docs/releases/v1.4.1-operator-incident.md)
+
+The historical v1.4.0 walkthrough remains linked at its original release and is labelled separately.
