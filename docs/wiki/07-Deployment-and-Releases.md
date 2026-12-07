@@ -155,13 +155,14 @@ written in English without dates, and the licence decision is recorded in the ma
 | `v1.3.4` — released | Report-freshness and gateway-to-Kafka acknowledgement instruments | Measured gateway-to-Kafka histograms and durable-fill-to-ClickHouse-visible freshness percentiles, gated on the performance profile and recorded on the declared host class |
 | `v1.4.0` — released | Public demo video, social preview and final programme acceptance | Two-minute English-voiced 1080p walkthrough generated from a live run, console frames, core and analytical verifier PASS, failover retry DUPLICATE, and the WP01-WP06 programme status |
 | `v1.4.1` — released | Tested-SHA publication guard, additive receipt business outcome, F07 same-offset sink witness, selected-buyer read-only replay, Kafka/ClickHouse/Grafana recording interfaces, landing-page migration and D1-D5 figures, and the two-minute 1080p60 primary film | CI and Analytics E2E green on the exact tag SHA; publication guard PASS; receipt matrix R2.1-R2.6; same-offset crash redelivery witnessed; independent verifiers PASS; release assets and captions verified |
+| `v1.4.2` — released | Presentation and evidence corrective patch for the v1.4.1 review: mandatory F07 witness gate, detached authoritative evidence index and clean-directory verifier, same-run replay A1-A3, isolated three-interface incident evidence A2, timeline-driven measured film M1-M2, V1-V6 recut, direct signed-out playback and pinned/corrected diagrams D1-D2 | CI and Analytics E2E green on the exact tag candidate; publication guard PASS with same-offset witness; evidence index and SHA256SUMS verified from a fresh download directory; signed-out desktop/phone playback PASS; independent secondary film review PASS; v1.4.0/v1.4.1 preserved, no new capacity claim |
 | `v1.0` | Kafka, ClickHouse, post-trade limit monitor, operator console and public release | F01–F11 end to end; all numerical v1 performance gates; both USD fixtures; offline runtime smoke; public quickstart |
 | `v1.1` | Optional ML anomaly detector | ML01 and ML02; v1 regression with the model enabled and disabled |
 | `v2.0` | Local read-only incident assistant | AI01–AI03 and the v1 regression; earlier components keep passing their existing gates |
 
 Released tags include the original slices (`v0.1.0`, `v0.2.0`, `v1.0.0`, `v1.1.0`, `v2.0.0`) and the
-performance/corrective line (`v1.3.0` through `v1.3.4`, `v1.4.0`, `v1.4.1`). The current release is
-`v1.4.1`; the v1.4.0 walkthrough remains at its original release URL. A later tag is created only when
+performance/corrective line (`v1.3.0` through `v1.3.4`, `v1.4.0`, `v1.4.1`, `v1.4.2`). The current
+release is `v1.4.2`; the v1.4.0 and v1.4.1 walkthroughs remain at their original release URLs. A later tag is created only when
 its gate passes, and an immutable release directory is attached to each tagged release.
 
 Each release directory under `releases/<tag>/` is immutable. It contains the manifest, the

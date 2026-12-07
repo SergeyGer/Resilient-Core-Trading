@@ -1,0 +1,87 @@
+{
+  "schema_version": 1,
+  "issue": "#46",
+  "release": "v1.4.2",
+  "candidate_sha": "bbf6916d1b88837176070d5b2bcac075ed5d484c",
+  "page": "https://sergeyger.github.io/Resilient-Core-Trading/",
+  "page_http_status": 200,
+  "signed_out": true,
+  "http_auth_required": false,
+  "video_asset": "https://github.com/SergeyGer/Resilient-Core-Trading/releases/download/v1.4.2/resilient-core-trading-v1.4.2-demo.mp4",
+  "captions_asset": "https://sergeyger.github.io/Resilient-Core-Trading/film.vtt",
+  "evidence_asset": "https://github.com/SergeyGer/Resilient-Core-Trading/releases/download/v1.4.2/resilient-core-trading-v1.4.2-evidence.zip",
+  "replay_route": "https://github.com/SergeyGer/Resilient-Core-Trading/blob/main/docs/releases/v1.4.2-operator-recording.md",
+  "desktop": {
+    "readyState": 4,
+    "networkState": 1,
+    "duration": 120,
+    "currentTime": 51.592018,
+    "src": "https://github.com/SergeyGer/Resilient-Core-Trading/releases/download/v1.4.2/resilient-core-trading-v1.4.2-demo.mp4",
+    "canPlayMp4": "maybe",
+    "captionTracks": 1,
+    "captionMode": "showing",
+    "captionCues": 36,
+    "captionText": "Here is the raw executions topic.",
+    "pageTitle": "Resilient Core Trading - v1.4.2 film and evidence",
+    "createLink": true
+  },
+  "phone": {
+    "readyState": 4,
+    "networkState": 1,
+    "duration": 120,
+    "currentTime": 51.595475,
+    "src": "https://github.com/SergeyGer/Resilient-Core-Trading/releases/download/v1.4.2/resilient-core-trading-v1.4.2-demo.mp4",
+    "canPlayMp4": "maybe",
+    "captionTracks": 1,
+    "captionMode": "showing",
+    "captionCues": 36,
+    "captionText": "Here is the raw executions topic.",
+    "pageTitle": "Resilient Core Trading - v1.4.2 film and evidence",
+    "createLink": true
+  },
+  "checks": {
+    "inline_video": true,
+    "no_forced_download": true,
+    "duration_120s": true,
+    "captions_36_cues": true,
+    "captions_selectable_default_english": true,
+    "desktop_playback_starts": true,
+    "phone_playback_starts": true,
+    "page_has_release_sha_run": true
+  },
+  "screenshots": {
+    "desktop": {
+      "path": "evidence/examples/v1.4.2/d1/desktop-playback.png",
+      "sha256": "a2d174ecfa6e9c72ed2b89110ed1af43ed475f41aa0b9077f7718ca212fc0b2f"
+    },
+    "phone": {
+      "path": "evidence/examples/v1.4.2/d1/phone-playback.png",
+      "sha256": "f52b0fd23b7a488c506bd133ab2416e53acc222e5ced94dff5c6f997d2335bff"
+    },
+    "replay_metadata": {
+      "path": "evidence/examples/v1.4.2/d1/replay-metadata-desktop.png",
+      "sha256": "a7852763645865c0d117174e720c9abbbf3937c0dc5b4cb52c1289fec93f6b0d"
+    }
+  },
+  "one_click_routes": {
+    "readme_links": [
+      "playback page",
+      "read-only replay",
+      "download evidence",
+      "MP4 download"
+    ],
+    "wiki_links": [
+      "playback page",
+      "read-only replay",
+      "download evidence"
+    ],
+    "verified_http": {
+      "page": 200,
+      "film.vtt": 200,
+      "video asset": 200,
+      "evidence archive": 200,
+      "replay guide": 200
+    }
+  },
+  "verdict": "PASS"
+}

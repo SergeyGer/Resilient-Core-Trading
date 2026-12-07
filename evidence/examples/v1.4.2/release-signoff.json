@@ -1,0 +1,77 @@
+{
+  "schema_version": 1,
+  "issue": "#47",
+  "tag": "v1.4.2",
+  "candidate_sha": "bbf6916d1b88837176070d5b2bcac075ed5d484c",
+  "tag_object_sha": "3baccfeea8725f36fb7a211f405539e220a4762a",
+  "tag_target_sha": "bbf6916d1b88837176070d5b2bcac075ed5d484c",
+  "release_url": "https://github.com/SergeyGer/Resilient-Core-Trading/releases/tag/v1.4.2",
+  "release_id": 472719511,
+  "draft": false,
+  "prerelease": false,
+  "published": true,
+  "workflows": {
+    "ci": {
+      "run_id": 47884584741,
+      "conclusion": "success",
+      "url": "https://github.com/SergeyGer/Resilient-Core-Trading/actions/runs/47884584741"
+    },
+    "analytics_e2e": {
+      "run_id": 47884582806,
+      "conclusion": "success",
+      "url": "https://github.com/SergeyGer/Resilient-Core-Trading/actions/runs/47884582806"
+    }
+  },
+  "publication_guard": {
+    "verdict": "PASS",
+    "asset": "resilient-core-trading-v1.4.2-release-guard.json",
+    "witness_verdict": "PASS",
+    "required_checks_present": true
+  },
+  "evidence_index": {
+    "asset": "resilient-core-trading-v1.4.2-evidence-index.json",
+    "verification_asset": "resilient-core-trading-v1.4.2-evidence-index-verification.json",
+    "clean_directory_verdict": "PASS",
+    "corruption_control": "detected",
+    "checksums": "SHA256SUMS"
+  },
+  "signed_out_playback": {
+    "page": "https://sergeyger.github.io/Resilient-Core-Trading/",
+    "desktop": "PASS",
+    "phone": "PASS",
+    "inline": true,
+    "captions": "36 selectable English cues",
+    "forced_download": false
+  },
+  "release_assets": 30,
+  "gates": {
+    "E1": "PASS",
+    "E2": "PASS",
+    "A1/A3": "PASS",
+    "A2": "PASS",
+    "M1/M2": "PASS",
+    "V1-V6": "PASS",
+    "D1/D2": "PASS",
+    "Release": "PASS"
+  },
+  "preservation": {
+    "v1.4.0": {
+      "tag_commit": "385065e83f73d84bbf6e67512a71d18ec5e53a4f",
+      "release_id": 469332397,
+      "assets": 4,
+      "unchanged": true
+    },
+    "v1.4.1": {
+      "tag_commit": "11e13660b38f71eac85c4e14a810fc9b2dcfda09",
+      "release_id": 472256457,
+      "assets": 14,
+      "unchanged": true
+    }
+  },
+  "capacity": {
+    "new_claim": false,
+    "declared_host_certificate": "ADR 0010 unchanged",
+    "open_goal": "issue #39 (designated-host 5,000 accepted placements/s and durable p99 below 10 ms)"
+  },
+  "wiki_revision_after_sync": "pending-after-sync"
+}
