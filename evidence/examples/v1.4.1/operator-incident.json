@@ -1,0 +1,104 @@
+{
+  "schema_version": 1,
+  "incident_id": "F03-selected-buyer",
+  "run_id": "operator-incident-1796638713370",
+  "read_only": true,
+  "session_id": "fx1",
+  "buyer_id": "B",
+  "command_id": "buy-0001",
+  "order_id": "fx1/3",
+  "original_leader": "engine-a",
+  "original_epoch": 1,
+  "current_leader": "engine-b",
+  "current_epoch": 2,
+  "fence": {
+    "original_commit_owner": "engine-a",
+    "original_commit_epoch": 1,
+    "response_owner": "engine-b",
+    "response_epoch": 2
+  },
+  "fills": [
+    {
+      "execution_id": "fx1/3/1",
+      "order_id": "fx1/3",
+      "maker_order_id": "fx1/1",
+      "buyer_id": "B",
+      "seller_id": "S1",
+      "price_ticks": 11000,
+      "quantity_lots": 300,
+      "notional_usd_cents": 3300000
+    },
+    {
+      "execution_id": "fx1/3/2",
+      "order_id": "fx1/3",
+      "maker_order_id": "fx1/2",
+      "buyer_id": "B",
+      "seller_id": "S2",
+      "price_ticks": 11000,
+      "quantity_lots": 300,
+      "notional_usd_cents": 3300000
+    }
+  ],
+  "execution_ids": [
+    "fx1/3/1",
+    "fx1/3/2"
+  ],
+  "s2_remaining_lots": 400,
+  "turnover_usd_cents": 6600000,
+  "limit_usd_cents": 8000000,
+  "utilization_bps": 8250,
+  "thresholds": [
+    80
+  ],
+  "retry": {
+    "outcome": "DUPLICATE",
+    "business_outcome": "ACCEPTED",
+    "order_id": "fx1/3",
+    "execution_ids": [
+      "fx1/3/1",
+      "fx1/3/2"
+    ],
+    "command_seq": 3,
+    "retry": true,
+    "duplicate_delivery": true
+  },
+  "timeline": [
+    {
+      "at": "armed",
+      "detail": "local lost-reply action armed for B/buy-0001"
+    },
+    {
+      "at": "post_commit_pre_reply_barrier",
+      "detail": "writer stops after the commit; the first client attempt receives no receipt"
+    },
+    {
+      "at": "promotion",
+      "detail": "standby becomes leader at epoch 2"
+    },
+    {
+      "at": "retry",
+      "detail": "same command identity returns DUPLICATE with the original order and both execution IDs"
+    },
+    {
+      "at": "reconciliation",
+      "detail": "USD 66,000 turnover, 82.50% utilization, one 80% warning, zero 100% breaches"
+    }
+  ],
+  "rto_ms": 1568,
+  "report_freshness": {
+    "value_ms": 10.2,
+    "source": "v1.3.4 steady-3 freshness evidence (durable receipt to canonical ClickHouse visibility)"
+  },
+  "verifiers": {
+    "core": {
+      "verdict": "PASS",
+      "exit": 0,
+      "evidence": "runs/operator-incident-1796638713370/journal-export"
+    },
+    "analytics": {
+      "verdict": "PASS",
+      "evidence": "https://github.com/SergeyGer/Resilient-Core-Trading/releases/tag/v1.3.2 (F03/F07 combined evidence)"
+    }
+  },
+  "mutation_policy": "read-only replay: server-side mutation endpoints are disabled"
+}

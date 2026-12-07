@@ -45,6 +45,8 @@ public final class ConsoleV1Main {
     private final String connectUrl;
     private final Path projectRoot;
     private final EngineConfig engineConfig;
+    private final Path incidentReplayPath;
+    private final boolean readOnlyReplay;
 
     private ConsoleV1Main(Map<String, String> options) {
         this.projectRoot = Path.of(System.getProperty("user.dir"));
@@ -56,6 +58,10 @@ public final class ConsoleV1Main {
         this.relayStatusUrl = options.getOrDefault("relay-status", "http://127.0.0.1:7301/status");
         this.streamsStatusUrl = options.getOrDefault("streams-status", "http://127.0.0.1:7302/status");
         this.connectUrl = options.getOrDefault("connect", "http://127.0.0.1:18083");
+        this.incidentReplayPath = projectRoot.resolve(options.getOrDefault(
+                "incident-replay", "deploy/demo/operator-replay.json"));
+        this.readOnlyReplay = Boolean.parseBoolean(
+                options.getOrDefault("read-only-replay", "false"));
         EngineConfig base = EngineConfig.fromEnvironment();
         this.engineConfig = base.withNamespace(bookId, sessionId);
     }
@@ -84,6 +90,10 @@ public final class ConsoleV1Main {
                 "run-failure-matrix"));
         server.createContext("/api/control/stop-primary", exchange -> control(exchange,
                 "stop-primary"));
+        server.createContext("/api/control/arm-lost-reply", exchange -> control(exchange,
+                "arm-lost-reply"));
+        server.createContext("/api/incident", exchange -> respond(exchange, "application/json",
+                incidentJson()));
         server.createContext("/health", exchange -> respond(exchange, "application/json",
                 "{\"status\":\"ok\"}\n"));
         server.setExecutor(Executors.newFixedThreadPool(6));
@@ -199,7 +209,30 @@ public final class ConsoleV1Main {
 
     // ---------------------------------------------------------------- controls
 
+    private String incidentJson() {
+        try {
+            if (Files.exists(incidentReplayPath)) {
+                return Files.readString(incidentReplayPath) + (Files.readString(
+                        incidentReplayPath).endsWith("\n") ? "" : "\n");
+            }
+        } catch (IOException ignored) {
+            // Fall back to an explicit unavailable payload below.
+        }
+        return "{\"available\":false,\"detail\":\"no recorded operator incident\"}\n";
+    }
+
     private void control(HttpExchange exchange, String action) throws IOException {
+        if (readOnlyReplay) {
+            byte[] payload = ("{\"started\":false,\"error\":\"read-only replay: "
+                    + "mutations disabled\"}\n").getBytes(StandardCharsets.UTF_8);
+            exchange.getResponseHeaders().add("Content-Type", "application/json");
+            exchange.getResponseHeaders().add("Cache-Control", "no-store");
+            exchange.sendResponseHeaders(403, payload.length);
+            try (OutputStream output = exchange.getResponseBody()) {
+                output.write(payload);
+            }
+            return;
+        }
         if (!"POST".equalsIgnoreCase(exchange.getRequestMethod())) {
             respond(exchange, "application/json", "{\"error\":\"POST required\"}\n");
             return;
@@ -229,6 +262,14 @@ public final class ConsoleV1Main {
                     result.put("started", true);
                     result.put("pid", process.pid());
                     result.put("detail", "failure matrix F06-F09 started");
+                }
+                case "arm-lost-reply" -> {
+                    Process process = startProcess(List.of("python3", projectRoot.resolve(
+                            "scripts/v141_operator_incident.py").toString()));
+                    result.put("started", true);
+                    result.put("pid", process.pid());
+                    result.put("detail", "local lost-reply incident armed for the selected buyer; "
+                            + "the replay panel refreshes when the run completes");
                 }
                 case "stop-primary" -> {
                     try (JournalEngine engine = JournalEngine.openEngine(engineConfig)) {
@@ -361,6 +402,15 @@ public final class ConsoleV1Main {
                     main { padding:14px 18px; display:grid; gap:12px;
                            grid-template-columns: minmax(0,1.2fr) minmax(0,1fr); }
                     @media (max-width: 1000px) { main { grid-template-columns:1fr; } }
+                    @media (max-width: 600px) {
+                      main { padding:8px; gap:8px; }
+                      header { padding:8px 10px; gap:4px 10px; }
+                      section { padding:8px; }
+                      .kv { flex-direction:column; gap:1px; }
+                      .kv span:last-child { overflow-wrap:anywhere; }
+                      .money { font-size:18px; }
+                      th,td { padding:2px 4px; }
+                    }
                     section { background:var(--panel); border:1px solid var(--line);
                               border-radius:8px; padding:10px 12px; }
                     section h2 { font-size:12px; margin:0 0 8px; color:var(--muted);
@@ -395,6 +445,28 @@ public final class ConsoleV1Main {
                   <span class="pin">hash <b id="hash">-</b></span>
                 </header>
                 <main>
+                  <section class="wide" id="incidentSection">
+                    <h2>Selected-buyer incident replay <span id="incidentMode" class="hint"></span></h2>
+                    <div class="kv"><span>run</span><span id="incidentRun">-</span></div>
+                    <div class="kv"><span>buyer / command</span><span id="incidentPin">-</span></div>
+                    <div class="kv"><span>original commit leader / epoch</span>
+                      <span id="incidentOriginal">-</span></div>
+                    <div class="kv"><span>current leader / epoch</span>
+                      <span id="incidentCurrent">-</span></div>
+                    <div class="kv"><span>order / execution IDs</span>
+                      <span id="incidentOrder">-</span></div>
+                    <div class="kv"><span>fills (maker)</span><span id="incidentFills">-</span></div>
+                    <div class="kv"><span>S2 remainder</span><span id="incidentRemainder">-</span></div>
+                    <div class="kv"><span>turnover / limit</span>
+                      <span id="incidentTurnover">-</span></div>
+                    <div class="kv"><span>retry outcome</span><span id="incidentRetry">-</span></div>
+                    <div class="kv"><span>report freshness</span>
+                      <span id="incidentFreshness">-</span></div>
+                    <div class="kv"><span>verifiers</span><span id="incidentVerifiers">-</span></div>
+                    <div id="incidentTimeline"></div>
+                    <p class="hint">Read-only replay of a recorded local run. Server-side mutation
+                      endpoints are disabled in this mode.</p>
+                  </section>
                   <section>
                     <h2>Fills with counterparties and stable execution IDs</h2>
                     <table><thead><tr><th>execution</th><th>taker</th><th>maker</th>
@@ -449,15 +521,24 @@ public final class ConsoleV1Main {
                     <h2>Verification evidence</h2>
                     <div id="evidence"></div>
                   </section>
+                  
                   <section class="wide">
                     <h2>Local fixture controls</h2>
                     <button onclick="control('run-fixture')">Run acceptance fixture</button>
+                    <button onclick="control('arm-lost-reply')">Arm lost-reply retry</button>
                     <button onclick="control('repeat-fill')">Repeat F2 at a new offset</button>
                     <button onclick="control('stop-primary')">Stop the active writer</button>
                     <button onclick="control('run-failure-matrix')">Run failure matrix F06-F09</button>
+                    <label class="hint">load profile
+                      <select id="loadProfile">
+                        <option value="low">low</option>
+                        <option value="normal" selected>normal</option>
+                        <option value="burst">burst</option>
+                      </select>
+                    </label>
                     <span id="controlResult" class="hint"></span>
                     <p class="hint">Load and reply-loss controls: <code>make bench-v1</code> and
-                       <code>make demo-recovery</code>.</p>
+                       <code>make demo-recovery</code>; all controls are synthetic and loopback-only.</p>
                   </section>
                 </main>
                 <footer>Read-only view of committed journal and analytical evidence; controls are
@@ -540,6 +621,62 @@ public final class ConsoleV1Main {
                       el("streams").textContent = "stale";
                     }
                   }
+                  let incidentReadOnly = false;
+                  async function loadIncident() {
+                    try {
+                      const incident = await (await fetch("/api/incident", {cache:"no-store"})).json();
+                      if (incident.available === false) {
+                        el("incidentMode").textContent = "no recorded run";
+                        return;
+                      }
+                      incidentReadOnly = Boolean(incident.read_only);
+                      el("incidentMode").textContent = incidentReadOnly ? "read-only replay"
+                        : "live local mode";
+                      el("incidentRun").textContent = incident.run_id || "-";
+                      el("incidentPin").textContent = (incident.buyer_id || "-") + " / " +
+                        (incident.command_id || "-");
+                      el("incidentOriginal").textContent = (incident.original_leader || "-") +
+                        " / " + (incident.original_epoch ?? "-");
+                      el("incidentCurrent").textContent = (incident.current_leader || "-") + " / " +
+                        (incident.current_epoch ?? "-");
+                      el("incidentOrder").textContent = (incident.order_id || "-") + " / " +
+                        (incident.execution_ids || []).join(", ");
+                      el("incidentFills").textContent = (incident.fills || []).map(f =>
+                        f.execution_id + " " + f.seller_id + " " + f.maker_order_id).join("; ");
+                      el("incidentRemainder").textContent = (incident.s2_remaining_lots ?? "-") + " lots";
+                      el("incidentTurnover").textContent = fmtCents(incident.turnover_usd_cents) +
+                        " / " + fmtCents(incident.limit_usd_cents) + " (" +
+                        ((incident.utilization_bps || 0)/100).toFixed(2) + "%)";
+                      const retry = incident.retry || {};
+                      el("incidentRetry").textContent = (retry.outcome || "-") + " -> " +
+                        (retry.business_outcome || "-") + " (retry=" + retry.retry + ")";
+                      const freshness = incident.report_freshness || {};
+                      el("incidentFreshness").textContent = (freshness.value_ms ?? "-") +
+                        " ms" + (freshness.source ? " — " + freshness.source : "");
+                      const verifiers = incident.verifiers || {};
+                      el("incidentVerifiers").textContent =
+                        "core " + ((verifiers.core || {}).verdict || "-") + "; analytics " +
+                        ((verifiers.analytics || {}).verdict || "-");
+                      el("incidentTimeline").innerHTML = (incident.timeline || []).map(item =>
+                        "<div class='kv'><span>"+esc(item.at)+"</span><span>"+
+                        esc(item.detail)+"</span></div>").join("");
+                      if (incidentReadOnly) {
+                        // The public replay page exposes only the recorded run, never studio state.
+                        document.querySelectorAll("main > section").forEach(section => {
+                          if (section.id !== "incidentSection") section.style.display = "none";
+                        });
+                        document.querySelectorAll("header .pin").forEach(pin => {
+                          pin.style.display = "none";
+                        });
+                        document.querySelectorAll("section button").forEach(button => {
+                          button.disabled = true;
+                          button.title = "read-only replay";
+                        });
+                      }
+                    } catch (error) {
+                      el("incidentMode").textContent = "replay unavailable";
+                    }
+                  }
                   async function control(action) {
                     el("controlResult").textContent = "starting " + action + "...";
                     try {
@@ -551,6 +688,7 @@ public final class ConsoleV1Main {
                     }
                   }
                   refresh();
+                  loadIncident();
                   setInterval(refresh, 2000);
                 </script>
                 </body>
