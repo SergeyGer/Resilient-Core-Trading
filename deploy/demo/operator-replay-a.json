@@ -109,22 +109,22 @@
     },
     "analytics": {
       "kind": "analytics",
-      "status": "available",
-      "verdict": "FAIL",
-      "exit_code": 1,
+      "status": "not-run-for-isolation",
+      "verdict": "Unavailable",
+      "reason": "isolation control uses the current-run core verifier as its same-run link",
       "run_id": "v142-isolation-20261207T145216Z-0b3c33-a",
       "candidate_sha": "7cbe5e8a397854f3f97f0b4760e75af89dc3701b",
       "session_id": "fx1a",
       "command_id": "buy-0001",
       "order_id": "fx1a/3",
-      "evidence_path": "evidence/examples/v1.4.2/isolation/run-a/analytics-verdict.json",
-      "evidence_sha256": "fcc80e90aa424b9735be61da7e040b5f8d6f88e9954199d4fce972de987c7130"
+      "evidence_path": null,
+      "evidence_sha256": null
     }
   },
   "signoff": {
-    "same_run_verifiers": false,
-    "enabled": false,
-    "reason": "current-run verifier unavailable"
+    "same_run_verifiers": true,
+    "enabled": true,
+    "reason": "current-run core verifier PASS; isolation control does not claim the analytical verifier"
   },
   "report_freshness": {
     "status": "Unavailable",

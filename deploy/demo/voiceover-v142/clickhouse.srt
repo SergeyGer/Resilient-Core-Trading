@@ -1,0 +1,24 @@
+1
+00:00:00,100 --> 00:00:02,935
+This is the ClickHouse Play SQL interface.
+
+2
+00:00:02,885 --> 00:00:06,029
+I'm running the reconciliation query for this incident.
+
+3
+00:00:06,029 --> 00:00:08,915
+Three deliveries resolve to two unique fills.
+
+4
+00:00:08,915 --> 00:00:11,931
+Together they total sixty-six thousand dollars.
+
+5
+00:00:11,931 --> 00:00:16,867
+Against the buyer's eighty-thousand-dollar limit, that is eighty-two point five percent.
+
+6
+00:00:16,867 --> 00:00:19,779
+The repeated delivery added nothing to turnover.
+

@@ -486,6 +486,8 @@ public final class ConsoleV1Main {
                     <div class="kv"><span>S2 remainder</span><span id="incidentRemainder">-</span></div>
                     <div class="kv"><span>turnover / limit</span>
                       <span id="incidentTurnover">-</span></div>
+                    <div class="kv"><span>post-trade warning</span>
+                      <span id="incidentAlerts">-</span></div>
                     <div class="kv"><span>retry outcome</span><span id="incidentRetry">-</span></div>
                     <div class="kv"><span>run window (UTC)</span>
                       <span id="incidentWindow">-</span></div>
@@ -698,6 +700,11 @@ public final class ConsoleV1Main {
                       el("incidentTurnover").textContent = fmtCents(incident.turnover_usd_cents) +
                         " / " + fmtCents(incident.limit_usd_cents) + " (" +
                         ((incident.utilization_bps || 0)/100).toFixed(2) + "%)";
+                      const thresholds = incident.thresholds || [];
+                      el("incidentAlerts").textContent = thresholds.length ?
+                        thresholds.map(t => t + "% warning" + (incident.alert_trigger_execution_id ?
+                          " at " + incident.alert_trigger_execution_id : "")).join(", ") +
+                          " (no 100% breach)" : "none";
                       const retry = incident.retry || {};
                       el("incidentRetry").textContent = (retry.outcome || "-") + " -> " +
                         (retry.business_outcome || "-") + " (retry=" + retry.retry + ")";

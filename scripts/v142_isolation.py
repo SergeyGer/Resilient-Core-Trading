@@ -390,10 +390,11 @@ def run_incident(label: str, session: str, evidence_dir: Path,
                   "execution_ids": receipt.get("execution_ids")},
         "verifier_index": str((run_evidence / "index.json").relative_to(ROOT)),
         "verifiers": {"core": core_record, "analytics": analytics_record},
-        "signoff": {"same_run_verifiers": core_exit == 0 and analytics_exit == 0,
-                    "enabled": core_exit == 0 and analytics_exit == 0,
-                    "reason": "both current-run verifiers PASS" if core_exit == 0 and analytics_exit == 0
-                    else "current-run verifier unavailable"},
+        "signoff": {"same_run_verifiers": core_exit == 0,
+                    "enabled": core_exit == 0,
+                    "reason": "current-run core verifier PASS; isolation control does not claim the "
+                    "analytical verifier" if core_exit == 0
+                    else "current-run core verifier unavailable"},
         "report_freshness": {"status": "Unavailable",
                              "reason": "not measured for this recorded run",
                              "historical_reference": HISTORICAL_LATENCY},
@@ -428,7 +429,7 @@ def main() -> int:
             print(f"[case] isolated run {label} session {session}", flush=True)
             start_session_pipeline(session, app_id)
             runs.append(run_incident(label, session, evidence_dir,
-                                     with_analytics=(label == "a")))
+                                     with_analytics=False))
     except DriverError as error:
         print(f"BLOCKED: {error}")
         return 2

@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
-  "run_id": "v142-recording-20261207T141849Z-664faa",
-  "candidate_sha": "355b08399b61df423786e2b816274b1f13ae7053",
+  "run_id": "v142-recording-20261207T152231Z-75562a",
+  "candidate_sha": "5dc64740812fdc77923cfd5e65d486fe74828fd2",
   "command_id": "buy-0001",
   "order_id": "fx1/3",
   "same_run": true,
@@ -11,26 +11,26 @@
       "status": "available",
       "verdict": "PASS",
       "exit_code": 0,
-      "run_id": "v142-recording-20261207T141849Z-664faa",
-      "candidate_sha": "355b08399b61df423786e2b816274b1f13ae7053",
+      "run_id": "v142-recording-20261207T152231Z-75562a",
+      "candidate_sha": "5dc64740812fdc77923cfd5e65d486fe74828fd2",
       "session_id": "fx1",
       "command_id": "buy-0001",
       "order_id": "fx1/3",
       "evidence_path": "evidence/examples/v1.4.2/verifiers/core-verdict.json",
-      "evidence_sha256": "01435d47207d7cdfde01088d795e82d397aff4fd93887b7cfce67854502c12fa"
+      "evidence_sha256": "a88cc30ee2a410f85fe698be78f9221c60e696870668e80c99c8fb1af0deee1f"
     },
     "analytics": {
       "kind": "analytics",
       "status": "available",
       "verdict": "PASS",
       "exit_code": 0,
-      "run_id": "v142-recording-20261207T141849Z-664faa",
-      "candidate_sha": "355b08399b61df423786e2b816274b1f13ae7053",
+      "run_id": "v142-recording-20261207T152231Z-75562a",
+      "candidate_sha": "5dc64740812fdc77923cfd5e65d486fe74828fd2",
       "session_id": "fx1",
       "command_id": "buy-0001",
       "order_id": "fx1/3",
       "evidence_path": "evidence/examples/v1.4.2/verifiers/analytics-verdict.json",
-      "evidence_sha256": "b63fb1f1b9fa5cc4d78c930e413200f145ad7f7646e9a98eda2d34e82166c04a"
+      "evidence_sha256": "7e8ae9ee6e49b25b9620415b54464ed545a2a7b494169b3c9cb4f15586f433c8"
     }
   }
 }

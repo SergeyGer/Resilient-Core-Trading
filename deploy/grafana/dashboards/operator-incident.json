@@ -88,7 +88,7 @@
       },
       "gridPos": {
         "h": 8,
-        "w": 12,
+        "w": 10,
         "x": 0,
         "y": 0
       },
@@ -120,8 +120,8 @@
       },
       "gridPos": {
         "h": 8,
-        "w": 12,
-        "x": 12,
+        "w": 14,
+        "x": 10,
         "y": 0
       },
       "targets": [
@@ -129,7 +129,7 @@
           "refId": "A",
           "format": "table",
           "rawQuery": true,
-          "rawSql": "SELECT observed_at AS \"time\", kind, owner, epoch, role, label FROM journal_leadership WHERE session_id = '$session' AND $__timeFilter(observed_at) ORDER BY observed_at DESC LIMIT 50"
+          "rawSql": "SELECT observed_at AS \"time\", kind, owner, epoch, role, CASE kind WHEN 'commit' THEN 'durable commit' WHEN 'fault' THEN 'writer stopped' WHEN 'promotion' THEN 'standby promoted' WHEN 'retry' THEN 'same command retried' WHEN 'leadership' THEN role || ' epoch=' || epoch ELSE label END AS label FROM journal_leadership WHERE session_id = '$session' AND $__timeFilter(observed_at) ORDER BY observed_at DESC LIMIT 50"
         }
       ]
     },
@@ -185,7 +185,7 @@
       },
       "gridPos": {
         "h": 7,
-        "w": 12,
+        "w": 10,
         "x": 0,
         "y": 16
       },
@@ -204,8 +204,8 @@
       },
       "gridPos": {
         "h": 7,
-        "w": 12,
-        "x": 12,
+        "w": 14,
+        "x": 10,
         "y": 16
       },
       "targets": [
@@ -213,7 +213,7 @@
           "refId": "A",
           "format": "table",
           "rawQuery": true,
-          "rawSql": "SELECT observed_at AS \"time\", kind, owner, epoch, label FROM journal_leadership WHERE session_id = '$session' AND $__timeFilter(observed_at) ORDER BY observed_at"
+          "rawSql": "SELECT observed_at AS \"time\", kind, owner, epoch, CASE kind WHEN 'commit' THEN 'durable commit' WHEN 'fault' THEN 'writer stopped' WHEN 'promotion' THEN 'standby promoted' WHEN 'retry' THEN 'same command retried' WHEN 'leadership' THEN role || ' epoch=' || epoch ELSE label END AS label FROM journal_leadership WHERE session_id = '$session' AND $__timeFilter(observed_at) ORDER BY observed_at"
         }
       ]
     }

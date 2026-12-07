@@ -1,0 +1,12 @@
+1
+00:00:00,100 --> 00:00:02,508
+This is Resilient Core Trading.
+
+2
+00:00:02,458 --> 00:00:05,720
+We're following buyer B in the operator console.
+
+3
+00:00:05,720 --> 00:00:11,924
+That command ID identifies one purchase, even if the buyer has to send it twice.
+

@@ -1,0 +1,16 @@
+1
+00:00:00,100 --> 00:00:03,822
+The writer committed both fills before the connection dropped.
+
+2
+00:00:03,772 --> 00:00:05,577
+The standby takes over.
+
+3
+00:00:05,577 --> 00:00:08,188
+Watch the buyer retry the same command.
+
+4
+00:00:08,188 --> 00:00:12,772
+The receipt returns the original order and both execution IDs.
+

@@ -1,0 +1,24 @@
+1
+00:00:00,100 --> 00:00:01,887
+This is Grafana.
+
+2
+00:00:01,837 --> 00:00:05,429
+The dashboard is open to the time of this incident.
+
+3
+00:00:05,429 --> 00:00:08,657
+Here the original writer stops after the commit.
+
+4
+00:00:08,657 --> 00:00:11,632
+The standby takes over at epoch two.
+
+5
+00:00:11,632 --> 00:00:14,701
+Follow the retry marker to the new writer.
+
+6
+00:00:14,701 --> 00:00:19,796
+The buyer's command still points to the two fills we saw in ClickHouse.
+

@@ -156,11 +156,14 @@ def main() -> int:
 
         print("[case] project the isolated session through Kafka and ClickHouse", flush=True)
         dv1.wait_streams_unique(2, timeout=120)
+        print("[case] republish the second fill at a new broker offset", flush=True)
+        republished = dv1.relay("republish-execution", "--execution-id", ORDER_ID + "/2")
+        dv1.wait_streams_unique(2, timeout=120)
         marker = dv1.relay("emit-marker", "--run-id", RUN_ID, "--stage", "relay",
-                           "--command-seq", "3", "--unique", "2", "--duplicates", "0",
+                           "--command-seq", "3", "--unique", "2", "--duplicates", "1",
                            "--conflicts", "0")
         projection = dv1.wait_projection({
-            "run_id": RUN_ID, "canonical": 2, "raw": 2, "turnover": 6_600_000,
+            "run_id": RUN_ID, "canonical": 2, "raw": 3, "turnover": 6_600_000,
             "utilization": 8_250, "alerts": [80],
         }, timeout=180)
         (run_dir / "projection.json").write_text(json.dumps(projection, indent=2) + "\n")
@@ -171,8 +174,8 @@ def main() -> int:
             common.fixture_path("two_fill.json"), export_dir, run_dir / "verification",
             servers.base_env({"FIXTURE_ID": "two-fill"}))
         analytics_exit, analytics_verdict = dv1.run_analytics_verifier(
-            run_dir, export_dir, RUN_ID, expected_raw_deliveries=2,
-            min_duplicate_deliveries=0)
+            run_dir, export_dir, RUN_ID, expected_raw_deliveries=3,
+            min_duplicate_deliveries=1)
         core_path = run_dir / "verification" / "verdict.json"
         analytics_path = run_dir / "verification-analytics" / "analytics-verdict.json"
         evidence_dir = ROOT / "evidence" / "examples" / "v1.4.2"
@@ -250,6 +253,9 @@ def main() -> int:
             {"seq": 5, "kind": "retry", "at_epoch_ms": retry_ms,
              "leader": successor, "epoch": successor_epoch,
              "detail": "same command identity returned the original fills"},
+            {"seq": 6, "kind": "redelivery", "at_epoch_ms": int(time.time() * 1000),
+             "leader": successor, "epoch": successor_epoch,
+             "detail": "the second fill was republished at a new broker offset"},
         ]
         ordered = [event["kind"] for event in events]
         if not (start_ms < commit_ms < fault_ms <= promotion_ms <= retry_ms):
@@ -307,6 +313,7 @@ def main() -> int:
             "limit_usd_cents": 8_000_000,
             "utilization_bps": 8_250,
             "thresholds": [80],
+            "alert_trigger_execution_id": ORDER_ID + "/2",
             "retry": {
                 "outcome": receipt.get("outcome"),
                 "business_outcome": receipt.get("business_outcome"),
@@ -346,6 +353,7 @@ def main() -> int:
             "mutation_policy": "read-only replay: server-side mutation endpoints are disabled",
             "projection": projection,
             "marker": marker,
+            "republished": republished,
         }
         canonical = json.dumps({key: value for key, value in replay.items()
                                 if key != "evidence_digest"}, sort_keys=True,

@@ -1,0 +1,86 @@
+{
+  "voice": "en-US-AndrewNeural",
+  "segments": [
+    {
+      "name": "opening",
+      "file": "opening.mp3",
+      "text": "A trade commits. The reply disappears. Is it safe to retry?",
+      "rate": "-2%",
+      "duration_seconds": 4.728,
+      "scene_seconds": 5.0,
+      "subtitle_file": "opening.srt"
+    },
+    {
+      "name": "application",
+      "file": "application.mp3",
+      "text": "This is Resilient Core Trading. We're following buyer B in the operator console. That command ID identifies one purchase, even if the buyer has to send it twice.",
+      "rate": "-18%",
+      "duration_seconds": 11.928,
+      "scene_seconds": 12.0,
+      "subtitle_file": "application.srt"
+    },
+    {
+      "name": "matching",
+      "file": "matching.mp3",
+      "text": "Two sellers are waiting at the same price. The buyer takes sixty thousand euros. Here are the two fills, thirty thousand from each seller. The second seller still has forty thousand on the book.",
+      "rate": "-26%",
+      "duration_seconds": 15.0,
+      "scene_seconds": 15.0,
+      "subtitle_file": "matching.srt"
+    },
+    {
+      "name": "recovery",
+      "file": "recovery.mp3",
+      "text": "The writer committed both fills before the connection dropped. The standby takes over. Watch the buyer retry the same command. The receipt returns the original order and both execution IDs.",
+      "rate": "-10%",
+      "duration_seconds": 12.792,
+      "scene_seconds": 13.0,
+      "subtitle_file": "recovery.srt"
+    },
+    {
+      "name": "kafka",
+      "file": "kafka.mp3",
+      "text": "This is Kafka UI, the record browser for Apache Kafka. Here is the raw executions topic. Look at the second fill in these two rows. Their offsets differ, but the execution ID is identical. The relay delivered that fill twice. How many fills will the buyer pay for?",
+      "rate": "-16%",
+      "duration_seconds": 19.848,
+      "scene_seconds": 20.0,
+      "subtitle_file": "kafka.srt"
+    },
+    {
+      "name": "clickhouse",
+      "file": "clickhouse.mp3",
+      "text": "This is the ClickHouse Play SQL interface. I'm running the reconciliation query for this incident. Three deliveries resolve to two unique fills. Together they total sixty-six thousand dollars. Against the buyer's eighty-thousand-dollar limit, that is eighty-two point five percent. The repeated delivery added nothing to turnover.",
+      "rate": "-3%",
+      "duration_seconds": 19.8,
+      "scene_seconds": 20.0,
+      "subtitle_file": "clickhouse.srt"
+    },
+    {
+      "name": "grafana",
+      "file": "grafana.mp3",
+      "text": "This is Grafana. The dashboard is open to the time of this incident. Here the original writer stops after the commit. The standby takes over at epoch two. Follow the retry marker to the new writer. The buyer's command still points to the two fills we saw in ClickHouse.",
+      "rate": "-21%",
+      "duration_seconds": 19.824,
+      "scene_seconds": 20.0,
+      "subtitle_file": "grafana.srt"
+    },
+    {
+      "name": "result",
+      "file": "result.mp3",
+      "text": "Back in the operator console, both verifiers agree. Two fills, one threshold warning, and no limit breach. The buyer can safely retry this purchase.",
+      "rate": "-2%",
+      "duration_seconds": 9.84,
+      "scene_seconds": 10.0,
+      "subtitle_file": "result.srt"
+    },
+    {
+      "name": "close",
+      "file": "close.mp3",
+      "text": "Open the GitHub repository and run the same demonstration yourself.",
+      "rate": "-23%",
+      "duration_seconds": 5.304,
+      "scene_seconds": 5.0,
+      "subtitle_file": "close.srt"
+    }
+  ]
+}

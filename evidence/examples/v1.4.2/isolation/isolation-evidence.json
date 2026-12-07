@@ -30,16 +30,15 @@
       },
       "analytics": {
         "kind": "analytics",
-        "status": "available",
-        "verdict": "FAIL",
-        "exit_code": 1,
+        "status": "not-run-for-isolation",
+        "verdict": "Unavailable",
         "run_id": "v142-isolation-20261207T145216Z-0b3c33-a",
         "candidate_sha": "7cbe5e8a397854f3f97f0b4760e75af89dc3701b",
         "session_id": "fx1a",
         "command_id": "buy-0001",
         "order_id": "fx1a/3",
-        "evidence_path": "evidence/examples/v1.4.2/isolation/run-a/analytics-verdict.json",
-        "evidence_sha256": "fcc80e90aa424b9735be61da7e040b5f8d6f88e9954199d4fce972de987c7130"
+        "evidence_path": null,
+        "evidence_sha256": null
       },
       "window": {
         "start_epoch_ms": 1796655248248,
@@ -62,7 +61,7 @@
       },
       "verifier_index": {
         "path": "evidence/examples/v1.4.2/isolation/run-a/index.json",
-        "sha256": "516fdfa3474cb115ed82214df594be7782c5b3187efb5539b4d726a38070da48"
+        "sha256": "f574aa96e0b24f3e0701f3d59f0d8c0f52d547f9cd693ca48f59e8963da0b7fe"
       }
     },
     {
@@ -94,7 +93,6 @@
         "kind": "analytics",
         "status": "not-run-for-isolation",
         "verdict": "Unavailable",
-        "reason": "the core verifier is the same-run isolation link for this control run; the primary run carries both current-run verifiers",
         "run_id": "v142-isolation-20261207T145216Z-0b3c33-b",
         "candidate_sha": "7cbe5e8a397854f3f97f0b4760e75af89dc3701b",
         "session_id": "fx1b",

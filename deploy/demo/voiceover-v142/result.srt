@@ -1,0 +1,12 @@
+1
+00:00:00,100 --> 00:00:03,658
+Back in the operator console, both verifiers agree.
+
+2
+00:00:03,608 --> 00:00:07,052
+Two fills, one threshold warning, and no limit breach.
+
+3
+00:00:07,052 --> 00:00:09,833
+The buyer can safely retry this purchase.
+

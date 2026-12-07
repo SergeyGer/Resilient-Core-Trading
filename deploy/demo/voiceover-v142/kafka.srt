@@ -1,0 +1,24 @@
+1
+00:00:00,100 --> 00:00:04,742
+This is Kafka UI, the record browser for Apache Kafka.
+
+2
+00:00:04,692 --> 00:00:07,282
+Here is the raw executions topic.
+
+3
+00:00:07,282 --> 00:00:10,124
+Look at the second fill in these two rows.
+
+4
+00:00:10,124 --> 00:00:14,499
+Their offsets differ, but the execution ID is identical.
+
+5
+00:00:14,499 --> 00:00:17,073
+The relay delivered that fill twice.
+
+6
+00:00:17,073 --> 00:00:19,841
+How many fills will the buyer pay for?
+

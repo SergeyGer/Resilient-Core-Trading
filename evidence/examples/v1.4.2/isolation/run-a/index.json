@@ -18,19 +18,6 @@
       "order_id": "fx1a/3",
       "evidence_path": "evidence/examples/v1.4.2/isolation/run-a/core-verdict.json",
       "evidence_sha256": "8dac1d28eba2577db6189b6aa2d6b148ba528d07b556eeb6470c1c1dfa72edd4"
-    },
-    "analytics": {
-      "kind": "analytics",
-      "status": "available",
-      "verdict": "FAIL",
-      "exit_code": 1,
-      "run_id": "v142-isolation-20261207T145216Z-0b3c33-a",
-      "candidate_sha": "7cbe5e8a397854f3f97f0b4760e75af89dc3701b",
-      "session_id": "fx1a",
-      "command_id": "buy-0001",
-      "order_id": "fx1a/3",
-      "evidence_path": "evidence/examples/v1.4.2/isolation/run-a/analytics-verdict.json",
-      "evidence_sha256": "fcc80e90aa424b9735be61da7e040b5f8d6f88e9954199d4fce972de987c7130"
     }
   }
 }

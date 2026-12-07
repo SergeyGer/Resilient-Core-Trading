@@ -1,7 +1,7 @@
 {
   "fixture_id": "two-fill",
   "session_id": "fx1",
-  "run_id": "v142-recording-20261207T141849Z-664faa",
+  "run_id": "v142-recording-20261207T152231Z-75562a",
   "checks": [
     {
       "name": "evidence.session",
@@ -27,8 +27,8 @@
     {
       "name": "cut.duplicate_deliveries",
       "status": "PASS",
-      "expected": ">= 0",
-      "observed": "0",
+      "expected": ">= 1",
+      "observed": "1",
       "detail": "repeated deliveries are counted and suppressed where the scenario repeats one"
     },
     {
@@ -89,8 +89,8 @@
     {
       "name": "raw.deliveries",
       "status": "PASS",
-      "expected": 2,
-      "observed": 2,
+      "expected": 3,
+      "observed": 3,
       "detail": "raw deliveries are preserved separately from unique fills"
     },
     {
@@ -177,9 +177,9 @@
       "stage": "streams",
       "marker_kind": "end-of-run",
       "unique_executions": "2",
-      "duplicate_deliveries": "0",
+      "duplicate_deliveries": "1",
       "integrity_conflicts": "0",
-      "emitted_at_epoch_ms": "1796653222392"
+      "emitted_at_epoch_ms": "1796657035067"
     },
     "canonical_rows": [
       {
@@ -206,7 +206,7 @@
       }
     ],
     "raw_deliveries": {
-      "total": 2,
+      "total": 3,
       "unique": 2
     },
     "turnover": [

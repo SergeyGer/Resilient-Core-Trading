@@ -1,9 +1,9 @@
 {
   "schema_version": 1,
   "issue": "#42",
-  "candidate_sha": "355b08399b61df423786e2b816274b1f13ae7053",
+  "candidate_sha": "5dc64740812fdc77923cfd5e65d486fe74828fd2",
   "recording_version": "v1.4.2",
-  "run_id": "v142-recording-20261207T141849Z-664faa",
+  "run_id": "v142-recording-20261207T152231Z-75562a",
   "session_id": "fx1",
   "buyer_id": "B",
   "command_id": "buy-0001",
@@ -12,7 +12,7 @@
     {
       "seq": 1,
       "kind": "run_started",
-      "at_epoch_ms": 1796653215659,
+      "at_epoch_ms": 1796657027289,
       "leader": null,
       "epoch": null,
       "detail": "client submission started"
@@ -20,7 +20,7 @@
     {
       "seq": 2,
       "kind": "commit",
-      "at_epoch_ms": 1796653217237,
+      "at_epoch_ms": 1796657028351,
       "leader": "engine-a",
       "epoch": 1,
       "detail": "durable commit completed; first reply not yet delivered"
@@ -28,7 +28,7 @@
     {
       "seq": 3,
       "kind": "fault",
-      "at_epoch_ms": 1796653217255,
+      "at_epoch_ms": 1796657028364,
       "leader": "engine-a",
       "epoch": 1,
       "detail": "writer stopped at post-commit/pre-reply barrier"
@@ -36,7 +36,7 @@
     {
       "seq": 4,
       "kind": "promotion",
-      "at_epoch_ms": 1796653218300,
+      "at_epoch_ms": 1796657029376,
       "leader": "engine-b",
       "epoch": 2,
       "detail": "standby became leader"
@@ -44,53 +44,57 @@
     {
       "seq": 5,
       "kind": "retry",
-      "at_epoch_ms": 1796653218776,
+      "at_epoch_ms": 1796657029828,
       "leader": "engine-b",
       "epoch": 2,
       "detail": "same command identity returned the original fills"
+    },
+    {
+      "seq": 6,
+      "kind": "redelivery",
+      "at_epoch_ms": 1796657038516,
+      "leader": "engine-b",
+      "epoch": 2,
+      "detail": "the second fill was republished at a new broker offset"
     }
   ],
-  "window": {
-    "start_epoch_ms": 1796653213659,
-    "end_epoch_ms": 1796653220776,
-    "timezone": "UTC"
-  },
   "verifiers": {
     "core": {
       "kind": "core",
       "status": "available",
       "verdict": "PASS",
       "exit_code": 0,
-      "run_id": "v142-recording-20261207T141849Z-664faa",
-      "candidate_sha": "355b08399b61df423786e2b816274b1f13ae7053",
+      "run_id": "v142-recording-20261207T152231Z-75562a",
+      "candidate_sha": "5dc64740812fdc77923cfd5e65d486fe74828fd2",
       "session_id": "fx1",
       "command_id": "buy-0001",
       "order_id": "fx1/3",
       "evidence_path": "evidence/examples/v1.4.2/verifiers/core-verdict.json",
-      "evidence_sha256": "01435d47207d7cdfde01088d795e82d397aff4fd93887b7cfce67854502c12fa"
+      "evidence_sha256": "a88cc30ee2a410f85fe698be78f9221c60e696870668e80c99c8fb1af0deee1f"
     },
     "analytics": {
       "kind": "analytics",
       "status": "available",
       "verdict": "PASS",
       "exit_code": 0,
-      "run_id": "v142-recording-20261207T141849Z-664faa",
-      "candidate_sha": "355b08399b61df423786e2b816274b1f13ae7053",
+      "run_id": "v142-recording-20261207T152231Z-75562a",
+      "candidate_sha": "5dc64740812fdc77923cfd5e65d486fe74828fd2",
       "session_id": "fx1",
       "command_id": "buy-0001",
       "order_id": "fx1/3",
       "evidence_path": "evidence/examples/v1.4.2/verifiers/analytics-verdict.json",
-      "evidence_sha256": "b63fb1f1b9fa5cc4d78c930e413200f145ad7f7646e9a98eda2d34e82166c04a"
+      "evidence_sha256": "7e8ae9ee6e49b25b9620415b54464ed545a2a7b494169b3c9cb4f15586f433c8"
     }
-  },
-  "verifier_bindings": {
-    "path": "evidence/examples/v1.4.2/verifiers/index.json",
-    "sha256": "1698b571f502ce74ac84c3e9f4612994bccde06c478d623f1cd8e89de9e24fb0"
   },
   "signoff": {
     "same_run_verifiers": true,
     "enabled": true,
     "reason": "both current-run verifiers PASS"
+  },
+  "window": {
+    "start_epoch_ms": 1796657025289,
+    "end_epoch_ms": 1796657040516,
+    "timezone": "UTC"
   },
   "report_freshness": {
     "status": "Unavailable",
@@ -104,64 +108,67 @@
   "recording_layout": {
     "mode": "read-only replay",
     "persistent_title": true,
-    "run_id": true,
+    "mode_visible": true,
+    "run_id_visible": true,
     "selected_buyer": true,
     "grouped_states": [
       "receipt",
       "fills",
       "limit",
+      "warning",
       "verifiers",
       "event sequence"
     ],
     "server_mutation_status": 403,
     "missing_verifier_recovery": "Unavailable and same-run sign-off disabled",
-    "missing_evidence_recovery": "Replay unavailable message names --incident-replay and offers live local mode"
+    "missing_evidence_recovery": "--incident-replay recovery message"
   },
   "files": {
     "replay": {
-      "path": "evidence/examples/v1.4.2/replay-a1.json",
-      "sha256": "917c31e34c4c8d0c1e3449c7aa7acc58f85b3665a306551b38201eff6c4170ea",
-      "size": 5389
+      "path": "evidence/examples/v1.4.2/replay-primary.json",
+      "sha256": "04451efce501713865338e6760b114aba53aa40d68535a62c549be8b5544d3d9",
+      "size": 5752
     },
     "operator_incident": {
       "path": "evidence/examples/v1.4.2/operator-incident.json",
-      "sha256": "917c31e34c4c8d0c1e3449c7aa7acc58f85b3665a306551b38201eff6c4170ea",
-      "size": 5389
+      "sha256": "04451efce501713865338e6760b114aba53aa40d68535a62c549be8b5544d3d9",
+      "size": 5752
     },
     "core_verifier": {
       "path": "evidence/examples/v1.4.2/verifiers/core-verdict.json",
-      "sha256": "01435d47207d7cdfde01088d795e82d397aff4fd93887b7cfce67854502c12fa",
+      "sha256": "a88cc30ee2a410f85fe698be78f9221c60e696870668e80c99c8fb1af0deee1f",
       "size": 15464
     },
     "analytics_verifier": {
       "path": "evidence/examples/v1.4.2/verifiers/analytics-verdict.json",
-      "sha256": "b63fb1f1b9fa5cc4d78c930e413200f145ad7f7646e9a98eda2d34e82166c04a",
+      "sha256": "7e8ae9ee6e49b25b9620415b54464ed545a2a7b494169b3c9cb4f15586f433c8",
       "size": 5935
     },
     "verifier_index": {
       "path": "evidence/examples/v1.4.2/verifiers/index.json",
-      "sha256": "1698b571f502ce74ac84c3e9f4612994bccde06c478d623f1cd8e89de9e24fb0",
+      "sha256": "428d37140c121b49889a3d20ce2058fc619491ccf3ff4a1ac0fe1978fd55d373",
       "size": 1252
     },
     "desktop_capture": {
       "path": "evidence/examples/v1.4.2/operator-console-recording.png",
-      "sha256": "12f558f47629b5279273284e5d52d18cf9baf3170ef326759c0084c7081604df",
-      "size": 206193
+      "sha256": "d99b5c6f5a880d34baa904395bcbaec8c70aea8c115bc00d2f4fa45d6ab62924",
+      "size": 222401
     },
     "phone_capture": {
       "path": "evidence/examples/v1.4.2/operator-console-recording-phone.png",
-      "sha256": "2b3966d3caed8a132b56594d1007c61107c6639e636f95b46da8422848807d36",
-      "size": 74230
+      "sha256": "837daed5a4d91f2148c04177e43c89c19c8c9da3f9afc13d1554ee97213a0c9a",
+      "size": 76346
     },
     "unavailable_capture": {
       "path": "evidence/examples/v1.4.2/operator-console-unavailable.png",
-      "sha256": "1265adebdec7cf09ff5144076c82038033a4fe9afac529ede33d549b324c606e",
-      "size": 200006
+      "sha256": "147fe635812b612662a1cfc4e49829096863c4a55a0d4b4cf470ff768e57f396",
+      "size": 215003
     },
     "missing_replay_capture": {
       "path": "evidence/examples/v1.4.2/operator-console-missing-replay.png",
       "sha256": "928f2a91081fe6cf882998c921a91ea937bec6f237e0bec81bb46e609d7c5a69",
       "size": 81506
     }
-  }
+  },
+  "reviewer": "secondary-review-agent-r5"
 }

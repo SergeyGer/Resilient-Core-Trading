@@ -1,0 +1,133 @@
+{
+  "schema_version": 1,
+  "issue": "#44",
+  "timeline_source": "deploy/demo/v142-film-timeline.json",
+  "builder": "scripts/build_v142_film.py",
+  "media_verifier": "scripts/verify_v142_media.py",
+  "timeline_validation_tests": "tests/ops/test_v142_film_timeline.py",
+  "scene_count": 9,
+  "total_seconds": 120.0,
+  "single_edit_timeline": true,
+  "speech_starts_at_scene_cut": true,
+  "silence_padding_after_voice": true,
+  "captions": {
+    "srt": "evidence/examples/v1.4.2/film/v1.4.2-film.srt",
+    "vtt": "evidence/examples/v1.4.2/film/v1.4.2-film.vtt",
+    "count": 36,
+    "max_lines": 1
+  },
+  "media_acceptance": "evidence/examples/v1.4.2/film/media-acceptance.json",
+  "negative_control": {
+    "path": "artifacts/film-v142-work/delayed-control.mp4",
+    "verdict": "FAIL",
+    "failed": [
+      {
+        "id": "speech.starts_at_zero",
+        "status": "FAIL",
+        "detail": "first speech start 1.20015",
+        "expected": null,
+        "observed": null
+      },
+      {
+        "id": "speech.cut.opening",
+        "status": "FAIL",
+        "detail": "scene opening onset 1.20015 cut 0.0",
+        "expected": null,
+        "observed": null
+      }
+    ]
+  },
+  "speech_only_track": {
+    "path": "artifacts/resilient-core-trading-v1.4.2-speech.m4a",
+    "sha256": "c350a5ed860aca3bd53aae1ff5edcca3ba76bd84e71af737982a2e3ac371e04b",
+    "size": 1758126
+  },
+  "waveform": {
+    "path": "evidence/examples/v1.4.2/film/waveform.png",
+    "sha256": "ae7ea1f8e2dfb637c175d3d88cf6a7bde6c050b717d4ba1b040c6c97420cf48d"
+  },
+  "scenes": [
+    {
+      "id": "opening",
+      "in_frame": 0,
+      "out_frame": 300,
+      "audio_onset_seconds": 0.0,
+      "audio_end_seconds": 4.132,
+      "gap_after_seconds": 0.868,
+      "source": "evidence/examples/v1.4.2/film/opening-card.png"
+    },
+    {
+      "id": "application",
+      "in_frame": 300,
+      "out_frame": 1020,
+      "audio_onset_seconds": 5.0,
+      "audio_end_seconds": 16.217,
+      "gap_after_seconds": 0.783,
+      "source": "evidence/examples/v1.4.2/film/application.png"
+    },
+    {
+      "id": "matching",
+      "in_frame": 1020,
+      "out_frame": 1920,
+      "audio_onset_seconds": 17.0,
+      "audio_end_seconds": 31.22,
+      "gap_after_seconds": 0.78,
+      "source": "evidence/examples/v1.4.2/film/application.png"
+    },
+    {
+      "id": "recovery",
+      "in_frame": 1920,
+      "out_frame": 2700,
+      "audio_onset_seconds": 32.0,
+      "audio_end_seconds": 44.146,
+      "gap_after_seconds": 0.854,
+      "source": "evidence/examples/v1.4.2/film/application.png"
+    },
+    {
+      "id": "kafka",
+      "in_frame": 2700,
+      "out_frame": 3900,
+      "audio_onset_seconds": 45.0,
+      "audio_end_seconds": 64.158,
+      "gap_after_seconds": 0.842,
+      "source": "evidence/examples/v1.4.2/film/interface-kafka.png"
+    },
+    {
+      "id": "clickhouse",
+      "in_frame": 3900,
+      "out_frame": 5100,
+      "audio_onset_seconds": 65.0,
+      "audio_end_seconds": 84.188,
+      "gap_after_seconds": 0.812,
+      "source": "evidence/examples/v1.4.2/film/interface-clickhouse.png"
+    },
+    {
+      "id": "grafana",
+      "in_frame": 5100,
+      "out_frame": 6300,
+      "audio_onset_seconds": 85.0,
+      "audio_end_seconds": 104.08,
+      "gap_after_seconds": 0.92,
+      "source": "evidence/examples/v1.4.2/film/interface-grafana.png"
+    },
+    {
+      "id": "result",
+      "in_frame": 6300,
+      "out_frame": 6900,
+      "audio_onset_seconds": 105.0,
+      "audio_end_seconds": 114.243,
+      "gap_after_seconds": 0.757,
+      "source": "evidence/examples/v1.4.2/film/application.png"
+    },
+    {
+      "id": "close",
+      "in_frame": 6900,
+      "out_frame": 7200,
+      "audio_onset_seconds": 115.0,
+      "audio_end_seconds": 119.551,
+      "gap_after_seconds": 0.449,
+      "source": "evidence/examples/v1.4.2/film/close-card.png"
+    }
+  ],
+  "verdict": "PASS"
+}

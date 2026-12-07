@@ -111,7 +111,7 @@
       "kind": "analytics",
       "status": "not-run-for-isolation",
       "verdict": "Unavailable",
-      "reason": "the core verifier is the same-run isolation link for this control run; the primary run carries both current-run verifiers",
+      "reason": "isolation control uses the current-run core verifier as its same-run link",
       "run_id": "v142-isolation-20261207T145216Z-0b3c33-b",
       "candidate_sha": "7cbe5e8a397854f3f97f0b4760e75af89dc3701b",
       "session_id": "fx1b",
@@ -124,7 +124,7 @@
   "signoff": {
     "same_run_verifiers": true,
     "enabled": true,
-    "reason": "both current-run verifiers PASS"
+    "reason": "current-run core verifier PASS; isolation control does not claim the analytical verifier"
   },
   "report_freshness": {
     "status": "Unavailable",

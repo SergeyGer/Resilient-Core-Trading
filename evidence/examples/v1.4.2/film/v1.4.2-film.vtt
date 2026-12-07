@@ -1,0 +1,109 @@
+WEBVTT
+
+00:00:00.000 --> 00:00:01.242
+A trade commits.
+
+00:00:01.242 --> 00:00:02.951
+The reply disappears.
+
+00:00:02.951 --> 00:00:04.132
+Is it safe to retry?
+
+00:00:05.000 --> 00:00:07.159
+This is Resilient Core Trading.
+
+00:00:07.159 --> 00:00:10.421
+We're following buyer B in the operator console.
+
+00:00:10.421 --> 00:00:16.217
+That command ID identifies one purchase, even if the buyer has to send it twice.
+
+00:00:17.000 --> 00:00:20.122
+Two sellers are waiting at the same price.
+
+00:00:20.122 --> 00:00:23.399
+The buyer takes sixty thousand euros.
+
+00:00:23.399 --> 00:00:27.537
+Here are the two fills, thirty thousand from each seller.
+
+00:00:27.537 --> 00:00:31.220
+The second seller still has forty thousand on the book.
+
+00:00:32.000 --> 00:00:35.494
+The writer committed both fills before the connection dropped.
+
+00:00:35.494 --> 00:00:37.299
+The standby takes over.
+
+00:00:37.299 --> 00:00:39.910
+Watch the buyer retry the same command.
+
+00:00:39.910 --> 00:00:44.146
+The receipt returns the original order and both execution IDs.
+
+00:00:45.000 --> 00:00:49.397
+This is Kafka UI, the record browser for Apache Kafka.
+
+00:00:49.397 --> 00:00:51.987
+Here is the raw executions topic.
+
+00:00:51.987 --> 00:00:54.829
+Look at the second fill in these two rows.
+
+00:00:54.829 --> 00:00:59.204
+Their offsets differ, but the execution ID is identical.
+
+00:00:59.204 --> 00:01:01.778
+The relay delivered that fill twice.
+
+00:01:01.778 --> 00:01:04.158
+How many fills will the buyer pay for?
+
+00:01:05.000 --> 00:01:07.620
+This is the ClickHouse Play SQL interface.
+
+00:01:07.620 --> 00:01:10.764
+I'm running the reconciliation query for this incident.
+
+00:01:10.764 --> 00:01:13.650
+Three deliveries resolve to two unique fills.
+
+00:01:13.650 --> 00:01:16.666
+Together they total sixty-six thousand dollars.
+
+00:01:16.666 --> 00:01:21.602
+Against the buyer's eighty-thousand-dollar limit, that is eighty-two point five percent.
+
+00:01:21.602 --> 00:01:24.188
+The repeated delivery added nothing to turnover.
+
+00:01:25.000 --> 00:01:26.530
+This is Grafana.
+
+00:01:26.530 --> 00:01:30.122
+The dashboard is open to the time of this incident.
+
+00:01:30.122 --> 00:01:33.350
+Here the original writer stops after the commit.
+
+00:01:33.350 --> 00:01:36.325
+The standby takes over at epoch two.
+
+00:01:36.325 --> 00:01:39.394
+Follow the retry marker to the new writer.
+
+00:01:39.394 --> 00:01:44.080
+The buyer's command still points to the two fills we saw in ClickHouse.
+
+00:01:45.000 --> 00:01:48.346
+Back in the operator console, both verifiers agree.
+
+00:01:48.346 --> 00:01:51.790
+Two fills, one threshold warning, and no limit breach.
+
+00:01:51.790 --> 00:01:54.243
+The buyer can safely retry this purchase.
+
+00:01:55.000 --> 00:01:59.551
+Open the GitHub repository and run the same demonstration yourself.

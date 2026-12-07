@@ -1,0 +1,75 @@
+{
+  "schema_version": 1,
+  "issue": "#45",
+  "master": "artifacts/resilient-core-trading-v1.4.2-demo.mp4",
+  "master_sha256": "25eaf4698f175dc035212b767a129c7ed3ca1d9ba984f32db7aca4ccf2138663",
+  "media_acceptance": "evidence/examples/v1.4.2/film/media-acceptance.json",
+  "reviewer": {
+    "label": "secondary-review-agent-r5",
+    "verdict": "PASS",
+    "desktop": "9 exported 1920x1080 frames, pixel-checked against master",
+    "phone": "5 playback proxies at 390x844 with large captions",
+    "notes": "All required rows and values enclosed; captions/amounts/IDs consistent; no remaining FAIL items."
+  },
+  "findings": [
+    {
+      "id": "V1",
+      "status": "PASS",
+      "evidence": "evidence/examples/v1.4.2/film/master-frames/opening.png",
+      "time": "00:00-00:05",
+      "detail": "5 s opening card with project identity and lost-reply question; narration starts at frame zero"
+    },
+    {
+      "id": "V2",
+      "status": "PASS",
+      "evidence": [
+        "evidence/examples/v1.4.2/film/master-frames/application.png",
+        "evidence/examples/v1.4.2/film/master-frames/matching.png",
+        "evidence/examples/v1.4.2/film/master-frames/recovery.png"
+      ],
+      "detail": "full 1920x1080 application viewport visible, title/nav/mode/buyer/run persistent; fills and S2 remainder highlighted; order/fault/promotion/retry lookup visible"
+    },
+    {
+      "id": "V3",
+      "status": "PASS",
+      "evidence": "evidence/examples/v1.4.2/film/master-frames/kafka.png",
+      "time": "00:45-01:05",
+      "detail": "Kafka UI named on the cut; offsets 1 and 2 for fx1/3/2 enclosed with the Key column; third record fx1/3/1 shown"
+    },
+    {
+      "id": "V4",
+      "status": "PASS",
+      "evidence": "evidence/examples/v1.4.2/film/master-frames/clickhouse.png",
+      "time": "01:05-01:25",
+      "detail": "ClickHouse Play SQL interface; query result 3 deliveries, 2 unique fills, 6,600,000 cents / USD 66,000, 8,250 bps / 82.5 percent inside the highlight"
+    },
+    {
+      "id": "V5",
+      "status": "PASS",
+      "evidence": "evidence/examples/v1.4.2/film/master-frames/grafana.png",
+      "time": "01:25-01:45",
+      "detail": "Grafana identity, dashboard title, run ID, UTC timezone and absolute window visible; commit/fault/promotion/leadership/retry rows enclosed; semantic short labels avoid clipping"
+    },
+    {
+      "id": "V6",
+      "status": "PASS",
+      "evidence": "evidence/examples/v1.4.2/film/master-frames/result.png",
+      "time": "01:45-01:55",
+      "detail": "both current-run PASS verifiers, same-run sign-off enabled and 80 percent warning visible; closing card 5 s with repo URL and tested commands"
+    }
+  ],
+  "captions": {
+    "srt": "evidence/examples/v1.4.2/film/v1.4.2-film.srt",
+    "vtt": "evidence/examples/v1.4.2/film/v1.4.2-film.vtt",
+    "count": 36,
+    "timing": "phrase cues start on scene cuts; SRT/VTT identical"
+  },
+  "phone_proxies": [
+    "evidence/examples/v1.4.2/film/phone-application.png",
+    "evidence/examples/v1.4.2/film/phone-kafka.png",
+    "evidence/examples/v1.4.2/film/phone-clickhouse.png",
+    "evidence/examples/v1.4.2/film/phone-grafana.png",
+    "evidence/examples/v1.4.2/film/phone-result.png"
+  ],
+  "verdict": "PASS"
+}

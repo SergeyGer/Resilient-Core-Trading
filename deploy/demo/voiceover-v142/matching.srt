@@ -1,0 +1,16 @@
+1
+00:00:00,100 --> 00:00:03,495
+Two sellers are waiting at the same price.
+
+2
+00:00:03,445 --> 00:00:06,722
+The buyer takes sixty thousand euros.
+
+3
+00:00:06,722 --> 00:00:10,860
+Here are the two fills, thirty thousand from each seller.
+
+4
+00:00:10,860 --> 00:00:14,982
+The second seller still has forty thousand on the book.
+

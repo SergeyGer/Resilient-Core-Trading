@@ -2,7 +2,7 @@
   "schema_version": 1,
   "fixture_id": "two-fill",
   "fixture_path": "/root/projects/Resilient-Core-Trading/fixtures/two_fill.json",
-  "run_directory": "/root/projects/Resilient-Core-Trading/runs/v142-recording-20261207T141849Z-664faa/journal-export",
+  "run_directory": "/root/projects/Resilient-Core-Trading/runs/v142-recording-20261207T152231Z-75562a/journal-export",
   "verdict": "PASS",
   "exit_code": 0,
   "checks": [

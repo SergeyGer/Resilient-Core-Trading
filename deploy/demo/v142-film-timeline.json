@@ -1,0 +1,155 @@
+{
+  "schema_version": 1,
+  "title": "Resilient Core Trading - v1.4.2 primary film",
+  "edit_id": "v142-primary",
+  "fps": 60,
+  "width": 1920,
+  "height": 1080,
+  "run_manifest": "deploy/demo/operator-replay.json",
+  "voiceover": "deploy/demo/voiceover-v142/segments.json",
+  "master": "artifacts/resilient-core-trading-v1.4.2-demo.mp4",
+  "captions": "evidence/examples/v1.4.2/film/v1.4.2-film",
+  "scenes": [
+    {
+      "id": "opening",
+      "kind": "opening-card",
+      "product": "Resilient Core Trading",
+      "start_seconds": 0.0,
+      "end_seconds": 5.0,
+      "source": "evidence/examples/v1.4.2/film/opening-card.png",
+      "narration": "opening",
+      "spoken": "A trade commits. The reply disappears. Is it safe to retry?"
+    },
+    {
+      "id": "application",
+      "kind": "application",
+      "product": "Operator console",
+      "start_seconds": 5.0,
+      "end_seconds": 17.0,
+      "source": "evidence/examples/v1.4.2/film/application.png",
+      "narration": "application",
+      "spoken": "This is Resilient Core Trading. We're following buyer B in the operator console. That command ID identifies one purchase, even if the buyer has to send it twice."
+    },
+    {
+      "id": "matching",
+      "kind": "application-detail",
+      "product": "Operator console",
+      "start_seconds": 17.0,
+      "end_seconds": 32.0,
+      "source": "evidence/examples/v1.4.2/film/application.png",
+      "narration": "matching",
+      "spoken": "Two sellers are waiting at the same price. The buyer takes sixty thousand euros. Here are the two fills, thirty thousand from each seller. The second seller still has forty thousand on the book.",
+      "highlight": {
+        "x": 10,
+        "y": 205,
+        "w": 1900,
+        "h": 45,
+        "label": ""
+      },
+      "highlights": [
+        {
+          "x": 10,
+          "y": 515,
+          "w": 1900,
+          "h": 55,
+          "label": ""
+        }
+      ]
+    },
+    {
+      "id": "recovery",
+      "kind": "application-detail",
+      "product": "Operator console",
+      "start_seconds": 32.0,
+      "end_seconds": 45.0,
+      "source": "evidence/examples/v1.4.2/film/application.png",
+      "narration": "recovery",
+      "spoken": "The writer committed both fills before the connection dropped. The standby takes over. Watch the buyer retry the same command. The receipt returns the original order and both execution IDs.",
+      "highlight": {
+        "x": 10,
+        "y": 520,
+        "w": 1900,
+        "h": 190,
+        "label": ""
+      }
+    },
+    {
+      "id": "kafka",
+      "kind": "interface",
+      "product": "Kafka UI",
+      "start_seconds": 45.0,
+      "end_seconds": 65.0,
+      "source": "evidence/examples/v1.4.2/film/interface-kafka.png",
+      "narration": "kafka",
+      "spoken": "This is Kafka UI, the record browser for Apache Kafka. Here is the raw executions topic. Look at the second fill in these two rows. Their offsets differ, but the execution ID is identical. The relay delivered that fill twice. How many fills will the buyer pay for?",
+      "highlight": {
+        "x": 180,
+        "y": 382,
+        "w": 1540,
+        "h": 62,
+        "label": ""
+      }
+    },
+    {
+      "id": "clickhouse",
+      "kind": "interface",
+      "product": "ClickHouse Play",
+      "start_seconds": 65.0,
+      "end_seconds": 85.0,
+      "source": "evidence/examples/v1.4.2/film/interface-clickhouse.png",
+      "narration": "clickhouse",
+      "spoken": "This is the ClickHouse Play SQL interface. I'm running the reconciliation query for this incident. Three deliveries resolve to two unique fills. Together they total sixty-six thousand dollars. Against the buyer's eighty-thousand-dollar limit, that is eighty-two point five percent. The repeated delivery added nothing to turnover.",
+      "highlight": {
+        "x": 0,
+        "y": 290,
+        "w": 950,
+        "h": 215,
+        "label": ""
+      }
+    },
+    {
+      "id": "grafana",
+      "kind": "interface",
+      "product": "Grafana",
+      "start_seconds": 85.0,
+      "end_seconds": 105.0,
+      "source": "evidence/examples/v1.4.2/film/interface-grafana.png",
+      "narration": "grafana",
+      "spoken": "This is Grafana. The dashboard is open to the time of this incident. Here the original writer stops after the commit. The standby takes over at epoch two. Follow the retry marker to the new writer. The buyer's command still points to the two fills we saw in ClickHouse.",
+      "highlight": {
+        "x": 960,
+        "y": 790,
+        "w": 960,
+        "h": 205,
+        "label": ""
+      }
+    },
+    {
+      "id": "result",
+      "kind": "application-result",
+      "product": "Operator console",
+      "start_seconds": 105.0,
+      "end_seconds": 115.0,
+      "source": "evidence/examples/v1.4.2/film/application.png",
+      "narration": "result",
+      "spoken": "Back in the operator console, both verifiers agree. Two fills, one threshold warning, and no limit breach. The buyer can safely retry this purchase.",
+      "highlight": {
+        "x": 10,
+        "y": 250,
+        "w": 1900,
+        "h": 190,
+        "label": ""
+      }
+    },
+    {
+      "id": "close",
+      "kind": "closing-card",
+      "product": "Resilient Core Trading",
+      "start_seconds": 115.0,
+      "end_seconds": 120.0,
+      "source": "evidence/examples/v1.4.2/film/close-card.png",
+      "narration": "close",
+      "spoken": "Open the GitHub repository and run the same demonstration yourself."
+    }
+  ]
+}

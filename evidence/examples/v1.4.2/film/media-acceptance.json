@@ -1,0 +1,738 @@
+{
+  "schema_version": 1,
+  "master": "artifacts/resilient-core-trading-v1.4.2-demo.mp4",
+  "master_sha256": "25eaf4698f175dc035212b767a129c7ed3ca1d9ba984f32db7aca4ccf2138663",
+  "media": {
+    "duration": 120.0,
+    "video": {
+      "codec_name": "h264",
+      "width": 1920,
+      "height": 1080,
+      "avg_frame_rate": "60/1"
+    },
+    "audio": {
+      "codec_name": "aac",
+      "sample_rate": null,
+      "channels": null
+    }
+  },
+  "silences": [
+    {
+      "start": 0.898917,
+      "end": 1.40704
+    },
+    {
+      "start": 2.6216,
+      "end": 3.10583
+    },
+    {
+      "start": 4.12983,
+      "end": 5.00077
+    },
+    {
+      "start": 6.78167,
+      "end": 7.34583
+    },
+    {
+      "start": 10.0352,
+      "end": 10.6132
+    },
+    {
+      "start": 16.216,
+      "end": 17.0011
+    },
+    {
+      "start": 19.679,
+      "end": 20.3223
+    },
+    {
+      "start": 22.9611,
+      "end": 23.6185
+    },
+    {
+      "start": 24.8513,
+      "end": 25.2444
+    },
+    {
+      "start": 27.0904,
+      "end": 27.7439
+    },
+    {
+      "start": 31.2201,
+      "end": 32.0024
+    },
+    {
+      "start": 35.1341,
+      "end": 35.664
+    },
+    {
+      "start": 36.9261,
+      "end": 37.4755
+    },
+    {
+      "start": 39.551,
+      "end": 40.079
+    },
+    {
+      "start": 44.1461,
+      "end": 45.0017
+    },
+    {
+      "start": 49.053,
+      "end": 49.5847
+    },
+    {
+      "start": 51.5979,
+      "end": 52.1725
+    },
+    {
+      "start": 54.4517,
+      "end": 55.0175
+    },
+    {
+      "start": 56.1829,
+      "end": 56.4742
+    },
+    {
+      "start": 58.8306,
+      "end": 59.3893
+    },
+    {
+      "start": 61.3838,
+      "end": 61.9712
+    },
+    {
+      "start": 64.1594,
+      "end": 65.0035
+    },
+    {
+      "start": 67.2821,
+      "end": 67.7848
+    },
+    {
+      "start": 70.4206,
+      "end": 70.9755
+    },
+    {
+      "start": 73.3206,
+      "end": 73.8175
+    },
+    {
+      "start": 76.3391,
+      "end": 76.8388
+    },
+    {
+      "start": 79.0005,
+      "end": 79.3803
+    },
+    {
+      "start": 81.2729,
+      "end": 81.7723
+    },
+    {
+      "start": 84.1886,
+      "end": 85.0012
+    },
+    {
+      "start": 86.1564,
+      "end": 86.7208
+    },
+    {
+      "start": 89.7036,
+      "end": 90.33
+    },
+    {
+      "start": 92.9316,
+      "end": 93.5486
+    },
+    {
+      "start": 95.9552,
+      "end": 96.5752
+    },
+    {
+      "start": 98.9705,
+      "end": 99.5883
+    },
+    {
+      "start": 104.066,
+      "end": 105.001
+    },
+    {
+      "start": 108.039,
+      "end": 108.502
+    },
+    {
+      "start": 111.465,
+      "end": 111.944
+    },
+    {
+      "start": 114.238,
+      "end": 115.0
+    },
+    {
+      "start": 119.55,
+      "end": 120.0
+    }
+  ],
+  "speech_intervals": [
+    {
+      "start": 0.0,
+      "end": 0.898917
+    },
+    {
+      "start": 1.40704,
+      "end": 2.6216
+    },
+    {
+      "start": 3.10583,
+      "end": 4.12983
+    },
+    {
+      "start": 5.00077,
+      "end": 6.78167
+    },
+    {
+      "start": 7.34583,
+      "end": 10.0352
+    },
+    {
+      "start": 10.6132,
+      "end": 16.216
+    },
+    {
+      "start": 17.0011,
+      "end": 19.679
+    },
+    {
+      "start": 20.3223,
+      "end": 22.9611
+    },
+    {
+      "start": 23.6185,
+      "end": 24.8513
+    },
+    {
+      "start": 25.2444,
+      "end": 27.0904
+    },
+    {
+      "start": 27.7439,
+      "end": 31.2201
+    },
+    {
+      "start": 32.0024,
+      "end": 35.1341
+    },
+    {
+      "start": 35.664,
+      "end": 36.9261
+    },
+    {
+      "start": 37.4755,
+      "end": 39.551
+    },
+    {
+      "start": 40.079,
+      "end": 44.1461
+    },
+    {
+      "start": 45.0017,
+      "end": 49.053
+    },
+    {
+      "start": 49.5847,
+      "end": 51.5979
+    },
+    {
+      "start": 52.1725,
+      "end": 54.4517
+    },
+    {
+      "start": 55.0175,
+      "end": 56.1829
+    },
+    {
+      "start": 56.4742,
+      "end": 58.8306
+    },
+    {
+      "start": 59.3893,
+      "end": 61.3838
+    },
+    {
+      "start": 61.9712,
+      "end": 64.1594
+    },
+    {
+      "start": 65.0035,
+      "end": 67.2821
+    },
+    {
+      "start": 67.7848,
+      "end": 70.4206
+    },
+    {
+      "start": 70.9755,
+      "end": 73.3206
+    },
+    {
+      "start": 73.8175,
+      "end": 76.3391
+    },
+    {
+      "start": 76.8388,
+      "end": 79.0005
+    },
+    {
+      "start": 79.3803,
+      "end": 81.2729
+    },
+    {
+      "start": 81.7723,
+      "end": 84.1886
+    },
+    {
+      "start": 85.0012,
+      "end": 86.1564
+    },
+    {
+      "start": 86.7208,
+      "end": 89.7036
+    },
+    {
+      "start": 90.33,
+      "end": 92.9316
+    },
+    {
+      "start": 93.5486,
+      "end": 95.9552
+    },
+    {
+      "start": 96.5752,
+      "end": 98.9705
+    },
+    {
+      "start": 99.5883,
+      "end": 104.066
+    },
+    {
+      "start": 105.001,
+      "end": 108.039
+    },
+    {
+      "start": 108.502,
+      "end": 111.465
+    },
+    {
+      "start": 111.944,
+      "end": 114.238
+    },
+    {
+      "start": 115.0,
+      "end": 119.55
+    }
+  ],
+  "gaps": [
+    0.508,
+    0.484,
+    0.871,
+    0.564,
+    0.578,
+    0.785,
+    0.643,
+    0.657,
+    0.393,
+    0.654,
+    0.782,
+    0.53,
+    0.549,
+    0.528,
+    0.856,
+    0.532,
+    0.575,
+    0.566,
+    0.291,
+    0.559,
+    0.587,
+    0.844,
+    0.503,
+    0.555,
+    0.497,
+    0.5,
+    0.38,
+    0.499,
+    0.813,
+    0.564,
+    0.626,
+    0.617,
+    0.62,
+    0.618,
+    0.935,
+    0.463,
+    0.479,
+    0.762
+  ],
+  "cut_checks": [
+    {
+      "scene": "opening",
+      "cut": 0.0,
+      "speech_onset": 0.0,
+      "delta": 0.0,
+      "status": "PASS"
+    },
+    {
+      "scene": "application",
+      "cut": 5.0,
+      "speech_onset": 5.00077,
+      "delta": 0.001,
+      "status": "PASS"
+    },
+    {
+      "scene": "matching",
+      "cut": 17.0,
+      "speech_onset": 17.0011,
+      "delta": 0.001,
+      "status": "PASS"
+    },
+    {
+      "scene": "recovery",
+      "cut": 32.0,
+      "speech_onset": 32.0024,
+      "delta": 0.002,
+      "status": "PASS"
+    },
+    {
+      "scene": "kafka",
+      "cut": 45.0,
+      "speech_onset": 45.0017,
+      "delta": 0.002,
+      "status": "PASS"
+    },
+    {
+      "scene": "clickhouse",
+      "cut": 65.0,
+      "speech_onset": 65.0035,
+      "delta": 0.004,
+      "status": "PASS"
+    },
+    {
+      "scene": "grafana",
+      "cut": 85.0,
+      "speech_onset": 85.0012,
+      "delta": 0.001,
+      "status": "PASS"
+    },
+    {
+      "scene": "result",
+      "cut": 105.0,
+      "speech_onset": 105.001,
+      "delta": 0.001,
+      "status": "PASS"
+    },
+    {
+      "scene": "close",
+      "cut": 115.0,
+      "speech_onset": 115.0,
+      "delta": 0.0,
+      "status": "PASS"
+    }
+  ],
+  "caption_count": 36,
+  "checks": [
+    {
+      "id": "master.container",
+      "status": "PASS",
+      "detail": "video=h264 audio=aac",
+      "expected": null,
+      "observed": null
+    },
+    {
+      "id": "master.resolution",
+      "status": "PASS",
+      "detail": "1920x1080",
+      "expected": null,
+      "observed": null
+    },
+    {
+      "id": "master.fps",
+      "status": "PASS",
+      "detail": "60/1",
+      "expected": null,
+      "observed": null
+    },
+    {
+      "id": "master.duration",
+      "status": "PASS",
+      "detail": "120.000s",
+      "expected": null,
+      "observed": null
+    },
+    {
+      "id": "speech.starts_at_zero",
+      "status": "PASS",
+      "detail": "first speech start 0.0",
+      "expected": null,
+      "observed": null
+    },
+    {
+      "id": "speech.ends_near_end",
+      "status": "PASS",
+      "detail": "last speech end 119.55 of 120.000",
+      "expected": null,
+      "observed": null
+    },
+    {
+      "id": "speech.continuous",
+      "status": "PASS",
+      "detail": "max narration gap 0.935s",
+      "expected": 1.0,
+      "observed": [
+        0.508,
+        0.484,
+        0.871,
+        0.564,
+        0.578,
+        0.785,
+        0.643,
+        0.657,
+        0.393,
+        0.654,
+        0.782,
+        0.53,
+        0.549,
+        0.528,
+        0.856,
+        0.532,
+        0.575,
+        0.566,
+        0.291,
+        0.559,
+        0.587,
+        0.844,
+        0.503,
+        0.555,
+        0.497,
+        0.5,
+        0.38,
+        0.499,
+        0.813,
+        0.564,
+        0.626,
+        0.617,
+        0.62,
+        0.618,
+        0.935,
+        0.463,
+        0.479,
+        0.762
+      ]
+    },
+    {
+      "id": "speech.cut.opening",
+      "status": "PASS",
+      "detail": "scene opening onset 0.0 cut 0.0",
+      "expected": null,
+      "observed": null
+    },
+    {
+      "id": "speech.cut.application",
+      "status": "PASS",
+      "detail": "scene application onset 5.00077 cut 5.0",
+      "expected": null,
+      "observed": null
+    },
+    {
+      "id": "speech.cut.matching",
+      "status": "PASS",
+      "detail": "scene matching onset 17.0011 cut 17.0",
+      "expected": null,
+      "observed": null
+    },
+    {
+      "id": "speech.cut.recovery",
+      "status": "PASS",
+      "detail": "scene recovery onset 32.0024 cut 32.0",
+      "expected": null,
+      "observed": null
+    },
+    {
+      "id": "speech.cut.kafka",
+      "status": "PASS",
+      "detail": "scene kafka onset 45.0017 cut 45.0",
+      "expected": null,
+      "observed": null
+    },
+    {
+      "id": "speech.cut.clickhouse",
+      "status": "PASS",
+      "detail": "scene clickhouse onset 65.0035 cut 65.0",
+      "expected": null,
+      "observed": null
+    },
+    {
+      "id": "speech.cut.grafana",
+      "status": "PASS",
+      "detail": "scene grafana onset 85.0012 cut 85.0",
+      "expected": null,
+      "observed": null
+    },
+    {
+      "id": "speech.cut.result",
+      "status": "PASS",
+      "detail": "scene result onset 105.001 cut 105.0",
+      "expected": null,
+      "observed": null
+    },
+    {
+      "id": "speech.cut.close",
+      "status": "PASS",
+      "detail": "scene close onset 115.0 cut 115.0",
+      "expected": null,
+      "observed": null
+    },
+    {
+      "id": "captions.product.kafka",
+      "status": "PASS",
+      "detail": "first caption This is Kafka UI, the record browser for Apache Kafka.",
+      "expected": null,
+      "observed": null
+    },
+    {
+      "id": "captions.product.clickhouse",
+      "status": "PASS",
+      "detail": "first caption This is the ClickHouse Play SQL interface.",
+      "expected": null,
+      "observed": null
+    },
+    {
+      "id": "captions.product.grafana",
+      "status": "PASS",
+      "detail": "first caption This is Grafana.",
+      "expected": null,
+      "observed": null
+    },
+    {
+      "id": "captions.no_overlap",
+      "status": "PASS",
+      "detail": "36 cues",
+      "expected": null,
+      "observed": null
+    },
+    {
+      "id": "captions.two_lines",
+      "status": "PASS",
+      "detail": "max lines 1",
+      "expected": null,
+      "observed": null
+    },
+    {
+      "id": "captions.bounds",
+      "status": "PASS",
+      "detail": "first=0.0 last=119.551",
+      "expected": null,
+      "observed": null
+    },
+    {
+      "id": "captions.scene.opening",
+      "status": "PASS",
+      "detail": "first cue offset 0.000s",
+      "expected": null,
+      "observed": null
+    },
+    {
+      "id": "captions.scene.application",
+      "status": "PASS",
+      "detail": "first cue offset 0.000s",
+      "expected": null,
+      "observed": null
+    },
+    {
+      "id": "captions.scene.matching",
+      "status": "PASS",
+      "detail": "first cue offset 0.000s",
+      "expected": null,
+      "observed": null
+    },
+    {
+      "id": "captions.scene.recovery",
+      "status": "PASS",
+      "detail": "first cue offset 0.000s",
+      "expected": null,
+      "observed": null
+    },
+    {
+      "id": "captions.scene.kafka",
+      "status": "PASS",
+      "detail": "first cue offset 0.000s",
+      "expected": null,
+      "observed": null
+    },
+    {
+      "id": "captions.scene.clickhouse",
+      "status": "PASS",
+      "detail": "first cue offset 0.000s",
+      "expected": null,
+      "observed": null
+    },
+    {
+      "id": "captions.scene.grafana",
+      "status": "PASS",
+      "detail": "first cue offset 0.000s",
+      "expected": null,
+      "observed": null
+    },
+    {
+      "id": "captions.scene.result",
+      "status": "PASS",
+      "detail": "first cue offset 0.000s",
+      "expected": null,
+      "observed": null
+    },
+    {
+      "id": "captions.scene.close",
+      "status": "PASS",
+      "detail": "first cue offset 0.000s",
+      "expected": null,
+      "observed": null
+    },
+    {
+      "id": "negative_control",
+      "status": "PASS",
+      "detail": "deliberately delayed copy rejected"
+    }
+  ],
+  "verdict": "PASS",
+  "negative_control": {
+    "path": "artifacts/film-v142-work/delayed-control.mp4",
+    "verdict": "FAIL",
+    "failed": [
+      {
+        "id": "speech.starts_at_zero",
+        "status": "FAIL",
+        "detail": "first speech start 1.20015",
+        "expected": null,
+        "observed": null
+      },
+      {
+        "id": "speech.cut.opening",
+        "status": "FAIL",
+        "detail": "scene opening onset 1.20015 cut 0.0",
+        "expected": null,
+        "observed": null
+      }
+    ]
+  },
+  "speech_only_track": {
+    "path": "artifacts/resilient-core-trading-v1.4.2-speech.m4a",
+    "sha256": "c350a5ed860aca3bd53aae1ff5edcca3ba76bd84e71af737982a2e3ac371e04b",
+    "size": 1758126
+  },
+  "waveform": {
+    "path": "evidence/examples/v1.4.2/film/waveform.png",
+    "sha256": "ae7ea1f8e2dfb637c175d3d88cf6a7bde6c050b717d4ba1b040c6c97420cf48d"
+  },
+  "timeline_report": {
+    "path": "evidence/examples/v1.4.2/film/timeline-report.json",
+    "sha256": "e57c01e35781c19b3b666d6c88d05aa1bc368ceaca64d83263e70f7157fdc3de"
+  }
+}

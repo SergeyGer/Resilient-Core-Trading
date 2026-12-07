@@ -2,8 +2,8 @@
   "schema_version": 2,
   "incident_id": "F03-selected-buyer",
   "recording_version": "v1.4.2",
-  "candidate_sha": "355b08399b61df423786e2b816274b1f13ae7053",
-  "run_id": "v142-recording-20261207T141849Z-664faa",
+  "candidate_sha": "5dc64740812fdc77923cfd5e65d486fe74828fd2",
+  "run_id": "v142-recording-20261207T152231Z-75562a",
   "read_only": true,
   "session_id": "fx1",
   "buyer_id": "B",
@@ -13,14 +13,14 @@
   "original_epoch": 1,
   "current_leader": "engine-b",
   "current_epoch": 2,
-  "window_start_epoch_ms": 1796653213659,
-  "window_end_epoch_ms": 1796653220776,
+  "window_start_epoch_ms": 1796657025289,
+  "window_end_epoch_ms": 1796657040516,
   "window_timezone": "UTC",
   "event_sequence": [
     {
       "seq": 1,
       "kind": "run_started",
-      "at_epoch_ms": 1796653215659,
+      "at_epoch_ms": 1796657027289,
       "leader": null,
       "epoch": null,
       "detail": "client submission started"
@@ -28,7 +28,7 @@
     {
       "seq": 2,
       "kind": "commit",
-      "at_epoch_ms": 1796653217237,
+      "at_epoch_ms": 1796657028351,
       "leader": "engine-a",
       "epoch": 1,
       "detail": "durable commit completed; first reply not yet delivered"
@@ -36,7 +36,7 @@
     {
       "seq": 3,
       "kind": "fault",
-      "at_epoch_ms": 1796653217255,
+      "at_epoch_ms": 1796657028364,
       "leader": "engine-a",
       "epoch": 1,
       "detail": "writer stopped at post-commit/pre-reply barrier"
@@ -44,7 +44,7 @@
     {
       "seq": 4,
       "kind": "promotion",
-      "at_epoch_ms": 1796653218300,
+      "at_epoch_ms": 1796657029376,
       "leader": "engine-b",
       "epoch": 2,
       "detail": "standby became leader"
@@ -52,10 +52,18 @@
     {
       "seq": 5,
       "kind": "retry",
-      "at_epoch_ms": 1796653218776,
+      "at_epoch_ms": 1796657029828,
       "leader": "engine-b",
       "epoch": 2,
       "detail": "same command identity returned the original fills"
+    },
+    {
+      "seq": 6,
+      "kind": "redelivery",
+      "at_epoch_ms": 1796657038516,
+      "leader": "engine-b",
+      "epoch": 2,
+      "detail": "the second fill was republished at a new broker offset"
     }
   ],
   "fence": {
@@ -131,7 +139,7 @@
       "detail": "USD 66,000 turnover, 82.50% utilization, one 80% warning, zero 100% breaches"
     }
   ],
-  "rto_ms": 1521,
+  "rto_ms": 1464,
   "report_freshness": {
     "status": "Unavailable",
     "reason": "not measured for this recorded run",
@@ -147,28 +155,29 @@
       "status": "available",
       "verdict": "PASS",
       "exit_code": 0,
-      "run_id": "v142-recording-20261207T141849Z-664faa",
-      "candidate_sha": "355b08399b61df423786e2b816274b1f13ae7053",
+      "run_id": "v142-recording-20261207T152231Z-75562a",
+      "candidate_sha": "5dc64740812fdc77923cfd5e65d486fe74828fd2",
       "session_id": "fx1",
       "command_id": "buy-0001",
       "order_id": "fx1/3",
       "evidence_path": "evidence/examples/v1.4.2/verifiers/core-verdict.json",
-      "evidence_sha256": "01435d47207d7cdfde01088d795e82d397aff4fd93887b7cfce67854502c12fa"
+      "evidence_sha256": "a88cc30ee2a410f85fe698be78f9221c60e696870668e80c99c8fb1af0deee1f"
     },
     "analytics": {
       "kind": "analytics",
       "status": "available",
       "verdict": "PASS",
       "exit_code": 0,
-      "run_id": "v142-recording-20261207T141849Z-664faa",
-      "candidate_sha": "355b08399b61df423786e2b816274b1f13ae7053",
+      "run_id": "v142-recording-20261207T152231Z-75562a",
+      "candidate_sha": "5dc64740812fdc77923cfd5e65d486fe74828fd2",
       "session_id": "fx1",
       "command_id": "buy-0001",
       "order_id": "fx1/3",
       "evidence_path": "evidence/examples/v1.4.2/verifiers/analytics-verdict.json",
-      "evidence_sha256": "b63fb1f1b9fa5cc4d78c930e413200f145ad7f7646e9a98eda2d34e82166c04a"
+      "evidence_sha256": "7e8ae9ee6e49b25b9620415b54464ed545a2a7b494169b3c9cb4f15586f433c8"
     }
   },
+  "verifier_index": "evidence/examples/v1.4.2/verifiers/index.json",
   "signoff": {
     "same_run_verifiers": true,
     "enabled": true,
@@ -177,7 +186,7 @@
   "mutation_policy": "read-only replay: server-side mutation endpoints are disabled",
   "projection": {
     "canonical": 2,
-    "raw": 2,
+    "raw": 3,
     "turnover": 6600000,
     "utilization": 8250,
     "alerts": [
@@ -190,11 +199,16 @@
   "marker": {
     "event": "marker_published",
     "topic": "run.markers.v1",
-    "partition": 0,
+    "partition": 1,
     "offset": 0,
-    "run_id": "v142-recording-20261207T141849Z-664faa",
+    "run_id": "v142-recording-20261207T152231Z-75562a",
     "stage": "relay"
   },
-  "evidence_digest": "3d5106e411eef42eb40ed4bb14a04c0e56b6f7e8736874e9cfca801335604c99",
-  "verifier_index": "evidence/examples/v1.4.2/verifiers/index.json"
+  "republished": {
+    "event": "republish_summary",
+    "published": 1,
+    "execution_id": "fx1/3/2"
+  },
+  "evidence_digest": "c7eb9f95458cd971bcc82d2b13d4de6657ddc9486997adf7408eadaf65cf9da0",
+  "alert_trigger_execution_id": "fx1/3/2"
 }
