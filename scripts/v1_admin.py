@@ -333,6 +333,8 @@ def start_engines_and_gateway(env: dict[str, str]) -> None:
                       "ENGINE_ENDPOINTS": f"engine-a=http://127.0.0.1:{ENGINE_A_PORT},"
                                           f"engine-b=http://127.0.0.1:{ENGINE_B_PORT}",
                       "GATEWAY_PORT": str(GATEWAY_PORT),
+                      # Keep the gateway diagnostics server off the tiny-gateway port used by F09.
+                      "GATEWAY_STATUS_PORT": "7211",
                   }))
     servers.wait_port(GATEWAY_PORT, timeout=60)
 
@@ -528,6 +530,7 @@ def ensure_up() -> None:
                           "ENGINE_ENDPOINTS": f"engine-a=http://127.0.0.1:{ENGINE_A_PORT},"
                                               f"engine-b=http://127.0.0.1:{ENGINE_B_PORT}",
                           "GATEWAY_PORT": str(GATEWAY_PORT),
+                          "GATEWAY_STATUS_PORT": "7211",
                       }))
         servers.wait_port(GATEWAY_PORT, timeout=60)
     servers.wait_any_leader([ENGINE_A_PORT, ENGINE_B_PORT])

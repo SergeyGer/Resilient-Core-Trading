@@ -327,6 +327,7 @@ def case_f09(run_dir: Path, report: Report) -> None:
                                "ADMISSION_BURST": "1",
                                "ENGINE_ENDPOINTS": "engine-a=http://127.0.0.1:7101,"
                                                    "engine-b=http://127.0.0.1:7102",
+                               "GATEWAY_STATUS_PORT": "7212",
                            }))
     servers.wait_port(tiny_port, timeout=60)
     import subprocess
