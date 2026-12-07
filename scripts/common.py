@@ -172,9 +172,26 @@ def hard_reset_session(session: str) -> None:
     statements = " ".join(
         f"delete from {table} where session_id = '{session}';"
         for table in ("journal_outbox", "journal_event", "journal_command",
-                      "journal_snapshot", "reference_limit", "journal_book")
+                      "journal_snapshot", "reference_limit", "journal_book",
+                      "journal_command_identity")
     )
+    # Cross-session retained identities are keyed by command, not by the disposable session; a
+    # namespace reset must also remove collision inventory entries that mention this session.
+    statements += (" delete from journal_command_identity_collision where sessions @> cast('"
+                   + '["' + session + '"]' + "' as jsonb);")
     db_sql(statements)
+
+
+def clear_retained_identities() -> None:
+    """Clears retained command-identity rows in a disposable acceptance database.
+
+    Fault and fixture drivers replay the same command IDs in different sessions. The public
+    retained-session contract intentionally treats that as a conflict, so disposable test namespaces
+    must start from an empty identity namespace. Production data is never touched by release-path
+    drivers; they run against the isolated Compose journal.
+    """
+    db_sql("delete from journal_command_identity; "
+           "delete from journal_command_identity_collision;")
 
 
 def wait_db_ready(timeout: float = 60.0) -> bool:

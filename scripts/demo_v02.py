@@ -113,6 +113,7 @@ def lost_reply_trade(run_dir: Path, session: str, *, record_evidence: bool) -> d
     result: dict = {"session": session}
     try:
         common.hard_reset_session(session)
+        common.clear_retained_identities()
         fixture_path = case_dir / "seed-fixture.json"
         seed_fixture(fixture_path, session)
         engine_a = servers.start_engine(
@@ -174,6 +175,7 @@ def rto_trial(run_dir: Path, index: int) -> dict:
     processes: list[servers.ServerProcess] = []
     try:
         common.hard_reset_session(session)
+        common.clear_retained_identities()
         seed_fixture(case_dir / "seed-fixture.json", session)
         engine_a = servers.start_engine("engine-a", ENGINE_A_PORT, log_dir, session=session,
                                         lease_seconds=LEASE_SECONDS,

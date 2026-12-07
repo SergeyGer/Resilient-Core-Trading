@@ -40,8 +40,13 @@ def hard_reset(env: dict[str, str], session: str) -> None:
     statements = " ".join(
         f"delete from {table} where session_id = '{session}';"
         for table in ("journal_outbox", "journal_event", "journal_command",
-                      "journal_snapshot", "reference_limit", "journal_book")
+                      "journal_snapshot", "reference_limit", "journal_book",
+                      "journal_command_identity")
     )
+    statements += (" delete from journal_command_identity_collision where sessions @> cast('"
+                   + '["' + session + '"]' + "' as jsonb);"
+                   + " delete from journal_command_identity;"
+                   + " delete from journal_command_identity_collision;")
     sql(env, statements)
 
 
