@@ -267,7 +267,7 @@ def up() -> int:
     run(["java", "-jar", str(common.ENGINE_JAR), "migrate"], env=env)
     start_relay(env)
     wait_http(f"http://127.0.0.1:{RELAY_STATUS_PORT}/status", 60)
-    run(["java", "-jar", str(RELAY_JAR), "seed-limits"], env=env, timeout=120)
+    seed_relay_limits(env)
     start_streams(env)
     wait_http(f"http://127.0.0.1:{STREAMS_STATUS_PORT}/status", 90)
     start_engines_and_gateway(env)
@@ -281,6 +281,25 @@ def up() -> int:
 
 def start_relay(env: dict[str, str]) -> None:
     start_process("relay", ["java", "-jar", str(RELAY_JAR), "run"], env)
+def seed_relay_limits(env: dict[str, str], attempts: int = 6) -> None:
+    """Publishes reference limits through the relay CLI.
+
+    The relay daemon and the seeding CLI can overlap on a freshly started analytical profile; a
+    transient journal/schema/discovery error must not abort a certification or recording startup.
+    The command is idempotent, so it is retried with stderr surfaced on the final attempt.
+    """
+    last = None
+    for attempt in range(1, attempts + 1):
+        completed = run(["java", "-jar", str(RELAY_JAR), "seed-limits"], env=env,
+                        timeout=120, check=False)
+        if completed.returncode == 0:
+            return
+        last = completed
+        time.sleep(0.5 * attempt)
+    detail = (last.stderr or last.stdout or "")[-1200:] if last is not None else ""
+    raise RuntimeError(f"relay seed-limits failed after {attempts} attempts: {detail}")
+
+
 
 
 def start_streams(env: dict[str, str], application_id: str | None = None) -> None:
@@ -444,7 +463,7 @@ def reset_analytics(application_id: str | None = None) -> int:
     env = host_env()
     start_relay(env)
     wait_http(f"http://127.0.0.1:{RELAY_STATUS_PORT}/status", 120)
-    run(["java", "-jar", str(RELAY_JAR), "seed-limits"], env=env, timeout=120)
+    seed_relay_limits(env)
     steps.append("relay restarted and limits seeded")
     start_streams(env, application_id)
     wait_http(f"http://127.0.0.1:{STREAMS_STATUS_PORT}/status", 120)
@@ -481,7 +500,7 @@ def ensure_up() -> None:
     if not wait_http(f"http://127.0.0.1:{RELAY_STATUS_PORT}/status", 1):
         start_relay(env)
         wait_http(f"http://127.0.0.1:{RELAY_STATUS_PORT}/status", 120)
-        run(["java", "-jar", str(RELAY_JAR), "seed-limits"], env=env, timeout=120)
+        seed_relay_limits(env)
     if not wait_http(f"http://127.0.0.1:{STREAMS_STATUS_PORT}/status", 1):
         start_streams(env)
         wait_http(f"http://127.0.0.1:{STREAMS_STATUS_PORT}/status", 120)
@@ -523,7 +542,7 @@ def ensure_analytics(application_id: str | None = None) -> None:
     if not wait_http(f"http://127.0.0.1:{RELAY_STATUS_PORT}/status", 1):
         start_relay(env)
         wait_http(f"http://127.0.0.1:{RELAY_STATUS_PORT}/status", 120)
-        run(["java", "-jar", str(RELAY_JAR), "seed-limits"], env=env, timeout=120)
+        seed_relay_limits(env)
     if not wait_http(f"http://127.0.0.1:{STREAMS_STATUS_PORT}/status", 1):
         start_streams(env, application_id)
         wait_http(f"http://127.0.0.1:{STREAMS_STATUS_PORT}/status", 120)
