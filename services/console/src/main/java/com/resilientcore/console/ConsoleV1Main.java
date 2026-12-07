@@ -466,6 +466,8 @@ public final class ConsoleV1Main {
                   <span class="pin">buyer <b id="buyer">-</b></span>
                   <span class="pin replayPin">mode <b id="replayMode">-</b></span>
                   <span class="pin replayPin">run <b id="replayRun">-</b></span>
+                  <span class="pin replayPin">release <b id="replayRelease">-</b></span>
+                  <span class="pin replayPin">sha <b id="replaySha">-</b></span>
                   <span class="pin livePin">writer <b id="writer">-</b></span>
                   <span class="pin livePin">epoch <b id="epoch">-</b></span>
                   <span class="pin livePin">seq <b id="sequence">-</b></span>
@@ -683,6 +685,8 @@ public final class ConsoleV1Main {
                       el("incidentRun").textContent = incident.run_id || "-";
                       el("replayMode").textContent = incidentReadOnly ? "read-only" : "live";
                       el("replayRun").textContent = incident.run_id || "-";
+                      el("replayRelease").textContent = incident.recording_version || "v1.4.2";
+                      el("replaySha").textContent = (incident.candidate_sha || "-").slice(0, 12);
                       el("book").textContent = "EURUSD";
                       el("session").textContent = incident.session_id || "-";
                       el("buyer").textContent = incident.buyer_id || "-";

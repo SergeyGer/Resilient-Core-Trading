@@ -30,9 +30,9 @@ flowchart TB
   EB -->|read + lease| PG
   CONSOLE -->|read| PG
   RELAY -->|outbox rows| PG
-  RELAY -->|executions.raw / canonical| KAFKA
+  RELAY -->|executions.raw.v1 + run.markers.v1| KAFKA
   KAFKA --> STREAMS
-  STREAMS -->|canonical topics| KAFKA
+  STREAMS -->|executions.canonical.v1, turnover, alerts, run.markers.streams.v1| KAFKA
   KAFKA --> CONNECT
   CONNECT -->|inserts| CH
   KAFKA --> SENT

@@ -10,11 +10,17 @@ put it.
 
 ## Watch, replay, verify
 
-- **v1.4.1 two-minute walkthrough** - operator console, Kafka record browser, ClickHouse SQL console
-  and Grafana, with English narration and captions: see the
-  [v1.4.1 release](https://github.com/SergeyGer/Resilient-Core-Trading/releases/tag/v1.4.1).
-  The earlier [v1.4.0 recording](https://github.com/SergeyGer/Resilient-Core-Trading/releases/tag/v1.4.0)
-  remains available as the historical walkthrough.
+- **v1.4.2 two-minute walkthrough** - stream it inline with selectable English captions on the
+  [playback page](https://sergeyger.github.io/Resilient-Core-Trading/), or download the MP4 from the
+  [v1.4.2 release](https://github.com/SergeyGer/Resilient-Core-Trading/releases/tag/v1.4.2).
+- **Open the read-only replay** - the selected-buyer recording is described in
+  [operator recording](docs/releases/v1.4.2-operator-recording.md); the replay page shows the release,
+  candidate SHA and recorded run.
+- **Download the evidence** - the v1.4.2 release attaches the evidence archive, CI/Analytics evidence,
+  guard, captions and master frames with checksums.
+- The historical [v1.4.1](https://github.com/SergeyGer/Resilient-Core-Trading/releases/tag/v1.4.1) and
+  [v1.4.0](https://github.com/SergeyGer/Resilient-Core-Trading/releases/tag/v1.4.0) releases remain
+  available for comparison.
 - **Read-only operator replay** - the selected-buyer incident is published as a recorded run; start
   the console with `--read-only-replay true` and the mutation endpoints return HTTP 403.
   See [operator incident](docs/releases/v1.4.1-operator-incident.md).

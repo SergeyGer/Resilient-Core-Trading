@@ -9,7 +9,8 @@ flowchart LR
     RAW["executions.raw.v1"]
     CANON["executions.canonical.v1"]
     TURN["turnover.v1 / alerts.v1"]
-    MARK["run.markers.v1"]
+    MARKRELAY["run.markers.v1"]
+    MARKSTREAM["run.markers.streams.v1"]
   end
   STREAMS["Kafka Streams<br/>dedup key: execution_id"]
   SINK["Kafka Connect sink"]
@@ -24,16 +25,17 @@ flowchart LR
   OUTBOX --> RELAY
   LIMITS --> RELAY
   RELAY --> RAW
-  RELAY --> CANON
+  RELAY --> MARKRELAY
   RAW --> STREAMS
+  MARKRELAY --> STREAMS
   LIMITS --> STREAMS
   STREAMS --> CANON
   STREAMS --> TURN
-  STREAMS --> MARK
+  STREAMS --> MARKSTREAM
   RAW --> SINK
   CANON --> SINK
   TURN --> SINK
-  MARK --> SINK
+  MARKSTREAM --> SINK
   SINK --> CRAW
   SINK --> CCANON
   SINK --> CTURN
@@ -46,5 +48,5 @@ flowchart LR
   classDef topic fill:#e0e7ff,stroke:#4338ca,color:#111827
   classDef ch fill:#dcfce7,stroke:#15803d,color:#111827
   class OUTBOX,LIMITS,RELAY,STREAMS,SINK,VERIFY source
-  class RAW,CANON,TURN,MARK topic
+  class RAW,CANON,TURN,MARKRELAY,MARKSTREAM topic
   class CRAW,CCANON,CTURN,CALERT,CMARK ch

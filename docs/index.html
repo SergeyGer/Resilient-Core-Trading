@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Resilient Core Trading - v1.4.2 film and evidence</title>
+  <style>
+    :root { color-scheme: dark; --bg:#0d1117; --panel:#161b22; --text:#e6edf3;
+            --muted:#8b949e; --accent:#7dd3fc; --ok:#3fb950; }
+    * { box-sizing:border-box; }
+    body { margin:0; background:var(--bg); color:var(--text);
+           font:16px/1.5 system-ui,-apple-system,Segoe UI,sans-serif; }
+    header { padding:22px 22px 12px; border-bottom:1px solid #30363d; }
+    header .eyebrow { color:var(--accent); letter-spacing:2px; font-size:13px; }
+    h1 { font-size:clamp(24px,5vw,42px); margin:8px 0; }
+    header p { color:var(--muted); margin:0; max-width:820px; }
+    main { max-width:1100px; margin:0 auto; padding:18px; }
+    .player { background:#000; border:1px solid #30363d; border-radius:12px; overflow:hidden; }
+    video { display:block; width:100%; height:auto; background:#000; }
+    .row { display:flex; flex-wrap:wrap; gap:10px; margin:14px 0 20px; }
+    .button { display:inline-block; padding:10px 14px; border:1px solid #30363d;
+              border-radius:8px; color:var(--text); text-decoration:none; background:var(--panel); }
+    .button.primary { border-color:var(--ok); color:var(--ok); }
+    .grid { display:grid; gap:14px; grid-template-columns:repeat(auto-fit,minmax(240px,1fr)); }
+    .card { background:var(--panel); border:1px solid #30363d; border-radius:10px; padding:14px; }
+    .card h2 { font-size:16px; margin:0 0 8px; color:var(--accent); }
+    .card p { margin:0; color:var(--muted); }
+    .meta { margin:18px 0; color:var(--muted); font-size:14px; }
+    .meta code { color:var(--text); }
+    footer { padding:22px; color:var(--muted); text-align:center; font-size:13px; }
+    a { color:var(--accent); }
+  </style>
+</head>
+<body>
+<header>
+  <div class="eyebrow">RESILIENT CORE TRADING</div>
+  <h1>The trade committed. The reply was lost. Is it safe to retry?</h1>
+  <p>Two-minute primary film: one buyer purchase, a lost reply, leader promotion, a repeated delivery,
+     and independent reconciliation in Kafka UI, ClickHouse Play and Grafana.</p>
+</header>
+<main>
+  <div class="player">
+    <video id="film" controls playsinline preload="metadata" poster="poster.png">
+      <source src="https://github.com/SergeyGer/Resilient-Core-Trading/releases/download/v1.4.2/resilient-core-trading-v1.4.2-demo.mp4" type="video/mp4">
+      <track id="captions" kind="captions" src="film.vtt" srclang="en" label="English" default>
+      Your browser cannot play the inline film. Use the MP4 download below.
+    </video>
+  </div>
+  <div class="row">
+    <a class="button primary" href="#film">Watch with English captions</a>
+    <a class="button" href="https://github.com/SergeyGer/Resilient-Core-Trading/blob/main/docs/releases/v1.4.2-operator-recording.md">Open read-only replay</a>
+    <a class="button" href="https://github.com/SergeyGer/Resilient-Core-Trading/releases/download/v1.4.2/resilient-core-trading-v1.4.2-evidence.zip">Download evidence</a>
+    <a class="button" href="https://github.com/SergeyGer/Resilient-Core-Trading/releases/download/v1.4.2/resilient-core-trading-v1.4.2-demo.mp4">Download MP4</a>
+  </div>
+  <div class="grid">
+    <div class="card"><h2>Kafka UI</h2><p>Three raw deliveries, two broker offsets sharing one execution ID for the repeated fill.</p></div>
+    <div class="card"><h2>ClickHouse Play</h2><p>Three deliveries resolve to two unique fills: USD 66,000 turnover, 82.5% utilization, one 80% warning.</p></div>
+    <div class="card"><h2>Grafana</h2><p>Run-scoped dashboard: absolute UTC window, writer transition, fault, promotion, retry and ordered event sequence.</p></div>
+    <div class="card"><h2>Operator replay</h2><p>Read-only replay of the selected buyer with both current-run verifier results and server-side mutation denial.</p></div>
+  </div>
+  <div class="meta" id="meta">
+    Release <code>v1.4.2</code> · candidate SHA <code id="sha">published with the tag</code> ·
+    recorded run <code>v142-recording-20260712T152231Z-75562a</code> ·
+    English captions <code>film.vtt</code>
+  </div>
+</main>
+<footer>Resilient Core Trading · simulated spot FX execution venue · Apache-2.0</footer>
+<script>
+  const video = document.getElementById('film');
+  const captionTrack = document.getElementById('captions');
+  video.addEventListener('loadedmetadata', () => {
+    if (captionTrack.track) captionTrack.track.mode = 'showing';
+  });
+  // The candidate SHA is written into this page by the release handoff.
+  fetch('release-meta.json', {cache:'no-store'}).then(r => r.ok ? r.json() : null).then(meta => {
+    if (!meta) return;
+    document.getElementById('sha').textContent = meta.sha || '—';
+    document.getElementById('meta').innerHTML =
+      'Release <code>' + meta.tag + '</code> · candidate SHA <code id="sha">' + meta.sha +
+      '</code> · recorded run <code>' + meta.run_id + '</code> · English captions <code>film.vtt</code>';
+  }).catch(() => {});
+</script>
+</body>
+</html>

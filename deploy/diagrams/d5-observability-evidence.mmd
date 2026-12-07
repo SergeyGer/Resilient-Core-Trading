@@ -5,6 +5,7 @@ flowchart TB
     RELAY["Relay<br/>gateway-to-Kafka timings"]
     STREAMS["Streams<br/>canonical + markers"]
     INCIDENT["Operator incident driver<br/>fault/retry annotations"]
+    RECORDING["Recorded run scope<br/>run ID + session + absolute UTC window"]
   end
   subgraph COLLECT["Collected evidence"]
     PG[("PostgreSQL journal")]
@@ -23,7 +24,13 @@ flowchart TB
   RELAY --> KAFKA
   STREAMS --> KAFKA
   INCIDENT --> PG
+  INCIDENT --> RECORDING
   KAFKA --> CH
+  RECORDING --> GRAFANA
+  RECORDING --> KUI
+  RECORDING --> PLAY
+  RECORDING --> CONSOLE
+  RECORDING --> VERIFY
   PG --> GRAFANA
   PG --> CONSOLE
   KAFKA --> KUI
@@ -38,6 +45,6 @@ flowchart TB
   classDef producer fill:#dbeafe,stroke:#1d4ed8,color:#111827
   classDef store fill:#dcfce7,stroke:#15803d,color:#111827
   classDef viewer fill:#fef3c7,stroke:#b45309,color:#111827
-  class ENG,RELAY,STREAMS,INCIDENT producer
+  class ENG,RELAY,STREAMS,INCIDENT,RECORDING producer
   class PG,KAFKA,CH,MANIFEST store
   class GRAFANA,KUI,PLAY,CONSOLE,VERIFY viewer
