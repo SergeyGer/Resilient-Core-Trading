@@ -1,0 +1,23 @@
+{
+  "schema_version": 1,
+  "run_id": "v142-isolation-20261207T145216Z-0b3c33-b",
+  "candidate_sha": "7cbe5e8a397854f3f97f0b4760e75af89dc3701b",
+  "session_id": "fx1b",
+  "command_id": "buy-0001",
+  "order_id": "fx1b/3",
+  "verifiers": {
+    "core": {
+      "kind": "core",
+      "status": "available",
+      "verdict": "PASS",
+      "exit_code": 0,
+      "run_id": "v142-isolation-20261207T145216Z-0b3c33-b",
+      "candidate_sha": "7cbe5e8a397854f3f97f0b4760e75af89dc3701b",
+      "session_id": "fx1b",
+      "command_id": "buy-0001",
+      "order_id": "fx1b/3",
+      "evidence_path": "evidence/examples/v1.4.2/isolation/run-b/core-verdict.json",
+      "evidence_sha256": "dafba47d796f43bb3452407e88b32878e00d166ef0596a316659c853fdcb1f27"
+    }
+  }
+}

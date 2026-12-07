@@ -29,6 +29,32 @@
         "hide": 0,
         "includeAll": false,
         "multi": false
+      },
+      {
+        "name": "run_id",
+        "type": "custom",
+        "label": "Run ID",
+        "query": "recorded-run",
+        "current": {
+          "text": "recorded-run",
+          "value": "recorded-run"
+        },
+        "hide": 0,
+        "includeAll": false,
+        "multi": false
+      },
+      {
+        "name": "timezone",
+        "type": "custom",
+        "label": "Timezone",
+        "query": "UTC",
+        "current": {
+          "text": "UTC",
+          "value": "UTC"
+        },
+        "hide": 0,
+        "includeAll": false,
+        "multi": false
       }
     ]
   },
@@ -45,7 +71,7 @@
         "hide": false,
         "target": {
           "format": "table",
-          "rawSql": "SELECT observed_at AS time, kind AS text, label AS tags FROM journal_leadership WHERE session_id = '$session' AND kind IN ('fault','retry') AND $__timeFilter(observed_at) ORDER BY observed_at",
+          "rawSql": "SELECT observed_at AS time, kind AS text, label AS tags FROM journal_leadership WHERE session_id = '$session' AND kind IN ('commit','fault','promotion','retry') AND $__timeFilter(observed_at) ORDER BY observed_at",
           "rawQuery": true
         }
       }
@@ -103,7 +129,7 @@
           "refId": "A",
           "format": "table",
           "rawQuery": true,
-          "rawSql": "SELECT observed_at AS \"time\", kind, owner, epoch, role, label FROM journal_leadership WHERE session_id = '$session' ORDER BY observed_at DESC LIMIT 50"
+          "rawSql": "SELECT observed_at AS \"time\", kind, owner, epoch, role, label FROM journal_leadership WHERE session_id = '$session' AND $__timeFilter(observed_at) ORDER BY observed_at DESC LIMIT 50"
         }
       ]
     },
@@ -126,7 +152,7 @@
           "refId": "A",
           "format": "table",
           "rawQuery": true,
-          "rawSql": "SELECT committed_at AS \"committed\", command_seq, operation, client_id, command_id, serving_owner, serving_epoch, receipt->>'business_outcome' AS business_outcome FROM journal_command WHERE session_id = '$session' ORDER BY command_seq"
+          "rawSql": "SELECT committed_at AS \"committed\", command_seq, operation, client_id, command_id, serving_owner, serving_epoch, receipt->>'business_outcome' AS business_outcome FROM journal_command WHERE session_id = '$session' AND $__timeFilter(committed_at) ORDER BY command_seq"
         }
       ]
     },
@@ -146,8 +172,50 @@
       },
       "options": {
         "mode": "markdown",
-        "content": "## Selected-buyer incident replay\n\nThe dashboard is fed from the journal of the recorded local run. The **fault** annotation is the post-commit/pre-reply writer stop; the **retry** annotation is the same command identity after promotion. The replay JSON, run ID and verifier links are published in the v1.4.1 release evidence."
+        "content": "## Selected-buyer incident replay\n\nThe dashboard is fed from the journal of the recorded local run. The **fault** annotation is the post-commit/pre-reply writer stop; the **retry** annotation is the same command identity after promotion. The selected session, run ID, timezone and visible absolute window scope every panel, table and annotation. Playback and verifier links are published in the v1.4.2 release evidence and the run-scoped replay."
       }
+    },
+    {
+      "id": 5,
+      "type": "text",
+      "title": "Run scope",
+      "datasource": {
+        "type": "postgres",
+        "uid": "journal"
+      },
+      "gridPos": {
+        "h": 7,
+        "w": 12,
+        "x": 0,
+        "y": 16
+      },
+      "options": {
+        "mode": "markdown",
+        "content": "## Run scope\n\n- session: `${session}`\n- run ID: `${run_id}`\n- timezone: `${timezone}`\n- panels and annotations are filtered by the selected session and visible absolute time range\n- data source: journal; Kafka/ClickHouse evidence uses the same session and window"
+      }
+    },
+    {
+      "id": 6,
+      "type": "table",
+      "title": "Ordered incident event sequence",
+      "datasource": {
+        "type": "postgres",
+        "uid": "journal"
+      },
+      "gridPos": {
+        "h": 7,
+        "w": 12,
+        "x": 12,
+        "y": 16
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "SELECT observed_at AS \"time\", kind, owner, epoch, label FROM journal_leadership WHERE session_id = '$session' AND $__timeFilter(observed_at) ORDER BY observed_at"
+        }
+      ]
     }
   ]
 }

@@ -119,7 +119,7 @@
   },
   "files": {
     "replay": {
-      "path": "deploy/demo/operator-replay.json",
+      "path": "evidence/examples/v1.4.2/replay-a1.json",
       "sha256": "917c31e34c4c8d0c1e3449c7aa7acc58f85b3665a306551b38201eff6c4170ea",
       "size": 5389
     },

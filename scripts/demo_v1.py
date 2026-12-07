@@ -64,22 +64,27 @@ def wait_streams_unique(expected: int, timeout: float = 90.0) -> int:
     return observed
 
 
-def wait_projection(expected: dict, timeout: float = 120.0) -> dict:
+def wait_projection(expected: dict, timeout: float = 120.0, session: str | None = None) -> dict:
     """Waits for the ClickHouse projection to reach the declared cut and returns a snapshot."""
+    session = session or SESSION
     deadline = time.monotonic() + timeout
     last: dict = {}
     while time.monotonic() < deadline:
         client = ClickHouseClient(CH_URL)
         try:
+            safe_session = session.replace("'", "")
             canonical = client.query_json(
-                "SELECT count() AS n FROM rct.executions_canonical FINAL WHERE session_id = 'fx1'")
+                "SELECT count() AS n FROM rct.executions_canonical FINAL WHERE session_id = '"
+                + safe_session + "'")
             raw = client.query_json(
-                "SELECT count() AS n FROM rct.executions_raw WHERE session_id = 'fx1'")
+                "SELECT count() AS n FROM rct.executions_raw WHERE session_id = '"
+                + safe_session + "'")
             turnover = client.query_json(
                 "SELECT turnover_usd_cents, utilization_bps FROM rct.turnover FINAL "
-                "WHERE session_id = 'fx1'")
+                "WHERE session_id = '" + safe_session + "'")
             alerts = client.query_json(
-                "SELECT threshold_percent FROM rct.alerts FINAL WHERE session_id = 'fx1'")
+                "SELECT threshold_percent FROM rct.alerts FINAL WHERE session_id = '"
+                + safe_session + "'")
             markers = client.query_json(
                 "SELECT stage FROM rct.run_markers WHERE run_id = '%s'" % expected["run_id"])
         except Exception as error:  # noqa: BLE001 - projection may not be reachable yet
@@ -146,14 +151,16 @@ def journal_export(run_dir: Path, session: str) -> Path:
 def run_analytics_verifier(run_dir: Path, export_dir: Path, run_id: str,
                            expected_raw_deliveries: int = 3,
                            expect_integrity_conflict: bool = False,
-                           min_duplicate_deliveries: int = 1) -> tuple[int, dict]:
+                           min_duplicate_deliveries: int = 1,
+                           session: str | None = None,
+                           fixture_path: Path | None = None) -> tuple[int, dict]:
     """Runs the independent analytical verifier against the current ClickHouse projection."""
     out_dir = run_dir / "verification-analytics"
     out_dir.mkdir(parents=True, exist_ok=True)
     args = [
         sys.executable, str(common.ROOT / "tests" / "verification" / "verifier_analytics.py"),
-        "--fixture", str(common.fixture_path(FIXTURE)), "--run", str(export_dir),
-        "--session", SESSION, "--run-id", run_id,
+        "--fixture", str(fixture_path or common.fixture_path(FIXTURE)),
+        "--run", str(export_dir), "--session", session or SESSION, "--run-id", run_id,
         "--expected-raw-deliveries", str(expected_raw_deliveries),
         "--min-duplicate-deliveries", str(min_duplicate_deliveries), "--out", str(out_dir),
     ]

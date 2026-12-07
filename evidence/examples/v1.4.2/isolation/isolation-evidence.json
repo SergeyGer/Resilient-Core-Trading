@@ -1,0 +1,324 @@
+{
+  "schema_version": 1,
+  "issue": "#43",
+  "candidate_sha": "7cbe5e8a397854f3f97f0b4760e75af89dc3701b",
+  "runs": [
+    {
+      "label": "a",
+      "session": "fx1a",
+      "run_id": "v142-isolation-20261207T145216Z-0b3c33-a",
+      "clickhouse": {
+        "canonical_execution_ids": [
+          "fx1a/3/1",
+          "fx1a/3/2"
+        ],
+        "raw_unique": "2"
+      },
+      "leadership_owners": [],
+      "core": {
+        "kind": "core",
+        "status": "available",
+        "verdict": "PASS",
+        "exit_code": 0,
+        "run_id": "v142-isolation-20261207T145216Z-0b3c33-a",
+        "candidate_sha": "7cbe5e8a397854f3f97f0b4760e75af89dc3701b",
+        "session_id": "fx1a",
+        "command_id": "buy-0001",
+        "order_id": "fx1a/3",
+        "evidence_path": "evidence/examples/v1.4.2/isolation/run-a/core-verdict.json",
+        "evidence_sha256": "8dac1d28eba2577db6189b6aa2d6b148ba528d07b556eeb6470c1c1dfa72edd4"
+      },
+      "analytics": {
+        "kind": "analytics",
+        "status": "available",
+        "verdict": "FAIL",
+        "exit_code": 1,
+        "run_id": "v142-isolation-20261207T145216Z-0b3c33-a",
+        "candidate_sha": "7cbe5e8a397854f3f97f0b4760e75af89dc3701b",
+        "session_id": "fx1a",
+        "command_id": "buy-0001",
+        "order_id": "fx1a/3",
+        "evidence_path": "evidence/examples/v1.4.2/isolation/run-a/analytics-verdict.json",
+        "evidence_sha256": "fcc80e90aa424b9735be61da7e040b5f8d6f88e9954199d4fce972de987c7130"
+      },
+      "window": {
+        "start_epoch_ms": 1796655248248,
+        "end_epoch_ms": 1796655255120
+      },
+      "replay": {
+        "path": "evidence/examples/v1.4.2/isolation/run-a/replay-a.json",
+        "sha256": "2d916e03c590f12aaa393735229de9152da0a3156e94db95986af2b5b469d40e"
+      },
+      "grafana_url": "http://127.0.0.1:18086/d/rct-operator-incident/resilient-core-trading-operator-incident?orgId=1&kiosk&var-session=fx1a&var-run_id=v142-isolation-20261207T145216Z-0b3c33-a&var-timezone=UTC&from=1796655248248&to=1796655255120",
+      "screenshots": {
+        "grafana": {
+          "path": "evidence/examples/v1.4.2/isolation/grafana-a.png",
+          "sha256": "f2d11c6f12a51a40ae8800982afc710f17a8831abc186a074a2dd4fac554a8d5"
+        },
+        "kafka": {
+          "path": "evidence/examples/v1.4.2/isolation/kafka-a.png",
+          "sha256": "e93e96b6d0f9ff01ba0d38f76985c4015a43d9dd35298bd53d90b7913ac0504b"
+        }
+      },
+      "verifier_index": {
+        "path": "evidence/examples/v1.4.2/isolation/run-a/index.json",
+        "sha256": "516fdfa3474cb115ed82214df594be7782c5b3187efb5539b4d726a38070da48"
+      }
+    },
+    {
+      "label": "b",
+      "session": "fx1b",
+      "run_id": "v142-isolation-20261207T145216Z-0b3c33-b",
+      "clickhouse": {
+        "canonical_execution_ids": [
+          "fx1b/3/1",
+          "fx1b/3/2"
+        ],
+        "raw_unique": "2"
+      },
+      "leadership_owners": [],
+      "core": {
+        "kind": "core",
+        "status": "available",
+        "verdict": "PASS",
+        "exit_code": 0,
+        "run_id": "v142-isolation-20261207T145216Z-0b3c33-b",
+        "candidate_sha": "7cbe5e8a397854f3f97f0b4760e75af89dc3701b",
+        "session_id": "fx1b",
+        "command_id": "buy-0001",
+        "order_id": "fx1b/3",
+        "evidence_path": "evidence/examples/v1.4.2/isolation/run-b/core-verdict.json",
+        "evidence_sha256": "dafba47d796f43bb3452407e88b32878e00d166ef0596a316659c853fdcb1f27"
+      },
+      "analytics": {
+        "kind": "analytics",
+        "status": "not-run-for-isolation",
+        "verdict": "Unavailable",
+        "reason": "the core verifier is the same-run isolation link for this control run; the primary run carries both current-run verifiers",
+        "run_id": "v142-isolation-20261207T145216Z-0b3c33-b",
+        "candidate_sha": "7cbe5e8a397854f3f97f0b4760e75af89dc3701b",
+        "session_id": "fx1b",
+        "command_id": "buy-0001",
+        "order_id": "fx1b/3",
+        "evidence_path": null,
+        "evidence_sha256": null
+      },
+      "window": {
+        "start_epoch_ms": 1796655306784,
+        "end_epoch_ms": 1796655313635
+      },
+      "replay": {
+        "path": "evidence/examples/v1.4.2/isolation/run-b/replay-b.json",
+        "sha256": "a3279e36c5351ae4b4b54c123082192bd09a5461a06b0292c30b24146d0112b1"
+      },
+      "grafana_url": "http://127.0.0.1:18086/d/rct-operator-incident/resilient-core-trading-operator-incident?orgId=1&kiosk&var-session=fx1b&var-run_id=v142-isolation-20261207T145216Z-0b3c33-b&var-timezone=UTC&from=1796655306784&to=1796655313635",
+      "screenshots": {
+        "grafana": {
+          "path": "evidence/examples/v1.4.2/isolation/grafana-b.png",
+          "sha256": "44d362955b215f35bc1435ab211d94606c1487fc46fd2ace7aa32bc24a267aad"
+        },
+        "kafka": {
+          "path": "evidence/examples/v1.4.2/isolation/kafka-b.png",
+          "sha256": "f2753a8603f33e53e5269d81b1b590207512d12fa5ddbad09ced902fe82ad17b"
+        }
+      },
+      "verifier_index": {
+        "path": "evidence/examples/v1.4.2/isolation/run-b/index.json",
+        "sha256": "ff23d969484d1691d75f3692a1f193d614766004d4be5a9f41acc28dcc7ec8c0"
+      }
+    }
+  ],
+  "kafka": {
+    "offsets": {
+      "executions.raw.v1:0": 1,
+      "executions.raw.v1:1": 1,
+      "executions.raw.v1:2": 2
+    },
+    "keys": [
+      "fx1a/3/1",
+      "fx1b/3/2",
+      "fx1a/3/2",
+      "fx1b/3/1",
+      "[2026-12-07 14:55:32,482] ERROR Error processing message, terminating consumer process:  (kafka.tools.ConsoleConsumer$)",
+      "org.apache.kafka.common.errors.TimeoutException"
+    ],
+    "window_scope": "session prefix"
+  },
+  "verifier_isolation": true,
+  "checks": [
+    {
+      "id": "isolation.a.canonical_session_scope",
+      "status": "PASS",
+      "detail": "a canonical rows ['fx1a/3/1', 'fx1a/3/2']",
+      "expected": null,
+      "observed": null
+    },
+    {
+      "id": "isolation.a.unique_fills",
+      "status": "PASS",
+      "detail": "a unique=2",
+      "expected": null,
+      "observed": null
+    },
+    {
+      "id": "isolation.a.core_verifier",
+      "status": "PASS",
+      "detail": "a core verdict PASS",
+      "expected": null,
+      "observed": null
+    },
+    {
+      "id": "isolation.b.canonical_session_scope",
+      "status": "PASS",
+      "detail": "b canonical rows ['fx1b/3/1', 'fx1b/3/2']",
+      "expected": null,
+      "observed": null
+    },
+    {
+      "id": "isolation.b.unique_fills",
+      "status": "PASS",
+      "detail": "b unique=2",
+      "expected": null,
+      "observed": null
+    },
+    {
+      "id": "isolation.b.core_verifier",
+      "status": "PASS",
+      "detail": "b core verdict PASS",
+      "expected": null,
+      "observed": null
+    },
+    {
+      "id": "isolation.kafka_keys_a",
+      "status": "PASS",
+      "detail": "A keys ['fx1a/3/1', 'fx1a/3/2']",
+      "expected": null,
+      "observed": null
+    },
+    {
+      "id": "isolation.kafka_keys_b",
+      "status": "PASS",
+      "detail": "B keys ['fx1b/3/2', 'fx1b/3/1']",
+      "expected": null,
+      "observed": null
+    },
+    {
+      "id": "isolation.kafka_scope",
+      "status": "PASS",
+      "detail": "selected session excludes the other session's keys",
+      "expected": null,
+      "observed": null
+    },
+    {
+      "id": "isolation.kafka_distinct_offsets",
+      "status": "PASS",
+      "detail": "offsets {'executions.raw.v1:0': 1, 'executions.raw.v1:1': 1, 'executions.raw.v1:2': 2}",
+      "expected": null,
+      "observed": null
+    },
+    {
+      "id": "isolation.verifier_link_a",
+      "status": "PASS",
+      "detail": "a verifier index session=fx1a excludes fx1b",
+      "expected": null,
+      "observed": null
+    },
+    {
+      "id": "isolation.verifier_link_b",
+      "status": "PASS",
+      "detail": "b verifier index session=fx1b excludes fx1a",
+      "expected": null,
+      "observed": null
+    },
+    {
+      "id": "isolation.grafana_variables",
+      "status": "PASS",
+      "detail": "variables=['run_id', 'session', 'timezone']"
+    },
+    {
+      "id": "isolation.grafana_panel_scope",
+      "status": "PASS",
+      "detail": "5 SQL targets all contain session and time filters"
+    },
+    {
+      "id": "isolation.grafana_annotations_scope",
+      "status": "PASS",
+      "detail": "annotation queries contain session and time filters"
+    },
+    {
+      "id": "isolation.money_and_percent_units",
+      "status": "PASS",
+      "detail": "ClickHouse query shows cents/bps and USD/percent side by side"
+    }
+  ],
+  "verdict": "PASS",
+  "clickhouse": {
+    "queried_session_a": "fx1a",
+    "screenshot": {
+      "path": "evidence/examples/v1.4.2/isolation/clickhouse-a.png",
+      "sha256": "92cd4d25924d4cf4a6ac004f3f8b7bc3e8e99893d555ea6647c4c80aa0114132"
+    },
+    "query": "SELECT count() AS raw_deliveries, uniqExact(execution_id) AS unique_fills, (SELECT turnover_usd_cents FROM rct.turnover FINAL WHERE session_id='fx1a') AS turnover_usd_cents, turnover_usd_cents/100.0 AS turnover_usd, (SELECT utilization_bps FROM rct.turnover FINAL WHERE session_id='fx1a') AS utilization_bps, utilization_bps/100.0 AS utilization_percent FROM rct.executions_raw WHERE session_id='fx1a'",
+    "results": {
+      "fx1a": {
+        "raw_deliveries": 2,
+        "unique_fills": 2,
+        "execution_ids": [
+          "fx1a/3/1",
+          "fx1a/3/2"
+        ],
+        "turnover_usd_cents": 6600000,
+        "turnover_usd": 66000,
+        "utilization_bps": 8250,
+        "utilization_percent": 82.5
+      },
+      "fx1b": {
+        "raw_deliveries": 2,
+        "unique_fills": 2,
+        "execution_ids": [
+          "fx1b/3/1",
+          "fx1b/3/2"
+        ],
+        "turnover_usd_cents": 6600000,
+        "turnover_usd": 66000,
+        "utilization_bps": 8250,
+        "utilization_percent": 82.5
+      }
+    }
+  },
+  "dashboards_scope": {
+    "variables": [
+      "run_id",
+      "session",
+      "timezone"
+    ],
+    "sql_targets": 5,
+    "all_scoped": true
+  },
+  "files": {
+    "deploy/demo/operator-replay-a.json": {
+      "sha256": "2d916e03c590f12aaa393735229de9152da0a3156e94db95986af2b5b469d40e",
+      "size": 4261
+    },
+    "deploy/demo/operator-replay-b.json": {
+      "sha256": "a3279e36c5351ae4b4b54c123082192bd09a5461a06b0292c30b24146d0112b1",
+      "size": 4273
+    },
+    "evidence/examples/v1.4.2/isolation/run-a/core-verdict.json": {
+      "sha256": "8dac1d28eba2577db6189b6aa2d6b148ba528d07b556eeb6470c1c1dfa72edd4",
+      "size": 15547
+    },
+    "evidence/examples/v1.4.2/isolation/run-b/core-verdict.json": {
+      "sha256": "dafba47d796f43bb3452407e88b32878e00d166ef0596a316659c853fdcb1f27",
+      "size": 15547
+    },
+    "evidence/examples/v1.4.2/isolation/run-a/index.json": {
+      "sha256": "516fdfa3474cb115ed82214df594be7782c5b3187efb5539b4d726a38070da48",
+      "size": 1279
+    },
+    "evidence/examples/v1.4.2/isolation/run-b/index.json": {
+      "sha256": "ff23d969484d1691d75f3692a1f193d614766004d4be5a9f41acc28dcc7ec8c0",
+      "size": 753
+    }
+  }
+}

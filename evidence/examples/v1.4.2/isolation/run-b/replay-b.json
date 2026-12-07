@@ -1,0 +1,159 @@
+{
+  "schema_version": 2,
+  "incident_id": "F03-selected-buyer",
+  "recording_version": "v1.4.2",
+  "candidate_sha": "7cbe5e8a397854f3f97f0b4760e75af89dc3701b",
+  "run_id": "v142-isolation-20261207T145216Z-0b3c33-b",
+  "read_only": true,
+  "session_id": "fx1b",
+  "buyer_id": "B",
+  "command_id": "buy-0001",
+  "order_id": "fx1b/3",
+  "original_leader": "engine-a",
+  "original_epoch": 1,
+  "current_leader": "engine-b",
+  "current_epoch": 2,
+  "window_start_epoch_ms": 1796655306784,
+  "window_end_epoch_ms": 1796655313635,
+  "window_timezone": "UTC",
+  "event_sequence": [
+    {
+      "seq": 1,
+      "kind": "commit",
+      "at_epoch_ms": 1796655309823,
+      "leader": "engine-a",
+      "epoch": 1,
+      "detail": "durable commit"
+    },
+    {
+      "seq": 2,
+      "kind": "fault",
+      "at_epoch_ms": 1796655309837,
+      "leader": "engine-a",
+      "epoch": 1,
+      "detail": "post-commit/pre-reply writer stop"
+    },
+    {
+      "seq": 3,
+      "kind": "promotion",
+      "at_epoch_ms": 1796655310938,
+      "leader": "engine-b",
+      "epoch": 2,
+      "detail": "standby became leader"
+    },
+    {
+      "seq": 4,
+      "kind": "retry",
+      "at_epoch_ms": 1796655311635,
+      "leader": "engine-b",
+      "epoch": 2,
+      "detail": "same command returned original fills"
+    }
+  ],
+  "fills": [
+    {
+      "execution_id": "fx1b/3/1",
+      "order_id": "fx1b/3",
+      "maker_order_id": "fx1b/1",
+      "buyer_id": "B",
+      "seller_id": "S1",
+      "price_ticks": 11000,
+      "quantity_lots": 300,
+      "notional_usd_cents": 3300000
+    },
+    {
+      "execution_id": "fx1b/3/2",
+      "order_id": "fx1b/3",
+      "maker_order_id": "fx1b/2",
+      "buyer_id": "B",
+      "seller_id": "S2",
+      "price_ticks": 11000,
+      "quantity_lots": 300,
+      "notional_usd_cents": 3300000
+    }
+  ],
+  "execution_ids": [
+    "fx1b/3/1",
+    "fx1b/3/2"
+  ],
+  "s2_remaining_lots": 400,
+  "turnover_usd_cents": 6600000,
+  "limit_usd_cents": 8000000,
+  "utilization_bps": 8250,
+  "thresholds": [
+    80
+  ],
+  "retry": {
+    "outcome": "DUPLICATE",
+    "business_outcome": "ACCEPTED",
+    "order_id": "fx1b/3",
+    "execution_ids": [
+      "fx1b/3/1",
+      "fx1b/3/2"
+    ]
+  },
+  "verifier_index": "evidence/examples/v1.4.2/isolation/run-b/index.json",
+  "verifiers": {
+    "core": {
+      "kind": "core",
+      "status": "available",
+      "verdict": "PASS",
+      "exit_code": 0,
+      "run_id": "v142-isolation-20261207T145216Z-0b3c33-b",
+      "candidate_sha": "7cbe5e8a397854f3f97f0b4760e75af89dc3701b",
+      "session_id": "fx1b",
+      "command_id": "buy-0001",
+      "order_id": "fx1b/3",
+      "evidence_path": "evidence/examples/v1.4.2/isolation/run-b/core-verdict.json",
+      "evidence_sha256": "dafba47d796f43bb3452407e88b32878e00d166ef0596a316659c853fdcb1f27"
+    },
+    "analytics": {
+      "kind": "analytics",
+      "status": "not-run-for-isolation",
+      "verdict": "Unavailable",
+      "reason": "the core verifier is the same-run isolation link for this control run; the primary run carries both current-run verifiers",
+      "run_id": "v142-isolation-20261207T145216Z-0b3c33-b",
+      "candidate_sha": "7cbe5e8a397854f3f97f0b4760e75af89dc3701b",
+      "session_id": "fx1b",
+      "command_id": "buy-0001",
+      "order_id": "fx1b/3",
+      "evidence_path": null,
+      "evidence_sha256": null
+    }
+  },
+  "signoff": {
+    "same_run_verifiers": true,
+    "enabled": true,
+    "reason": "both current-run verifiers PASS"
+  },
+  "report_freshness": {
+    "status": "Unavailable",
+    "reason": "not measured for this recorded run",
+    "historical_reference": {
+      "value_ms": 10.2,
+      "source": "v1.3.4 steady-3 freshness evidence (durable receipt to canonical ClickHouse visibility)",
+      "scope": "historical reference, not a measurement of this run"
+    }
+  },
+  "projection": {
+    "canonical": 2,
+    "raw": 2,
+    "turnover": 6600000,
+    "utilization": 8250,
+    "alerts": [
+      80
+    ],
+    "markers": [
+      "streams"
+    ]
+  },
+  "marker": {
+    "event": "marker_published",
+    "topic": "run.markers.v1",
+    "partition": 0,
+    "offset": 0,
+    "run_id": "v142-isolation-20261207T145216Z-0b3c33-b",
+    "stage": "relay"
+  },
+  "evidence_digest": "6a4cb199b98e10eba112fe1be704b3ce81eb5203086861e73778be63578eed1c"
+}
