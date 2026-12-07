@@ -78,6 +78,10 @@ message CommandReceipt {
   int64 epoch = 14;
   string served_by = 15;
   DeliveryMetadata delivery = 16;
+  // Durable business decision (ACCEPTED, REJECTED or UNKNOWN); separate from the legacy outcome.
+  string business_outcome = 17;
+  // Present when business_outcome is UNKNOWN, naming the ambiguity explicitly.
+  string business_outcome_unknown_reason = 18;
 }
 
 // Versioned delivery metadata: retry and serving-node facts are separate from business fields.
@@ -87,6 +91,9 @@ message DeliveryMetadata {
   int64 epoch = 3;
   bool retry = 4;
   bool duplicate_delivery = 5;
+  // Node and epoch that served this response, when it differs from the original commit facts.
+  string response_served_by = 6;
+  int64 response_epoch = 7;
 }
 
 message OrderState {

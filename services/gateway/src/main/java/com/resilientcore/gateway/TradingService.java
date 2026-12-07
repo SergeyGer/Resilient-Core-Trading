@@ -233,6 +233,8 @@ final class TradingService extends TradingGatewayGrpc.TradingGatewayImplBase {
         }
         builder.setReason(text(receipt.get("reason")));
         builder.setRequestDigest(text(receipt.get("request_digest")));
+        builder.setBusinessOutcome(text(receipt.get("business_outcome")));
+        builder.setBusinessOutcomeUnknownReason(text(receipt.get("business_outcome_unknown_reason")));
         builder.setEpoch(longValue(receipt.get("_epoch")));
         builder.setServedBy(text(receipt.get("_served_by")));
         Object deliveryValue = receipt.get("delivery");
@@ -245,6 +247,8 @@ final class TradingService extends TradingGatewayGrpc.TradingGatewayImplBase {
             metadata.setRetry(Boolean.TRUE.equals(delivery.get("retry")));
             metadata.setDuplicateDelivery(
                     Boolean.TRUE.equals(delivery.get("duplicate_delivery")));
+            metadata.setResponseServedBy(text(delivery.get("response_served_by")));
+            metadata.setResponseEpoch(longValue(delivery.get("response_epoch")));
             builder.setDelivery(metadata.build());
         }
         return builder.build();

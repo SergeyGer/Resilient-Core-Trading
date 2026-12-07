@@ -168,7 +168,7 @@ public final class Main {
                   <section style="grid-column: 1 / -1;">
                     <h2>Journal receipts</h2>
                     <table><thead><tr><th class="num">seq</th><th>operation</th><th>client</th>
-                      <th>command</th><th>outcome</th><th>order</th>
+                      <th>command</th><th>outcome</th><th>business decision</th><th>order</th>
                       <th class="num">exec</th><th class="num">open</th><th class="num">cancelled</th>
                       <th>executions</th></tr></thead><tbody id="receipts"></tbody></table>
                   </section>
@@ -235,6 +235,7 @@ public final class Main {
                         return "<tr><td class='num'>" + receipt.command_seq + "</td><td>" +
                           esc(receipt.operation) + "</td><td>" + esc(receipt.client_id) + "</td><td>" +
                           esc(receipt.command_id) + "</td><td>" + esc(receipt.outcome) + "</td><td>" +
+                          esc(receipt.business_outcome || "UNKNOWN") + "</td><td>" +
                           esc(receipt.order_id) + "</td><td class='num'>" + receipt.executed_lots +
                           "</td><td class='num'>" + receipt.remaining_lots + "</td><td class='num'>" +
                           receipt.cancelled_lots + "</td><td>" +

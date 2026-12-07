@@ -463,6 +463,11 @@ public final class ClientMain {
             case COMMAND_OUTCOME_CONFLICT -> "CONFLICT";
             default -> "UNSPECIFIED";
         });
+        output.put("business_outcome", receipt.getBusinessOutcome());
+        if (!receipt.getBusinessOutcomeUnknownReason().isBlank()) {
+            output.put("business_outcome_unknown_reason",
+                    receipt.getBusinessOutcomeUnknownReason());
+        }
         output.put("book_id", receipt.getBookId());
         output.put("session_id", receipt.getSessionId());
         output.put("client_id", receipt.getClientId());
@@ -482,6 +487,10 @@ public final class ClientMain {
             delivery.put("epoch", receipt.getDelivery().getEpoch());
             delivery.put("retry", receipt.getDelivery().getRetry());
             delivery.put("duplicate_delivery", receipt.getDelivery().getDuplicateDelivery());
+            if (!receipt.getDelivery().getResponseServedBy().isBlank()) {
+                delivery.put("response_served_by", receipt.getDelivery().getResponseServedBy());
+                delivery.put("response_epoch", receipt.getDelivery().getResponseEpoch());
+            }
             output.put("delivery", delivery);
         }
         return output;

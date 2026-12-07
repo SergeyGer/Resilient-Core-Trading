@@ -43,6 +43,7 @@ public record Receipt(
         map.put("book_id", bookId);
         map.put("session_id", sessionId);
         map.put("outcome", outcome.name());
+        map.put("business_outcome", businessOutcome());
         map.put("order_id", orderId);
         map.put("executed_lots", executedLots);
         map.put("remaining_lots", remainingLots);
@@ -51,6 +52,12 @@ public record Receipt(
         map.put("reason", reason);
         map.put("request_digest", requestDigest);
         return map;
+    }
+
+    /** Stable business decision; unknown for responses that are not a durable business decision. */
+    public String businessOutcome() {
+        return outcome == Outcome.ACCEPTED || outcome == Outcome.REJECTED
+                ? outcome.name() : "UNKNOWN";
     }
 
     public Receipt withOutcome(Outcome replacement) {

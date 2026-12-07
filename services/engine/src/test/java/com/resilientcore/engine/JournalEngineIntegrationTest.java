@@ -185,17 +185,78 @@ class JournalEngineIntegrationTest {
                     "cancelled_lots", "execution_ids", "reason")) {
                 assertEquals(original.get(field), duplicate.get(field), field);
             }
+            assertEquals("ACCEPTED", duplicate.get("business_outcome"));
             Map<String, Object> duplicateDelivery = Json.asObject(duplicate.get("delivery"));
             assertEquals(true, duplicateDelivery.get("retry"));
             assertEquals(true, duplicateDelivery.get("duplicate_delivery"));
             assertEquals(originalDelivery.get("served_by"), duplicateDelivery.get("served_by"));
             assertEquals(originalDelivery.get("epoch"), duplicateDelivery.get("epoch"));
+            assertNotNull(duplicateDelivery.get("response_served_by"));
+            assertNotNull(duplicateDelivery.get("response_epoch"));
             assertEquals(original.get("served_by"), duplicate.get("served_by"));
             assertEquals(1L, reopened.identityDiagnostics().get("session_commands"));
             Map<String, Object> stored = reopened.getCommand(client, commandId);
             assertNotNull(stored);
             assertEquals(original.get("order_id"),
                     Json.asObject(stored.get("receipt")).get("order_id"));
+            assertEquals("ACCEPTED", Json.asObject(stored.get("receipt")).get("business_outcome"));
+        }
+    }
+
+    @Test
+    void rejectedReceiptPreservesBusinessDecisionAndReasonOnRetry() throws Exception {
+        String client = "reject-" + UUID.randomUUID();
+        String commandId = "cmd-reject";
+        String session = "fx-reject-" + UUID.randomUUID();
+        try (JournalEngine engine = JournalEngine.open(config(session))) {
+            engine.reset();
+            Map<String, Object> first = engine.submit(place(config(session), 1, client,
+                    Side.SELL, 0L, 100L, commandId));
+            assertEquals("REJECTED", first.get("outcome"));
+            assertEquals("REJECTED", first.get("business_outcome"));
+            assertEquals("INVALID_PRICE_TICKS", first.get("reason"));
+            Map<String, Object> retry = engine.submit(place(config(session), 1, client,
+                    Side.SELL, 0L, 100L, commandId));
+            assertEquals("DUPLICATE", retry.get("outcome"));
+            assertEquals("REJECTED", retry.get("business_outcome"));
+            assertEquals(first.get("reason"), retry.get("reason"));
+            assertEquals(first.get("command_seq"), retry.get("command_seq"));
+            assertEquals(0L, retry.get("executed_lots"));
+            Map<String, Object> delivery = Json.asObject(retry.get("delivery"));
+            assertEquals(true, delivery.get("retry"));
+            Map<String, Object> stored = engine.getCommand(client, commandId);
+            assertEquals("REJECTED",
+                    Json.asObject(stored.get("receipt")).get("business_outcome"));
+        }
+    }
+
+    @Test
+    void ambiguousLegacyReceiptSurfacesUnknownBusinessOutcome() throws Exception {
+        String client = "legacy-" + UUID.randomUUID();
+        String commandId = "cmd-legacy";
+        String session = "fx-legacy-" + UUID.randomUUID();
+        try (JournalEngine engine = JournalEngine.open(config(session))) {
+            engine.reset();
+            Map<String, Object> accepted = engine.submit(place(config(session), 1, client,
+                    Side.SELL, 11_000L, 300L, commandId));
+            assertEquals("ACCEPTED", accepted.get("business_outcome"));
+            try (Connection connection = DriverManager.getConnection(testUrl, USER, PASSWORD);
+                 Statement statement = connection.createStatement()) {
+                statement.executeUpdate("update journal_command set receipt = "
+                        + "(receipt - 'business_outcome') || '{\"outcome\":\"DUPLICATE\"}'::jsonb "
+                        + "where client_id = '" + client + "' and command_id = '" + commandId + "'");
+            }
+            Map<String, Object> view = engine.getCommand(client, commandId);
+            Map<String, Object> receipt = Json.asObject(view.get("receipt"));
+            assertEquals("UNKNOWN", receipt.get("business_outcome"));
+            assertEquals("LEGACY_RECEIPT_WITHOUT_BUSINESS_DECISION",
+                    receipt.get("business_outcome_unknown_reason"));
+            Map<String, Object> retry = engine.submit(place(config(session), 1, client,
+                    Side.SELL, 11_000L, 300L, commandId));
+            assertEquals("DUPLICATE", retry.get("outcome"));
+            assertEquals("UNKNOWN", retry.get("business_outcome"));
+            assertEquals("LEGACY_RECEIPT_WITHOUT_BUSINESS_DECISION",
+                    retry.get("business_outcome_unknown_reason"));
         }
     }
 
@@ -222,6 +283,12 @@ class JournalEngineIntegrationTest {
                 assertTrue(outcomes.contains("ACCEPTED"), outcomes.toString());
                 assertEquals(1, outcomes.stream().filter(value -> "ACCEPTED".equals(value)).count());
                 assertEquals(firstResult.get("order_id"), secondResult.get("order_id"));
+                for (Map<String, Object> result : List.of(firstResult, secondResult)) {
+                    assertEquals("ACCEPTED", result.get("business_outcome"));
+                    Map<String, Object> delivery = Json.asObject(result.get("delivery"));
+                    assertNotNull(delivery);
+                    assertTrue(delivery.containsKey("duplicate_delivery"));
+                }
                 assertEquals(1L, engine.identityDiagnostics().get("session_commands"));
                 assertEquals(1L, engine.identityDiagnostics().get("session_identity_keys"));
             } finally {

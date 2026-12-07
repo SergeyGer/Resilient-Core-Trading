@@ -94,6 +94,7 @@ public final class JournalEngine implements AutoCloseable {
         JournalEngine engine = new JournalEngine(config);
         engine.db.migrate();
         engine.migrateCommandIdentity();
+        engine.migrateBusinessOutcomeReceipts();
         engine.ensureBookRow();
         engine.recover();
         engine.writerThread.start();
@@ -133,6 +134,7 @@ public final class JournalEngine implements AutoCloseable {
     public void migrate() {
         db.migrate();
         migrateCommandIdentity();
+        migrateBusinessOutcomeReceipts();
     }
 
     /**
@@ -191,6 +193,67 @@ public final class JournalEngine implements AutoCloseable {
             throw new EngineException("command identity migration failed: "
                     + exception.getMessage(), exception);
         }
+    }
+
+    /**
+     * Additive receipt-contract migration: old receipts keep their legacy outcome and gain the
+     * durable business decision. Rows whose legacy outcome is not a business decision stay
+     * unmapped and surface as an explicit unknown business outcome on read.
+     */
+    private void migrateBusinessOutcomeReceipts() {
+        try (Connection connection = db.connect()) {
+            try (PreparedStatement marker = connection.prepareStatement(
+                    "select count(*) from journal_migration "
+                            + "where name = 'receipt-business-outcome-v1'")) {
+                try (ResultSet result = marker.executeQuery()) {
+                    result.next();
+                    if (result.getLong(1) > 0) {
+                        connection.commit();
+                        return;
+                    }
+                }
+            }
+            try (Statement statement = connection.createStatement()) {
+                statement.executeUpdate("""
+                        update journal_command
+                        set receipt = receipt || jsonb_build_object(
+                                'business_outcome', receipt ->> 'outcome')
+                        where receipt ? 'outcome'
+                          and receipt ->> 'outcome' in ('ACCEPTED', 'REJECTED')
+                          and not (receipt ? 'business_outcome')
+                        """);
+                statement.executeUpdate(
+                        "insert into journal_migration (name) values ('receipt-business-outcome-v1') "
+                                + "on conflict (name) do nothing");
+            }
+            connection.commit();
+        } catch (SQLException exception) {
+            throw new EngineException("receipt business-outcome migration failed: "
+                    + exception.getMessage(), exception);
+        }
+    }
+
+    /**
+     * Normalises a stored receipt for the public contract. Unambiguous historical decisions are
+     * derived from the legacy outcome; a row that cannot be classified is annotated rather than
+     * guessed.
+     */
+    private static Map<String, Object> normalizedStoredReceipt(Map<String, Object> storedReceipt) {
+        Map<String, Object> receipt = new LinkedHashMap<>(storedReceipt);
+        Object businessOutcome = receipt.get("business_outcome");
+        if (businessOutcome != null && !Json.asString(businessOutcome).isBlank()) {
+            return receipt;
+        }
+        String legacyOutcome = Json.asString(receipt.get("outcome"));
+        if ("ACCEPTED".equals(legacyOutcome) || "REJECTED".equals(legacyOutcome)) {
+            receipt.put("business_outcome", legacyOutcome);
+            receipt.put("business_outcome_source", "legacy_outcome");
+            return receipt;
+        }
+        receipt.put("business_outcome", "UNKNOWN");
+        receipt.put("business_outcome_unknown_reason",
+                "LEGACY_RECEIPT_WITHOUT_BUSINESS_DECISION");
+        return receipt;
     }
 
     /** Counters and collision inventory for the retained-session identity evidence. */
@@ -257,13 +320,25 @@ public final class JournalEngine implements AutoCloseable {
         return report;
     }
 
-    private Map<String, Object> deliveryMetadata(String servedBy, Object epoch) {
+    private Map<String, Object> deliveryMetadata(Object servedBy, Object epoch) {
+        return deliveryMetadata(servedBy, epoch, null, null, false, false);
+    }
+
+    private Map<String, Object> deliveryMetadata(Object servedBy, Object epoch,
+                                                 Object responseServedBy, Object responseEpoch,
+                                                 boolean retry, boolean duplicateDelivery) {
         Map<String, Object> delivery = Json.object();
         delivery.put("version", 1);
         delivery.put("served_by", servedBy);
         delivery.put("epoch", epoch);
-        delivery.put("retry", false);
-        delivery.put("duplicate_delivery", false);
+        delivery.put("retry", retry);
+        delivery.put("duplicate_delivery", duplicateDelivery);
+        if (responseServedBy != null) {
+            delivery.put("response_served_by", responseServedBy);
+        }
+        if (responseEpoch != null) {
+            delivery.put("response_epoch", responseEpoch);
+        }
         return delivery;
     }
 
@@ -639,7 +714,7 @@ public final class JournalEngine implements AutoCloseable {
                         pending.result.complete(duplicateOrConflict(pending.command,
                                 pending.command.requestDigest(), identity,
                                 Json.stringOrNull(identity.get("session_id")),
-                                Json.asLong(identity.get("command_seq"))));
+                                Json.asLong(identity.get("command_seq")), epoch));
                         continue;
                     }
                     Map<String, Object> collision = collisionById.get(key);
@@ -650,7 +725,7 @@ public final class JournalEngine implements AutoCloseable {
                     Map<String, Object> legacy = existingById.get(key);
                     if (legacy != null) {
                         pending.result.complete(duplicateOrConflict(pending.command,
-                                pending.command.requestDigest(), legacy, null, null));
+                                pending.command.requestDigest(), legacy, null, null, epoch));
                         continue;
                     }
                     PendingCommand first = inBatch.get(key);
@@ -714,20 +789,26 @@ public final class JournalEngine implements AutoCloseable {
                             new LinkedHashMap<>(pending.applied.receipt());
                     response.put("_served_by", config.ownerId());
                     response.put("_epoch", epoch);
-                    Map<String, Object> delivery = Json.object();
-                    delivery.put("version", 1);
-                    delivery.put("served_by", config.ownerId());
-                    delivery.put("epoch", epoch);
-                    delivery.put("retry", false);
-                    delivery.put("duplicate_delivery", false);
-                    response.put("delivery", delivery);
+                    response.put("_response_served_by", config.ownerId());
+                    response.put("_response_epoch", epoch);
+                    response.put("delivery", deliveryMetadata(config.ownerId(), epoch,
+                            config.ownerId(), epoch, false, false));
                     pending.result.complete(response);
                 }
                 for (PendingCommand pending : batch) {
                     if (pending.duplicateOf != null) {
                         Map<String, Object> duplicate =
-                                new LinkedHashMap<>(pending.duplicateOf.applied.receipt());
+                                new LinkedHashMap<>(normalizedStoredReceipt(
+                                        pending.duplicateOf.applied.receipt()));
                         duplicate.put("outcome", Receipt.Outcome.DUPLICATE.name());
+                        duplicate.put("_retry", false);
+                        duplicate.put("_duplicate_delivery", true);
+                        duplicate.put("_served_by", config.ownerId());
+                        duplicate.put("_epoch", epoch);
+                        duplicate.put("_response_served_by", config.ownerId());
+                        duplicate.put("_response_epoch", epoch);
+                        duplicate.put("delivery", deliveryMetadata(config.ownerId(), epoch,
+                                config.ownerId(), epoch, false, true));
                         pending.result.complete(duplicate);
                     }
                 }
@@ -893,24 +974,25 @@ public final class JournalEngine implements AutoCloseable {
     private Map<String, Object> duplicateOrConflict(Command command, String digest,
                                                    Map<String, Object> existing,
                                                    String existingSessionId,
-                                                   Long existingCommandSeq) {
+                                                   Long existingCommandSeq,
+                                                   long responseEpoch) {
         String storedDigest = Json.asString(existing.get("request_digest"));
         boolean sameSession = existingSessionId == null
                 || existingSessionId.equals(command.sessionId());
         if (sameSession && storedDigest.equals(digest)) {
-            Map<String, Object> storedReceipt = Json.asObject(existing.get("receipt"));
+            Map<String, Object> storedReceipt =
+                    normalizedStoredReceipt(Json.asObject(existing.get("receipt")));
             Map<String, Object> duplicate = new LinkedHashMap<>(storedReceipt);
             duplicate.put("outcome", Receipt.Outcome.DUPLICATE.name());
             duplicate.put("_retry", true);
             duplicate.put("_duplicate_delivery", true);
             duplicate.put("_served_by", existing.get("serving_owner"));
             duplicate.put("_epoch", existing.get("serving_epoch"));
-            Map<String, Object> delivery = Json.object();
-            delivery.put("version", 1);
-            delivery.put("served_by", existing.get("serving_owner"));
-            delivery.put("epoch", existing.get("serving_epoch"));
-            delivery.put("retry", true);
-            delivery.put("duplicate_delivery", true);
+            duplicate.put("_response_served_by", config.ownerId());
+            duplicate.put("_response_epoch", responseEpoch);
+            Map<String, Object> delivery = deliveryMetadata(existing.get("serving_owner"),
+                    existing.get("serving_epoch"), config.ownerId(), responseEpoch,
+                    true, true);
             duplicate.put("delivery", delivery);
             return duplicate;
         }
@@ -930,6 +1012,8 @@ public final class JournalEngine implements AutoCloseable {
         conflict.put("book_id", config.bookId());
         conflict.put("session_id", config.sessionId());
         conflict.put("outcome", Receipt.Outcome.CONFLICT.name());
+        conflict.put("business_outcome", "UNKNOWN");
+        conflict.put("business_outcome_unknown_reason", "IDEMPOTENCY_CONFLICT");
         conflict.put("order_id", null);
         conflict.put("executed_lots", 0L);
         conflict.put("remaining_lots", 0L);
@@ -1350,7 +1434,8 @@ public final class JournalEngine implements AutoCloseable {
                     while (rows.next()) {
                         Map<String, Object> row = new LinkedHashMap<>();
                         row.put("request_digest", rows.getString("request_digest"));
-                        row.put("receipt", Json.parse(rows.getString("receipt")));
+                        row.put("receipt", normalizedStoredReceipt(
+                                Json.asObject(Json.parse(rows.getString("receipt")))));
                         row.put("serving_owner", rows.getString("serving_owner"));
                         row.put("serving_epoch", rows.getObject("serving_epoch"));
                         result.put(rows.getString("client_id") + "\u0000"
@@ -1396,7 +1481,8 @@ public final class JournalEngine implements AutoCloseable {
                 try (ResultSet result = statement.executeQuery()) {
                     if (result.next()) {
                         Map<String, Object> view = Json.object();
-                        view.put("receipt", Json.parse(result.getString(1)));
+                        view.put("receipt", normalizedStoredReceipt(
+                                Json.asObject(Json.parse(result.getString(1)))));
                         view.put("canonical_request", Json.parse(result.getString(2)));
                         return view;
                     }
@@ -1416,7 +1502,8 @@ public final class JournalEngine implements AutoCloseable {
                             return null;
                         }
                         Map<String, Object> view = Json.object();
-                        view.put("receipt", Json.parse(result.getString(1)));
+                        view.put("receipt", normalizedStoredReceipt(
+                                Json.asObject(Json.parse(result.getString(1)))));
                         view.put("canonical_request", Json.parse(result.getString(2)));
                         view.put("session_id", result.getString(3));
                         view.put("cross_session", true);
