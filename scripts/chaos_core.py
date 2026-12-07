@@ -257,10 +257,10 @@ def case_f04(run_dir: Path, env: dict[str, str], checks: Checks) -> None:
     # must still converge on one logical command (asserted below).
     deadline = time.monotonic() + 60
     while len([item for item in outputs if item.get("outcome")]) < 2 and time.monotonic() < deadline:
-        stdout, stderr = subprocess.run(["java", "-jar", str(common.ENGINE_JAR), *args],
-                                        cwd=common.ROOT, env=env, capture_output=True,
-                                        text=True, timeout=240)
-        for line in stdout.splitlines():
+        completed = subprocess.run(["java", "-jar", str(common.ENGINE_JAR), *args],
+                                   cwd=common.ROOT, env=env, capture_output=True,
+                                   text=True, timeout=240)
+        for line in completed.stdout.splitlines():
             try:
                 outputs.append(json.loads(line))
             except json.JSONDecodeError:
