@@ -1,0 +1,215 @@
+{
+  "schema_version": 1,
+  "repo": "SergeyGer/Resilient-Core-Trading",
+  "candidate_sha": "bbf6916d1b88837176070d5b2bcac075ed5d484c",
+  "required_branch": "main",
+  "required_workflows": [
+    "CI",
+    "Analytics E2E"
+  ],
+  "workflows": [
+    {
+      "name": "CI",
+      "run": null,
+      "jobs": [
+        {
+          "name": "build-and-test",
+          "status": "completed",
+          "conclusion": "success",
+          "html_url": "https://github.com/SergeyGer/Resilient-Core-Trading/actions/runs/47884584741/job/146858092957"
+        }
+      ],
+      "status": "completed",
+      "run_id": 47884584741,
+      "run_number": 146,
+      "html_url": "https://github.com/SergeyGer/Resilient-Core-Trading/actions/runs/47884584741",
+      "head_sha": "bbf6916d1b88837176070d5b2bcac075ed5d484c",
+      "head_branch": "main",
+      "event": "push",
+      "conclusion": "success"
+    },
+    {
+      "name": "Analytics E2E",
+      "run": null,
+      "jobs": [
+        {
+          "name": "analytics-acceptance",
+          "status": "completed",
+          "conclusion": "success",
+          "html_url": "https://github.com/SergeyGer/Resilient-Core-Trading/actions/runs/47884582806/job/146858094550"
+        }
+      ],
+      "status": "completed",
+      "run_id": 47884582806,
+      "run_number": 16,
+      "html_url": "https://github.com/SergeyGer/Resilient-Core-Trading/actions/runs/47884582806",
+      "head_sha": "bbf6916d1b88837176070d5b2bcac075ed5d484c",
+      "head_branch": "main",
+      "event": "workflow_dispatch",
+      "conclusion": "success"
+    }
+  ],
+  "blocking_reasons": [],
+  "verdict": "PASS",
+  "f07_witness": {
+    "artifact": "f07-publication-witness",
+    "run_id": 47884582806,
+    "status": "PASS",
+    "validation": {
+      "schema_version": 1,
+      "expected_sha": "bbf6916d1b88837176070d5b2bcac075ed5d484c",
+      "candidate_sha": "bbf6916d1b88837176070d5b2bcac075ed5d484c",
+      "witness_verdict": "PASS",
+      "checks": [
+        {
+          "name": "witness.schema",
+          "status": "PASS",
+          "detail": "schema_version=1"
+        },
+        {
+          "name": "witness.type",
+          "status": "PASS",
+          "detail": "type=F07_SAME_OFFSET_SINK_CRASH"
+        },
+        {
+          "name": "witness.candidate_sha",
+          "status": "PASS",
+          "detail": "candidate=bbf6916d1b88837176070d5b2bcac075ed5d484c expected=bbf6916d1b88837176070d5b2bcac075ed5d484c"
+        },
+        {
+          "name": "witness.run_id",
+          "status": "PASS",
+          "detail": "run_id=v141-sink-crash-20261207T180844Z-4d5de1"
+        },
+        {
+          "name": "witness.topic",
+          "status": "PASS",
+          "detail": "topic=executions.raw.v1"
+        },
+        {
+          "name": "witness.partition",
+          "status": "PASS",
+          "detail": "partition=2"
+        },
+        {
+          "name": "witness.target_offset",
+          "status": "PASS",
+          "detail": "target_offset=1"
+        },
+        {
+          "name": "witness.target_execution",
+          "status": "PASS",
+          "detail": "target_execution_id=fx1/3/2"
+        },
+        {
+          "name": "witness.consumer_group",
+          "status": "PASS",
+          "detail": "consumer_group=connect-analytics-sink"
+        },
+        {
+          "name": "witness.same_consumer_group",
+          "status": "PASS",
+          "detail": "same_consumer_group=True"
+        },
+        {
+          "name": "witness.insert_before_commit",
+          "status": "PASS",
+          "detail": "insert_before_commit=True"
+        },
+        {
+          "name": "witness.same_offset_delivery_attempts",
+          "status": "PASS",
+          "detail": "same_offset_delivery_attempts=2"
+        },
+        {
+          "name": "witness.offset_uncommitted_before_crash",
+          "status": "PASS",
+          "detail": "at_crash=None target=1"
+        },
+        {
+          "name": "witness.offset_committed_after_recovery",
+          "status": "PASS",
+          "detail": "after=2 target=1"
+        },
+        {
+          "name": "witness.physical_rows_increased",
+          "status": "PASS",
+          "detail": "rows 1 -> 2"
+        },
+        {
+          "name": "witness.unique_executions",
+          "status": "PASS",
+          "detail": "unique_executions=2"
+        },
+        {
+          "name": "witness.turnover",
+          "status": "PASS",
+          "detail": "turnover_usd_cents=6600000"
+        },
+        {
+          "name": "witness.core_verifier",
+          "status": "PASS",
+          "detail": "core=PASS"
+        },
+        {
+          "name": "witness.analytics_verifier",
+          "status": "PASS",
+          "detail": "analytics=PASS"
+        },
+        {
+          "name": "witness.required_checks",
+          "status": "PASS",
+          "detail": "required_checks_present=True"
+        },
+        {
+          "name": "witness.verdict",
+          "status": "PASS",
+          "detail": "verdict=PASS"
+        }
+      ],
+      "verdict": "PASS"
+    },
+    "witness": {
+      "schema_version": 1,
+      "type": "F07_SAME_OFFSET_SINK_CRASH",
+      "candidate_sha": "bbf6916d1b88837176070d5b2bcac075ed5d484c",
+      "run_id": "v141-sink-crash-20261207T180844Z-4d5de1",
+      "topic": "executions.raw.v1",
+      "partition": 2,
+      "target_offset": 1,
+      "target_execution_id": "fx1/3/2",
+      "consumer_group": "connect-analytics-sink",
+      "same_consumer_group": true,
+      "insert_before_commit": true,
+      "committed_next_offset_before_crash": null,
+      "committed_next_offset_at_crash": null,
+      "committed_next_offset_after_recovery": 2,
+      "same_offset_delivery_attempts": 2,
+      "physical_rows_before_recovery": 1,
+      "physical_rows_after_recovery": 2,
+      "unique_executions": 2,
+      "turnover_usd_cents": 6600000,
+      "source_deliveries": 3,
+      "verifiers": {
+        "core": "PASS",
+        "analytics": "PASS"
+      },
+      "required_checks_present": true,
+      "checks_count": 10,
+      "source_evidence_sha256": "832afa0e47ab498d178bf9d8224f8e11c8980cde9ffb32c725b2caced6a327fb",
+      "required_checks": [
+        "F07.source_baseline",
+        "F07.insert_visible_before_commit",
+        "F07.offset_not_committed",
+        "F07.crash_with_uncommitted_offset",
+        "F07.same_offset_redelivered",
+        "F07.recovered_position_past_target",
+        "F07.source_oracle",
+        "F07.final_business_projection",
+        "F07.verifiers"
+      ],
+      "verdict": "PASS"
+    },
+    "artifact_sha256": "d9a57df54aa77fa901de84cd7f15f6319409c1ab8a5bb137c4b63e14050fc969"
+  }
+}
