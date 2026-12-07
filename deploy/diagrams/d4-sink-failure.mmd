@@ -1,0 +1,20 @@
+%% D4 - exact F07 same-offset sink crash sequence.
+sequenceDiagram
+  autonumber
+  participant B as Kafka broker (executions.raw.v1)
+  participant C as Connect sink task (offset-flush barrier)
+  participant H as ClickHouse
+  participant O as Operator driver
+  Note over C,H: target record N at partition/offset P
+  B-->>C: deliver record N
+  C->>H: INSERT block (durable insert acknowledged)
+  H-->>C: insert acknowledged
+  C--xO: broker committed next offset stays <= N (flush held)
+  O->>O: observe row visible, crash the worker
+  Note over C: no new offset committed
+  O->>C: restart worker with same consumer group
+  C->>C: recover from committed position (still before N)
+  B-->>C: deliver the SAME record N at the same partition/offset
+  C->>H: replay block inserted again (at-least-once test profile)
+  C->>C: commit position past N at the normal flush interval
+  Note over B,C: separately, an intentional new-offset republication is a distinct source record

@@ -1,0 +1,24 @@
+%% D2 - order and recovery sequence. The commit/ack boundary is explicit.
+sequenceDiagram
+  autonumber
+  participant C as Client (buyer B)
+  participant G as Gateway
+  participant W as Writer (epoch e)
+  participant J as Journal (PostgreSQL)
+  participant S as Standby
+  C->>G: PlaceLimit command-identity buy-0001
+  G->>W: forward (admitted)
+  W->>J: BEGIN -> command, events, outbox and fence
+  J-->>W: COMMIT durable
+  Note over W,J: durable ACK boundary - a receipt may be returned only after COMMIT
+  W--xG: reply lost after commit (F03 barrier)
+  G--xC: no receipt observed
+  W->>W: process terminated / lease fenced
+  S->>J: acquire next epoch e+1
+  S-->>S: replay committed history
+  C->>G: retry the SAME command identity
+  G->>S: forward (new leader)
+  S->>J: lookup stored receipt by book/client/command
+  J-->>S: original receipt + execution IDs
+  S-->>C: DUPLICATE, business_outcome=ACCEPTED, same fills
+  Note over C,S: one command, one financial effect, retry delivery is observable separately

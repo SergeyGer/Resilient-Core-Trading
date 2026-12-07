@@ -1,0 +1,50 @@
+%% D3 - post-trade data flow. Raw and canonical paths are separate.
+flowchart LR
+  subgraph JOURNAL["Durable source of truth"]
+    OUTBOX[("journal_outbox")]
+    LIMITS[("reference_limit")]
+  end
+  RELAY["Relay"]
+  subgraph TOPICS["Kafka topics"]
+    RAW["executions.raw.v1"]
+    CANON["executions.canonical.v1"]
+    TURN["turnover.v1 / alerts.v1"]
+    MARK["run.markers.v1"]
+  end
+  STREAMS["Kafka Streams<br/>dedup key: execution_id"]
+  SINK["Kafka Connect sink"]
+  subgraph CH["ClickHouse projection"]
+    CRAW[("executions_raw")]
+    CCANON[("executions_canonical")]
+    CTURN[("turnover")]
+    CALERT[("alerts")]
+    CMARK[("run_markers")]
+  end
+  VERIFY["Independent verifiers<br/>replay + reconciliation"]
+  OUTBOX --> RELAY
+  LIMITS --> RELAY
+  RELAY --> RAW
+  RELAY --> CANON
+  RAW --> STREAMS
+  LIMITS --> STREAMS
+  STREAMS --> CANON
+  STREAMS --> TURN
+  STREAMS --> MARK
+  RAW --> SINK
+  CANON --> SINK
+  TURN --> SINK
+  MARK --> SINK
+  SINK --> CRAW
+  SINK --> CCANON
+  SINK --> CTURN
+  SINK --> CALERT
+  SINK --> CMARK
+  CCANON --> VERIFY
+  CTURN --> VERIFY
+  CMARK --> VERIFY
+  classDef source fill:#dbeafe,stroke:#1d4ed8,color:#111827
+  classDef topic fill:#e0e7ff,stroke:#4338ca,color:#111827
+  classDef ch fill:#dcfce7,stroke:#15803d,color:#111827
+  class OUTBOX,LIMITS,RELAY,STREAMS,SINK,VERIFY source
+  class RAW,CANON,TURN,MARK topic
+  class CRAW,CCANON,CTURN,CALERT,CMARK ch

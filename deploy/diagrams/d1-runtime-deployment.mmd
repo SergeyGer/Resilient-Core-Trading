@@ -1,0 +1,49 @@
+%% D1 - runtime deployment. Editable source; render with scripts/render_diagrams.sh.
+flowchart TB
+  subgraph HOST["Host processes (can fail independently)"]
+    REVIEWER["Reviewer / operator"]
+    CLIENT["gRPC client"]
+    GW["Gateway<br/>routing + admission"]
+    EA["Engine A<br/>active writer (fence holder)"]
+    EB["Engine B<br/>standby writer"]
+    CONSOLE["Operator console<br/>live state + replay"]
+    RELAY["Outbox relay"]
+    STREAMS["Kafka Streams<br/>canonical projection"]
+    SENT["ML Sentinel"]
+  end
+  subgraph COMPOSE["Docker Compose profile"]
+    PG[("PostgreSQL journal<br/>durable volume + fence")]
+    KAFKA[("Kafka KRaft<br/>versioned topics")]
+    SR["Schema Registry"]
+    CONNECT["Kafka Connect<br/>ClickHouse sink"]
+    CH[("ClickHouse + Keeper<br/>projection tables")]
+    GRAFANA["Grafana<br/>journal dashboard"]
+    KUI["Kafka UI<br/>record browser"]
+    PLAY["ClickHouse Play UI<br/>SQL console"]
+  end
+  REVIEWER --> CONSOLE
+  REVIEWER --> CLIENT
+  CLIENT -->|gRPC| GW
+  GW -->|LEADER only| EA
+  GW -.->|standby discovery| EB
+  EA -->|commit + fence| PG
+  EB -->|read + lease| PG
+  CONSOLE -->|read| PG
+  RELAY -->|outbox rows| PG
+  RELAY -->|executions.raw / canonical| KAFKA
+  KAFKA --> STREAMS
+  STREAMS -->|canonical topics| KAFKA
+  KAFKA --> CONNECT
+  CONNECT -->|inserts| CH
+  KAFKA --> SENT
+  KAFKA -.-> KUI
+  KAFKA -.-> SR
+  CONNECT -.-> SR
+  CH -.-> PLAY
+  PG -.-> GRAFANA
+  classDef process fill:#dbeafe,stroke:#1d4ed8,color:#111827
+  classDef store fill:#dcfce7,stroke:#15803d,color:#111827
+  classDef viewer fill:#fef3c7,stroke:#b45309,color:#111827
+  class REVIEWER,CLIENT,GW,EA,EB,CONSOLE,RELAY,STREAMS,SENT process
+  class PG,KAFKA,SR,CONNECT,CH store
+  class GRAFANA,KUI,PLAY viewer

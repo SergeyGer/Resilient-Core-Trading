@@ -1,0 +1,43 @@
+%% D5 - observability and audit path for the recorded film.
+flowchart TB
+  subgraph PRODUCERS["Evidence producers"]
+    ENG["Engine / journal<br/>fence + receipts"]
+    RELAY["Relay<br/>gateway-to-Kafka timings"]
+    STREAMS["Streams<br/>canonical + markers"]
+    INCIDENT["Operator incident driver<br/>fault/retry annotations"]
+  end
+  subgraph COLLECT["Collected evidence"]
+    PG[("PostgreSQL journal")]
+    KAFKA[("Kafka topics")]
+    CH[("ClickHouse projection")]
+    MANIFEST["Run manifest<br/>run ID + SHA + links"]
+  end
+  subgraph VIEWERS["Reviewer interfaces"]
+    GRAFANA["Grafana dashboard<br/>writer / epoch / annotations"]
+    KUI["Kafka UI<br/>record browser"]
+    PLAY["ClickHouse SQL UI<br/>reconciliation query"]
+    CONSOLE["Operator console<br/>read-only replay"]
+    VERIFY["Independent verifiers"]
+  end
+  ENG --> PG
+  RELAY --> KAFKA
+  STREAMS --> KAFKA
+  INCIDENT --> PG
+  KAFKA --> CH
+  PG --> GRAFANA
+  PG --> CONSOLE
+  KAFKA --> KUI
+  CH --> PLAY
+  PG --> VERIFY
+  CH --> VERIFY
+  GRAFANA --> MANIFEST
+  KUI --> MANIFEST
+  PLAY --> MANIFEST
+  CONSOLE --> MANIFEST
+  VERIFY --> MANIFEST
+  classDef producer fill:#dbeafe,stroke:#1d4ed8,color:#111827
+  classDef store fill:#dcfce7,stroke:#15803d,color:#111827
+  classDef viewer fill:#fef3c7,stroke:#b45309,color:#111827
+  class ENG,RELAY,STREAMS,INCIDENT producer
+  class PG,KAFKA,CH,MANIFEST store
+  class GRAFANA,KUI,PLAY,CONSOLE,VERIFY viewer
