@@ -18,6 +18,7 @@ else
 fi
 
 declare -a SOURCES=(
+  "00-Market-Context.md:Market-Context.md"
   "01-Overview-and-Streaming-Demo.md:Overview-and-Streaming-Demo.md"
   "02-Domain-and-Units.md:Domain-and-Units.md"
   "03-Architecture-and-Contracts.md:Architecture-and-Contracts.md"
@@ -41,6 +42,20 @@ for mapping in "${SOURCES[@]}"; do
   cp "${ROOT}/docs/wiki/${source_name}" "${WORK}/wiki/${target_name}"
 done
 
+cat > "${WORK}/wiki/_Sidebar.md" <<'SIDEBAR'
+**Resilient Core Trading**
+
+- [Home](Home)
+- [Market Context and Relevance](Market-Context)
+- [Overview and Streaming Demo](Overview-and-Streaming-Demo)
+- [Domain and Units](Domain-and-Units)
+- [Architecture and Contracts](Architecture-and-Contracts)
+- [Architecture Decisions](Architecture-Decisions)
+- [Analyst and AI Extensions](Analyst-and-AI-Extensions)
+- [SRE and Failure Drills](SRE-and-Failure-Drills)
+- [Deployment and Releases](Deployment-and-Releases)
+SIDEBAR
+
 cat > "${WORK}/wiki/Home.md" <<'HOME'
 # Resilient Core Trading
 
@@ -54,6 +69,7 @@ what counts against the post-trade limit.
 
 | Guide | What it covers |
 | --- | --- |
+| [Market Context and Relevance](Market-Context) | The spot FX domain, trading life cycle, terminology and why the project matters |
 | [Overview and Streaming Demo](Overview-and-Streaming-Demo) | The acceptance trade, what the demo proves and how to reproduce it |
 | [Domain and Units](Domain-and-Units) | Integer ticks, lots, cents, matching rules and the canonical book hash |
 | [Architecture and Contracts](Architecture-and-Contracts) | Writer model, journal, snapshots, events and the API surface |

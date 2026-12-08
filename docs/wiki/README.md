@@ -1,10 +1,11 @@
 # Wiki sources
 
-The seven guides below are the editable source of the repository Wiki. Keep file names stable:
+The eight guides below are the editable source of the repository Wiki. Keep file names stable:
 they map one-to-one to wiki page titles.
 
 | Source | Wiki page |
 | --- | --- |
+| `00-Market-Context.md` | Market Context and Relevance |
 | `01-Overview-and-Streaming-Demo.md` | Overview and Streaming Demo |
 | `02-Domain-and-Units.md` | Domain and Units |
 | `03-Architecture-and-Contracts.md` | Architecture and Contracts |

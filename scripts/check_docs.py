@@ -173,7 +173,7 @@ def check_landing_page(report: Report) -> None:
         report.fail("README contains release version numbers; keep version details in the Wiki")
     else:
         report.ok()
-    for page in ("Overview-and-Streaming-Demo", "Domain-and-Units", "Architecture-and-Contracts",
+    for page in ("Market-Context", "Overview-and-Streaming-Demo", "Domain-and-Units", "Architecture-and-Contracts",
                  "Architecture-Decisions", "Analyst-and-AI-Extensions", "SRE-and-Failure-Drills",
                  "Deployment-and-Releases"):
         if wiki + page not in readme:
