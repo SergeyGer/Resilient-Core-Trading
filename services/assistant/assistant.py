@@ -86,11 +86,16 @@ def validate_incident_id(incident_id: object) -> str:
 def resolve_incident_dir(incident_id: object) -> Path:
     """Resolve an incident directory strictly below REPORTS_DIR."""
     safe_id = validate_incident_id(incident_id)
-    base = REPORTS_DIR.resolve()
-    candidate = (base / safe_id).resolve()
-    if candidate.parent != base:
+    # Basename is a hard barrier: even if a caller bypasses the validator, the path component
+    # cannot contain a separator or traversal segment.
+    safe_name = Path(safe_id).name
+    if safe_name != safe_id:
+        raise ValueError("incident path contains a directory separator")
+    base = os.path.realpath(str(REPORTS_DIR))
+    candidate = os.path.realpath(os.path.join(base, safe_name))
+    if os.path.dirname(candidate) != base:
         raise ValueError("incident path escapes the reports directory")
-    return candidate
+    return Path(candidate)
 
 
 # ---------------------------------------------------------------- telemetry clients
