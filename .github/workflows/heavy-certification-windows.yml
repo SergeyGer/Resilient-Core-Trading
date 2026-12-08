@@ -1,5 +1,8 @@
 name: Heavy certification (Windows/MSYS2 laptop runner)
 
+permissions:
+  contents: read
+
 # Runs the full certification on the operator laptop registered as a Windows self-hosted runner.
 # Steps invoke the MSYS2 UCRT64 bash explicitly so no PowerShell script needs to be executed by the
 # runner (execution policy on the laptop may restrict .ps1 files); the checkout/upload actions are

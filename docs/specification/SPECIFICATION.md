@@ -1,9 +1,8 @@
 # Resilient Core Trading — Development and Acceptance Specification
 
-> Reviewable Markdown transcription generated from `Resilient_Core_Trading_Development_Specification_EN.docx`.
-> The DOCX file is the binding source.
->
-> DOCX SHA-256: `3c875f2b54697b99c7803f9a3e2b369c619fc2bd8fc095526f35c090ec417e1e`
+> Public Markdown transcription of the internal development and acceptance specification.
+> The source task package is retained only in the internal repository on the VPS; it is not part of
+> this public repository.
 
 ENGINEERING SPECIFICATION   /   REVISION 2.0   /   1 DECEMBER 2026
 

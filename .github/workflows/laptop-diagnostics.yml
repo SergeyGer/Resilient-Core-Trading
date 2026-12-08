@@ -1,5 +1,8 @@
 name: Laptop diagnostics (self-hosted Windows runner)
 
+permissions:
+  contents: read
+
 # Read-only environment report from the operator laptop. All steps use cmd + MSYS2 UCRT64 bash, so
 # the job does not depend on the Windows PowerShell execution policy. Manual runs only.
 on:

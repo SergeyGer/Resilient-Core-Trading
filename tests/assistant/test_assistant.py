@@ -128,6 +128,21 @@ class WebhookParsingTest(unittest.TestCase):
     def test_missing_incident_id_is_ignored(self):
         self.assertEqual(ASSISTANT.parse_webhook({"alerts": [{"labels": {}}]}), [])
 
+    def test_unsafe_incident_id_is_rejected(self):
+        for candidate in ("../../etc/passwd", "..", ".", "a/b", "a\b", ""):
+            with self.assertRaises(ValueError):
+                ASSISTANT.validate_incident_id(candidate)
+
+    def test_unsafe_webhook_incident_id_is_ignored(self):
+        self.assertEqual(ASSISTANT.parse_webhook({"alerts": [{
+            "labels": {"incident_id": "../../escape"},
+            "annotations": {"witnessed_time_epoch_ms": "1700000000000"}}]}), [])
+
+    def test_report_with_unsafe_incident_id_fails_validation(self):
+        report = ValidateReportTest()._report(incident_id="../../escape")
+        problems = ASSISTANT.validate_report(report)
+        self.assertTrue(any("incident_id" in problem for problem in problems))
+
 
 if __name__ == "__main__":
     unittest.main()

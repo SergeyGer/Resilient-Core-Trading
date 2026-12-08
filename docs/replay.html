@@ -1,0 +1,239 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Resilient Core Trading - read-only replay</title>
+  <style>
+    :root { color-scheme: dark; --bg:#0d1117; --panel:#161b22; --panel2:#1c2430;
+            --text:#e6edf3; --muted:#8b949e; --line:#30363d; --accent:#7dd3fc;
+            --ok:#3fb950; --warn:#d29922; --bad:#f85149; }
+    * { box-sizing:border-box; }
+    body { margin:0; background:var(--bg); color:var(--text);
+           font:15px/1.5 system-ui,-apple-system,Segoe UI,sans-serif; }
+    header { padding:16px 18px; border-bottom:1px solid var(--line); }
+    header .eyebrow { color:var(--accent); letter-spacing:2px; font-size:12px; }
+    h1 { font-size:clamp(20px,3.5vw,30px); margin:6px 0; }
+    header p { color:var(--muted); margin:0; max-width:900px; }
+    main { max-width:1200px; margin:0 auto; padding:16px; }
+    .pins { display:flex; flex-wrap:wrap; gap:8px; margin:12px 0 16px; }
+    .pin { background:var(--panel); border:1px solid var(--line); border-radius:7px;
+           padding:6px 9px; font-size:12px; color:var(--muted); }
+    .pin b { color:var(--text); font-family:ui-monospace,SFMono-Regular,monospace; }
+    .layout { display:grid; grid-template-columns:minmax(300px,1fr) minmax(320px,1.4fr); gap:14px; }
+    @media (max-width:820px) { .layout { grid-template-columns:1fr; } }
+    .card { background:var(--panel); border:1px solid var(--line); border-radius:10px; padding:14px; }
+    .card h2 { font-size:15px; margin:0 0 10px; color:var(--accent); }
+    .controls { display:flex; flex-wrap:wrap; gap:8px; align-items:center; margin:12px 0; }
+    button, select { background:var(--panel2); color:var(--text); border:1px solid var(--line);
+                     border-radius:8px; padding:8px 12px; font:inherit; }
+    button:hover { border-color:var(--accent); cursor:pointer; }
+    button.primary { border-color:var(--ok); color:var(--ok); }
+    input[type=range] { width:100%; accent-color:var(--ok); }
+    .clock { color:var(--muted); font-size:13px; margin:2px 0 10px; }
+    .events { list-style:none; margin:0; padding:0; }
+    .event { display:grid; grid-template-columns:64px 1fr; gap:10px; padding:9px 8px;
+             border-bottom:1px solid var(--line); cursor:pointer; border-radius:6px; }
+    .event:hover { background:var(--panel2); }
+    .event.active { background:#13251a; outline:1px solid #2ea043; }
+    .event .when { color:var(--accent); font:12px ui-monospace,SFMono-Regular,monospace; }
+    .event .kind { font-weight:600; }
+    .event .detail { color:var(--muted); font-size:13px; }
+    table { width:100%; border-collapse:collapse; font-size:13px; }
+    th, td { text-align:left; padding:6px 4px; border-bottom:1px solid var(--line); }
+    th { color:var(--muted); font-weight:500; }
+    td.num { text-align:right; font-variant-numeric:tabular-nums; }
+    .kv { display:flex; justify-content:space-between; gap:12px; padding:5px 0;
+          border-bottom:1px solid var(--line); font-size:13px; }
+    .kv span:last-child { text-align:right; font-family:ui-monospace,SFMono-Regular,monospace; }
+    .status { display:inline-block; border-radius:999px; padding:2px 9px; font-size:12px; font-weight:600; }
+    .status.ok { color:#3fb950; background:#0f2d18; border:1px solid #238636; }
+    .status.warn { color:#d29922; background:#2a2110; border:1px solid #9e6a03; }
+    .verifier { display:grid; grid-template-columns:1fr auto; gap:6px; padding:8px 0;
+                border-bottom:1px solid var(--line); font-size:13px; }
+    .verifier small { color:var(--muted); display:block; overflow-wrap:anywhere; }
+    .note { color:var(--muted); font-size:12px; margin-top:10px; }
+    a { color:var(--accent); }
+    footer { max-width:1200px; margin:0 auto; padding:18px; color:var(--muted); font-size:12px; }
+  </style>
+</head>
+<body>
+<header>
+  <div class="eyebrow">RESILIENT CORE TRADING</div>
+  <h1>Selected-buyer incident: read-only replay</h1>
+  <p>One recorded EUR/USD purchase, replayed from the committed evidence. Press play, seek the
+     timeline, or select an event. This page is signed out and client-side: it has no write endpoint.</p>
+</header>
+<main>
+  <div class="pins" id="pins"></div>
+  <div class="controls">
+    <button class="primary" id="play">Play replay</button>
+    <button id="restart">Restart</button>
+    <label for="speed" style="color:var(--muted);font-size:13px">Speed</label>
+    <select id="speed"><option value="1">1x</option><option value="2" selected>2x</option><option value="5">5x</option></select>
+    <span class="clock" id="clock">00:00 / 00:00</span>
+  </div>
+  <input id="seek" type="range" min="0" max="1" value="0" step="0.001" aria-label="Replay position">
+  <div class="layout">
+    <section class="card">
+      <h2>Recorded event sequence</h2>
+      <ul class="events" id="events"></ul>
+      <p class="note" id="eventNote"></p>
+    </section>
+    <div>
+      <section class="card" style="margin-bottom:14px">
+        <h2>Buyer, command and writer fence</h2>
+        <div id="context"></div>
+      </section>
+      <section class="card" style="margin-bottom:14px">
+        <h2>Fills and financial effect</h2>
+        <div id="fills"></div>
+      </section>
+      <section class="card" style="margin-bottom:14px">
+        <h2>Verifiers and sign-off</h2>
+        <div id="verifiers"></div>
+      </section>
+      <section class="card">
+        <h2>Read-only guarantee</h2>
+        <div class="kv"><span>Mode</span><span>read-only replay</span></div>
+        <div class="kv"><span>Server mutations</span><span>disabled (HTTP 403)</span></div>
+        <div class="note" id="mutation"></div>
+      </section>
+    </div>
+  </div>
+</main>
+<footer>
+  Replay data: <code>operator-replay.json</code> from the recorded run.
+  Method and evidence: <a href="https://github.com/SergeyGer/Resilient-Core-Trading/blob/main/docs/releases/v1.4.2-operator-recording.md">operator recording</a>
+  · <a href="./">film and evidence</a>
+</footer>
+<script>
+const state = { data:null, events:[], index:-1, elapsed:0, duration:1, playing:false,
+                lastFrame:0, speed:2 };
+const $ = (id) => document.getElementById(id);
+const pad = (n) => String(n).padStart(2,'0');
+const seconds = (ms) => (ms/1000).toFixed(3) + 's';
+const money = (cents) => '$' + (cents/100).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
+const clock = (sec) => `${pad(Math.floor(sec/60))}:${pad(Math.floor(sec%60))}`;
+
+function renderPins() {
+  const d = state.data;
+  $('pins').innerHTML = [
+    ['release', d.recording_version], ['candidate SHA', d.candidate_sha], ['run', d.run_id],
+    ['buyer', d.buyer_id], ['command', d.command_id], ['order', d.order_id]
+  ].map(([k,v]) => `<div class="pin">${k} <b>${v}</b></div>`).join('');
+}
+
+function renderContext() {
+  const d = state.data;
+  $('context').innerHTML = [
+    ['buyer / command', `${d.buyer_id} / ${d.command_id}`],
+    ['order', d.order_id],
+    ['original leader / epoch', `${d.original_leader} / ${d.original_epoch}`],
+    ['current leader / epoch', `${d.current_leader} / ${d.current_epoch}`],
+    ['run window (UTC)', `${new Date(d.window_start_epoch_ms).toISOString()} → ${new Date(d.window_end_epoch_ms).toISOString()}`],
+    ['timezone', d.window_timezone]
+  ].map(([k,v]) => `<div class="kv"><span>${k}</span><span>${v}</span></div>`).join('');
+}
+
+function renderFills() {
+  const d = state.data;
+  const visible = state.index >= 1;
+  const rows = d.fills.map(f => `<tr><td>${f.execution_id}</td><td>${f.maker_order_id}</td><td>${f.seller_id}</td>
+    <td class="num">${f.quantity_lots}</td><td class="num">${money(f.notional_usd_cents)}</td></tr>`).join('');
+  const pct = (d.utilization_bps/100).toFixed(2);
+  $('fills').innerHTML = `
+    <table><thead><tr><th>Execution</th><th>Maker</th><th>Seller</th><th class="num">Lots</th><th class="num">Notional</th></tr></thead>
+    <tbody>${visible ? rows : `<tr><td colspan="5" style="color:var(--muted)">Fills appear after the durable commit.</td></tr>`}</tbody></table>
+    <div style="margin-top:10px">
+      <div class="kv"><span>S2 remaining</span><span>${d.s2_remaining_lots} lots</span></div>
+      <div class="kv"><span>Turnover / limit</span><span>${visible ? money(d.turnover_usd_cents) : '—'} / ${money(d.limit_usd_cents)}</span></div>
+      <div class="kv"><span>Utilization</span><span>${visible ? pct + '%' : '—'}</span></div>
+      <div class="kv"><span>Warning</span><span>${visible ? d.thresholds.map(t => t + '% warning at ' + (d.alert_trigger_execution_id || 'the second fill')).join(', ') + ' (no 100% breach)' : '—'}</span></div>
+    </div>`;
+}
+
+function renderVerifiers() {
+  const d = state.data;
+  const show = state.index >= state.events.length - 2;
+  const v = d.verifiers;
+  const item = (label, verifier) => `<div class="verifier"><div><b>${label}</b>
+    <span class="status ${verifier.verdict === 'PASS' ? 'ok' : 'warn'}">${verifier.verdict}</span>
+    <small>run ${verifier.run_id} · ${verifier.evidence_sha256 || 'evidence hash unavailable'}</small></div>
+    <div style="text-align:right"><small>${show ? 'current run' : 'waiting for cut'}</small></div></div>`;
+  $('verifiers').innerHTML = show ? item('core', v.core) + item('analytics', v.analytics) + `
+    <div class="kv"><span>Same-run sign-off</span><span>${d.signoff.enabled ? 'enabled' : 'disabled'}</span></div>
+    <div class="kv"><span>Reason</span><span>${d.signoff.reason}</span></div>`
+    : '<p class="note">Verifier results are revealed when the recorded cut reaches the final events.</p>';
+  $('mutation').textContent = d.mutation_policy + '. No request from this page reaches a trading service.';
+}
+
+function renderEvents() {
+  $('events').innerHTML = state.events.map((e, i) => `
+    <li class="event ${i === state.index ? 'active' : ''}" data-i="${i}">
+      <div class="when">+${seconds(e.offset)}</div>
+      <div><div class="kind">${e.kind}</div><div class="detail">${e.detail}</div></div>
+    </li>`).join('');
+  [...document.querySelectorAll('.event')].forEach(el => el.addEventListener('click', () => {
+    seekTo(Number(el.dataset.i)); stop();
+  }));
+}
+
+function render() {
+  const e = state.index >= 0 ? state.events[state.index] : null;
+  $('clock').textContent = `${clock(state.elapsed/1000)} / ${clock(state.duration/1000)}`;
+  $('seek').value = String(state.elapsed / state.duration || 0);
+  $('eventNote').textContent = e ? `At +${seconds(e.offset)} · ${e.kind}: ${e.detail}` : 'Select play or an event to inspect the recorded evidence.';
+  renderFills(); renderVerifiers(); renderEvents();
+}
+
+function seekTo(i) {
+  state.index = Math.max(-1, Math.min(i, state.events.length - 1));
+  state.elapsed = state.index < 0 ? 0 : state.events[state.index].offset;
+  render();
+}
+
+function stop() { state.playing = false; $('play').textContent = 'Play replay'; }
+
+function frame(t) {
+  if (!state.playing) return;
+  if (!state.lastFrame) state.lastFrame = t;
+  state.elapsed += (t - state.lastFrame) * state.speed;
+  state.lastFrame = t;
+  if (state.elapsed >= state.duration) { state.elapsed = state.duration; seekTo(state.events.length - 1); stop(); return; }
+  let next = -1;
+  for (let i = 0; i < state.events.length; i++) if (state.events[i].offset <= state.elapsed) next = i;
+  if (next !== state.index) { state.index = next; render(); }
+  else { $('clock').textContent = `${clock(state.elapsed/1000)} / ${clock(state.duration/1000)}`;
+         $('seek').value = String(state.elapsed / state.duration); }
+  requestAnimationFrame(frame);
+}
+
+$('play').addEventListener('click', () => {
+  if (state.playing) { stop(); return; }
+  if (state.elapsed >= state.duration) state.elapsed = 0;
+  state.playing = true; state.lastFrame = 0; $('play').textContent = 'Pause replay';
+  requestAnimationFrame(frame);
+});
+$('restart').addEventListener('click', () => { stop(); seekTo(-1); });
+$('speed').addEventListener('change', (e) => { state.speed = Number(e.target.value); });
+$('seek').addEventListener('input', (e) => {
+  stop(); state.elapsed = Number(e.target.value) * state.duration;
+  let next = -1; for (let i = 0; i < state.events.length; i++) if (state.events[i].offset <= state.elapsed) next = i;
+  state.index = next; render();
+});
+
+fetch('operator-replay.json', {cache:'no-store'})
+  .then(r => { if (!r.ok) throw new Error('replay data HTTP ' + r.status); return r.json(); })
+  .then(d => {
+    state.data = d;
+    const start = d.event_sequence[0].at_epoch_ms;
+    state.events = d.event_sequence.map(e => ({...e, offset: e.at_epoch_ms - start}));
+    state.duration = Math.max(1, state.events[state.events.length - 1].offset);
+    renderPins(); renderContext(); seekTo(-1);
+  })
+  .catch(err => { document.querySelector('main').insertAdjacentHTML('afterbegin',
+    `<p class="note">Replay data could not be loaded: ${err.message}</p>`); });
+</script>
+</body>
+</html>

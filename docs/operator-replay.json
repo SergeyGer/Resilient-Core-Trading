@@ -1,0 +1,214 @@
+{
+  "schema_version": 2,
+  "incident_id": "F03-selected-buyer",
+  "recording_version": "v1.4.2",
+  "candidate_sha": "5dc64740812fdc77923cfd5e65d486fe74828fd2",
+  "run_id": "v142-recording-20261207T152231Z-75562a",
+  "read_only": true,
+  "session_id": "fx1",
+  "buyer_id": "B",
+  "command_id": "buy-0001",
+  "order_id": "fx1/3",
+  "original_leader": "engine-a",
+  "original_epoch": 1,
+  "current_leader": "engine-b",
+  "current_epoch": 2,
+  "window_start_epoch_ms": 1796657025289,
+  "window_end_epoch_ms": 1796657040516,
+  "window_timezone": "UTC",
+  "event_sequence": [
+    {
+      "seq": 1,
+      "kind": "run_started",
+      "at_epoch_ms": 1796657027289,
+      "leader": null,
+      "epoch": null,
+      "detail": "client submission started"
+    },
+    {
+      "seq": 2,
+      "kind": "commit",
+      "at_epoch_ms": 1796657028351,
+      "leader": "engine-a",
+      "epoch": 1,
+      "detail": "durable commit completed; first reply not yet delivered"
+    },
+    {
+      "seq": 3,
+      "kind": "fault",
+      "at_epoch_ms": 1796657028364,
+      "leader": "engine-a",
+      "epoch": 1,
+      "detail": "writer stopped at post-commit/pre-reply barrier"
+    },
+    {
+      "seq": 4,
+      "kind": "promotion",
+      "at_epoch_ms": 1796657029376,
+      "leader": "engine-b",
+      "epoch": 2,
+      "detail": "standby became leader"
+    },
+    {
+      "seq": 5,
+      "kind": "retry",
+      "at_epoch_ms": 1796657029828,
+      "leader": "engine-b",
+      "epoch": 2,
+      "detail": "same command identity returned the original fills"
+    },
+    {
+      "seq": 6,
+      "kind": "redelivery",
+      "at_epoch_ms": 1796657038516,
+      "leader": "engine-b",
+      "epoch": 2,
+      "detail": "the second fill was republished at a new broker offset"
+    }
+  ],
+  "fence": {
+    "original_commit_owner": "engine-a",
+    "original_commit_epoch": 1,
+    "response_owner": "engine-b",
+    "response_epoch": 2
+  },
+  "fills": [
+    {
+      "execution_id": "fx1/3/1",
+      "order_id": "fx1/3",
+      "maker_order_id": "fx1/1",
+      "buyer_id": "B",
+      "seller_id": "S1",
+      "price_ticks": 11000,
+      "quantity_lots": 300,
+      "notional_usd_cents": 3300000
+    },
+    {
+      "execution_id": "fx1/3/2",
+      "order_id": "fx1/3",
+      "maker_order_id": "fx1/2",
+      "buyer_id": "B",
+      "seller_id": "S2",
+      "price_ticks": 11000,
+      "quantity_lots": 300,
+      "notional_usd_cents": 3300000
+    }
+  ],
+  "execution_ids": [
+    "fx1/3/1",
+    "fx1/3/2"
+  ],
+  "s2_remaining_lots": 400,
+  "turnover_usd_cents": 6600000,
+  "limit_usd_cents": 8000000,
+  "utilization_bps": 8250,
+  "thresholds": [
+    80
+  ],
+  "retry": {
+    "outcome": "DUPLICATE",
+    "business_outcome": "ACCEPTED",
+    "order_id": "fx1/3",
+    "execution_ids": [
+      "fx1/3/1",
+      "fx1/3/2"
+    ],
+    "command_seq": 3,
+    "retry": true,
+    "duplicate_delivery": true
+  },
+  "timeline": [
+    {
+      "at": "commit",
+      "detail": "durable commit at the post-commit/pre-reply barrier"
+    },
+    {
+      "at": "fault",
+      "detail": "writer stops after the commit; the first reply is lost"
+    },
+    {
+      "at": "promotion",
+      "detail": "standby becomes leader at epoch 2"
+    },
+    {
+      "at": "retry",
+      "detail": "same command identity returns DUPLICATE with the original order and both execution IDs"
+    },
+    {
+      "at": "reconciliation",
+      "detail": "USD 66,000 turnover, 82.50% utilization, one 80% warning, zero 100% breaches"
+    }
+  ],
+  "rto_ms": 1464,
+  "report_freshness": {
+    "status": "Unavailable",
+    "reason": "not measured for this recorded run",
+    "historical_reference": {
+      "value_ms": 10.2,
+      "source": "v1.3.4 steady-3 freshness evidence (durable receipt to canonical ClickHouse visibility)",
+      "scope": "historical reference, not a measurement of this run"
+    }
+  },
+  "verifiers": {
+    "core": {
+      "kind": "core",
+      "status": "available",
+      "verdict": "PASS",
+      "exit_code": 0,
+      "run_id": "v142-recording-20261207T152231Z-75562a",
+      "candidate_sha": "5dc64740812fdc77923cfd5e65d486fe74828fd2",
+      "session_id": "fx1",
+      "command_id": "buy-0001",
+      "order_id": "fx1/3",
+      "evidence_path": "evidence/examples/v1.4.2/verifiers/core-verdict.json",
+      "evidence_sha256": "a88cc30ee2a410f85fe698be78f9221c60e696870668e80c99c8fb1af0deee1f"
+    },
+    "analytics": {
+      "kind": "analytics",
+      "status": "available",
+      "verdict": "PASS",
+      "exit_code": 0,
+      "run_id": "v142-recording-20261207T152231Z-75562a",
+      "candidate_sha": "5dc64740812fdc77923cfd5e65d486fe74828fd2",
+      "session_id": "fx1",
+      "command_id": "buy-0001",
+      "order_id": "fx1/3",
+      "evidence_path": "evidence/examples/v1.4.2/verifiers/analytics-verdict.json",
+      "evidence_sha256": "7e8ae9ee6e49b25b9620415b54464ed545a2a7b494169b3c9cb4f15586f433c8"
+    }
+  },
+  "verifier_index": "evidence/examples/v1.4.2/verifiers/index.json",
+  "signoff": {
+    "same_run_verifiers": true,
+    "enabled": true,
+    "reason": "both current-run verifiers PASS"
+  },
+  "mutation_policy": "read-only replay: server-side mutation endpoints are disabled",
+  "projection": {
+    "canonical": 2,
+    "raw": 3,
+    "turnover": 6600000,
+    "utilization": 8250,
+    "alerts": [
+      80
+    ],
+    "markers": [
+      "streams"
+    ]
+  },
+  "marker": {
+    "event": "marker_published",
+    "topic": "run.markers.v1",
+    "partition": 1,
+    "offset": 0,
+    "run_id": "v142-recording-20261207T152231Z-75562a",
+    "stage": "relay"
+  },
+  "republished": {
+    "event": "republish_summary",
+    "published": 1,
+    "execution_id": "fx1/3/2"
+  },
+  "evidence_digest": "c7eb9f95458cd971bcc82d2b13d4de6657ddc9486997adf7408eadaf65cf9da0",
+  "alert_trigger_execution_id": "fx1/3/2"
+}

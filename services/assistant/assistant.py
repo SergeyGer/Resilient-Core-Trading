@@ -71,6 +71,26 @@ RUNBOOK_BY_CAUSE = {
 QUERY_AUDIT: list[dict] = []
 AUDIT_LOCK = threading.Lock()
 REPORTS_LOCK = threading.Lock()
+INCIDENT_ID_PATTERN = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$")
+
+
+def validate_incident_id(incident_id: object) -> str:
+    """Return a path-safe incident identifier or raise ValueError."""
+    if not isinstance(incident_id, str):
+        raise ValueError("incident_id must be a string")
+    if incident_id in (".", "..") or not INCIDENT_ID_PATTERN.fullmatch(incident_id):
+        raise ValueError("incident_id contains unsafe characters")
+    return incident_id
+
+
+def resolve_incident_dir(incident_id: object) -> Path:
+    """Resolve an incident directory strictly below REPORTS_DIR."""
+    safe_id = validate_incident_id(incident_id)
+    base = REPORTS_DIR.resolve()
+    candidate = (base / safe_id).resolve()
+    if candidate.parent != base:
+        raise ValueError("incident path escapes the reports directory")
+    return candidate
 
 
 # ---------------------------------------------------------------- telemetry clients
@@ -454,6 +474,10 @@ def strong_cause(metrics: dict) -> str | None:
 
 def validate_report(report: dict) -> list[str]:
     problems: list[str] = []
+    try:
+        validate_incident_id(report.get("incident_id"))
+    except ValueError as error:
+        problems.append(str(error))
     required = ["schema_version", "incident_id", "revision", "interval",
                 "evidence_cutoff_epoch_ms", "generated_at_epoch_ms", "status", "hypothesis",
                 "missing_signals", "evidence", "runbook", "model", "deterministic_fallback",
@@ -623,17 +647,17 @@ def render_markdown(report: dict) -> str:
 
 
 def persist_report(report: dict) -> dict:
-    incident_dir = REPORTS_DIR / report["incident_id"]
-    incident_dir.mkdir(parents=True, exist_ok=True)
+    directory = resolve_incident_dir(report["incident_id"])
+    directory.mkdir(parents=True, exist_ok=True)
     revision = report["revision"]
     paths = {
-        "json": incident_dir / f"{revision}.json",
-        "markdown": incident_dir / f"{revision}.md",
+        "json": directory / f"{revision}.json",
+        "markdown": directory / f"{revision}.md",
     }
     with REPORTS_LOCK:
         paths["json"].write_text(json.dumps(report, indent=2) + "\n")
         paths["markdown"].write_text(render_markdown(report))
-        with (incident_dir / "audit.jsonl").open("a") as audit:
+        with (directory / "audit.jsonl").open("a") as audit:
             audit.write(json.dumps({
                 "as_of_epoch_ms": report["generated_at_epoch_ms"],
                 "revision": revision,
@@ -658,7 +682,9 @@ def parse_webhook(payload: dict) -> list[dict]:
         labels = alert.get("labels") or {}
         annotations = alert.get("annotations") or {}
         incident_id = labels.get("incident_id") or annotations.get("incident_id")
-        if not incident_id:
+        try:
+            incident_id = validate_incident_id(incident_id)
+        except ValueError:
             continue
         witnessed = annotations.get("witnessed_time_epoch_ms") or labels.get(
             "witnessed_time_epoch_ms")
@@ -695,7 +721,7 @@ INFLIGHT_LOCK = threading.Lock()
 
 
 def report_summary(incident_id: str, revision: str = "initial") -> dict | None:
-    path = REPORTS_DIR / incident_id / f"{revision}.json"
+    path = resolve_incident_dir(incident_id) / f"{revision}.json"
     if not path.exists():
         return None
     try:
@@ -752,11 +778,11 @@ def start_initial(incident: dict) -> dict:
 
 
 def incident_revisions(incident_id: str) -> list[dict]:
-    incident_dir = REPORTS_DIR / incident_id
-    if not incident_dir.is_dir():
+    directory = resolve_incident_dir(incident_id)
+    if not directory.is_dir():
         return []
     revisions = []
-    for path in sorted(incident_dir.glob("*.json")):
+    for path in sorted(directory.glob("*.json")):
         try:
             report = json.loads(path.read_text())
         except (OSError, json.JSONDecodeError):
@@ -813,9 +839,12 @@ class Handler(BaseHTTPRequestHandler):
             self._send(200, {"incidents": incidents})
             return
         if self.path.startswith("/v1/incidents/"):
-            incident_id = self.path.split("?")[0].rsplit("/", 1)[-1]
-            self._send(200, {"incident_id": incident_id,
-                             "revisions": incident_revisions(incident_id)})
+            incident_id = urllib.parse.unquote(self.path.split("?")[0].rsplit("/", 1)[-1])
+            try:
+                self._send(200, {"incident_id": incident_id,
+                                 "revisions": incident_revisions(incident_id)})
+            except ValueError:
+                self._send(400, {"error": "invalid incident_id"})
             return
         if self.path.startswith("/v1/audit/queries"):
             with AUDIT_LOCK:
@@ -836,6 +865,11 @@ class Handler(BaseHTTPRequestHandler):
             match = re.match(r"^/v1/incidents/([^/]+)/finalize$", self.path)
             if match:
                 incident_id = urllib.parse.unquote(match.group(1))
+                try:
+                    validate_incident_id(incident_id)
+                except ValueError:
+                    self._send(400, {"error": "invalid incident_id"})
+                    return
                 payload = self._read_body()
                 t0_ms = int(payload.get("t0_epoch_ms") or 0)
                 window_end_ms = int(payload.get("window_end_epoch_ms") or 0)

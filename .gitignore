@@ -45,3 +45,8 @@ logs/
 # Maven shade plugin working copy
 **/dependency-reduced-pom.xml
 host-report.json
+
+# Internal task packages - retained only in the internal VPS repository
+*.doc
+*.docx
+~$*.docx

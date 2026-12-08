@@ -10,7 +10,7 @@
   "video_asset": "https://github.com/SergeyGer/Resilient-Core-Trading/releases/download/v1.4.2/resilient-core-trading-v1.4.2-demo.mp4",
   "captions_asset": "https://sergeyger.github.io/Resilient-Core-Trading/film.vtt",
   "evidence_asset": "https://github.com/SergeyGer/Resilient-Core-Trading/releases/download/v1.4.2/resilient-core-trading-v1.4.2-evidence.zip",
-  "replay_route": "https://github.com/SergeyGer/Resilient-Core-Trading/blob/main/docs/releases/v1.4.2-operator-recording.md",
+  "replay_route": "https://sergeyger.github.io/Resilient-Core-Trading/replay.html",
   "desktop": {
     "readyState": 4,
     "networkState": 1,
@@ -83,5 +83,22 @@
       "replay guide": 200
     }
   },
-  "verdict": "PASS"
+  "verdict": "PASS",
+  "interactive_replay": {
+    "route": "https://sergeyger.github.io/Resilient-Core-Trading/replay.html",
+    "client": true,
+    "events": 6,
+    "controls": [
+      "play",
+      "pause",
+      "restart",
+      "seek",
+      "speed",
+      "event select"
+    ],
+    "verifier_status": [
+      "PASS",
+      "PASS"
+    ]
+  }
 }

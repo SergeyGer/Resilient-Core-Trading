@@ -162,12 +162,17 @@ def check_landing_page(report: Report) -> None:
     """The README is the landing page; the Wiki carries the detailed explanation."""
     readme = (ROOT / "README.md").read_text()
     wiki = "https://github.com/SergeyGer/Resilient-Core-Trading/wiki/"
-    for anchor in ("Simulated spot FX execution venue", "## Quickstart", "## Current status",
-                   "## Engineering guides", "SECURITY.md", "LICENSE"):
+    for anchor in ("Simulated spot FX execution venue", "## Watch, replay, verify",
+                   "## Architecture at a glance", "## Project status", "## Start here",
+                   "https://youtu.be/HN2BBbGp4Uo", "SECURITY.md", "LICENSE"):
         if anchor not in readme:
             report.fail(f"README landing page missing: {anchor}")
         else:
             report.ok()
+    if re.search(r"\bv\d+\.\d+", readme):
+        report.fail("README contains release version numbers; keep version details in the Wiki")
+    else:
+        report.ok()
     for page in ("Overview-and-Streaming-Demo", "Domain-and-Units", "Architecture-and-Contracts",
                  "Architecture-Decisions", "Analyst-and-AI-Extensions", "SRE-and-Failure-Drills",
                  "Deployment-and-Releases"):

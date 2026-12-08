@@ -1,5 +1,8 @@
 name: Heavy certification (64 GiB laptop runner)
 
+permissions:
+  contents: read
+
 # Heavy campaigns run only on the operator laptop through a self-hosted runner; the runner polls
 # GitHub outbound, so no inbound ports are required. Never enable this workflow for fork PRs.
 on:
