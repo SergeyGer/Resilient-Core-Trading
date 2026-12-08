@@ -88,8 +88,8 @@ def resolve_incident_dir(incident_id: object) -> Path:
     safe_id = validate_incident_id(incident_id)
     # Basename is a hard barrier: even if a caller bypasses the validator, the path component
     # cannot contain a separator or traversal segment.
-    safe_name = Path(safe_id).name
-    if safe_name != safe_id:
+    safe_name = os.path.basename(safe_id)
+    if safe_name != safe_id or safe_name in ("", ".", ".."):
         raise ValueError("incident path contains a directory separator")
     base = os.path.realpath(str(REPORTS_DIR))
     candidate = os.path.realpath(os.path.join(base, safe_name))
