@@ -34,7 +34,7 @@
     <postgresql.version>42.7.15</postgresql.version>
     <hikari.version>5.1.0</hikari.version>
     <grpc.version>1.86.0</grpc.version>
-    <protobuf.version>4.36.2</protobuf.version>
+    <protobuf.version>4.37.0</protobuf.version>
     <os-maven-plugin.version>1.7.1</os-maven-plugin.version>
     <protobuf-maven-plugin.version>0.6.1</protobuf-maven-plugin.version>
     <avro.version>1.12.2</avro.version>
@@ -74,7 +74,7 @@
         <plugin>
           <groupId>org.apache.maven.plugins</groupId>
           <artifactId>maven-surefire-plugin</artifactId>
-          <version>3.6.1</version>
+          <version>3.7.0</version>
           <configuration>
             <systemPropertyVariables>
               <fixtures.dir>${maven.multiModuleProjectDirectory}/fixtures</fixtures.dir>
